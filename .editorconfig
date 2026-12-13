@@ -1,0 +1,61 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+indent_style = space
+indent_size = 4
+tab_width = 4
+insert_final_newline = true
+trim_trailing_whitespace = true
+ij_any_keep_blank_lines_in_code = 1
+ij_any_keep_blank_lines_in_declarations = 1
+
+[*.bat]
+end_of_line = crlf
+
+# YAML nests sequences under keys with 2 extra spaces, so a 4 space indent cannot be kept everywhere there.
+[*.{yml,yaml}]
+indent_size = 2
+
+[*.java]
+ij_continuation_indent_size = 4
+ij_java_use_single_class_imports = true
+ij_java_keep_blank_lines_in_code = 1
+ij_java_keep_blank_lines_in_declarations = 1
+ij_java_class_count_to_use_import_on_demand = 999
+ij_java_names_count_to_use_import_on_demand = 1
+ij_java_imports_layout = *, |, java.**, javax.**, |, $*
+ij_java_layout_static_imports_separately = true
+ij_java_insert_inner_class_imports = false
+ij_java_if_brace_force = always
+ij_java_for_brace_force = always
+ij_java_while_brace_force = always
+ij_java_dowhile_brace_force = always
+ij_java_else_on_new_line = false
+ij_java_catch_on_new_line = false
+ij_java_finally_on_new_line = false
+ij_java_while_on_new_line = false
+ij_java_keep_simple_blocks_in_one_line = false
+ij_java_keep_simple_methods_in_one_line = false
+ij_java_keep_simple_lambdas_in_one_line = false
+ij_java_keep_simple_classes_in_one_line = false
+ij_java_keep_control_statement_in_one_line = false
+ij_java_keep_multiple_expressions_in_one_line = false
+ij_java_space_before_if_parentheses = true
+ij_java_space_before_for_parentheses = true
+ij_java_space_before_while_parentheses = true
+ij_java_space_before_switch_parentheses = true
+ij_java_space_before_try_parentheses = true
+ij_java_space_before_catch_parentheses = true
+ij_java_space_before_synchronized_parentheses = true
+ij_java_case_statement_on_separate_line = true
+ij_java_indent_case_from_switch = true
+
+# Data generation output is written by the game; leave its formatting alone.
+[src/main/generated/**]
+indent_size = unset
+indent_style = unset
+insert_final_newline = unset
+trim_trailing_whitespace = unset
+ij_formatter_enabled = false

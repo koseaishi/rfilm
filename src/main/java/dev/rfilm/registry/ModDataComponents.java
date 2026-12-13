@@ -7,15 +7,15 @@ import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 
 public final class ModDataComponents {
-	public static final DataComponentType<RemoteData> REMOTE = Registry.register(
-			BuiltInRegistries.DATA_COMPONENT_TYPE,
-			Rfilm.id("remote"),
-			DataComponentType.<RemoteData>builder().persistent(RemoteData.CODEC).networkSynchronized(RemoteData.STREAM_CODEC).build()
-	);
+    public static final DataComponentType<RemoteData> REMOTE = Registry.register(
+        BuiltInRegistries.DATA_COMPONENT_TYPE,
+        Rfilm.id("remote"),
+        DataComponentType.<RemoteData>builder().persistent(RemoteData.CODEC).networkSynchronized(RemoteData.STREAM_CODEC).build()
+    );
 
-	private ModDataComponents() {
-	}
+    private ModDataComponents() {
+    }
 
-	public static void init() {
-	}
+    public static void init() {
+    }
 }

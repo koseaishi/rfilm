@@ -16,122 +16,124 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import org.jspecify.annotations.Nullable;
 
-/** Something the media GUIs control: a screen block (through the server) or the phone (locally). */
+/// Something the media GUIs control: a screen block (through the server) or the phone (locally).
 public interface MediaTarget {
-	PlaybackState state();
+    PlaybackState state();
 
-	long now();
+    long now();
 
-	@Nullable MediaPlayer player();
+    @Nullable MediaPlayer player();
 
-	void control(RfilmPayloads.Action action, long value);
+    void control(RfilmPayloads.Action action, long value);
 
-	void setMedia(MediaSource source);
+    void setMedia(MediaSource source);
 
-	/** Whether the target still exists and can be controlled. */
-	boolean isValid();
+    /// Whether the target still exists and can be controlled.
+    boolean isValid();
 
-	default boolean isBlock() {
-		return false;
-	}
+    default boolean isBlock() {
+        return false;
+    }
 
-	default boolean supportsOrientation() {
-		return false;
-	}
+    default boolean supportsOrientation() {
+        return false;
+    }
 
-	default long position() {
-		return state().positionAt(now());
-	}
+    default long position() {
+        return state().positionAt(now());
+    }
 
-	record Block(BlockPos pos) implements MediaTarget {
-		private @Nullable ScreenBlockEntity screen() {
-			var level = Minecraft.getInstance().level;
-			return level == null ? null : ScreenResolver.findScreen(level, pos);
-		}
+    record Block(BlockPos pos) implements MediaTarget {
+        private @Nullable ScreenBlockEntity screen() {
+            var level = Minecraft.getInstance().level;
+            return level == null ? null : ScreenResolver.findScreen(level, pos);
+        }
 
-		@Override
-		public PlaybackState state() {
-			ScreenBlockEntity s = screen();
-			return s == null ? PlaybackState.EMPTY : s.playback();
-		}
+        @Override
+        public PlaybackState state() {
+            ScreenBlockEntity s = screen();
+            return s == null ? PlaybackState.EMPTY : s.playback();
+        }
 
-		@Override
-		public long now() {
-			return ClientClock.serverNowMs();
-		}
+        @Override
+        public long now() {
+            return ClientClock.serverNowMs();
+        }
 
-		@Override
-		public @Nullable MediaPlayer player() {
-			return PlayerManager.playerAt(pos);
-		}
+        @Override
+        public @Nullable MediaPlayer player() {
+            return PlayerManager.playerAt(pos);
+        }
 
-		@Override
-		public void control(RfilmPayloads.Action action, long value) {
-			ScreenBlockEntity s = screen();
-			if (s != null) {
-				// Show the result immediately instead of waiting a round trip for the server's update.
-				s.predictPlayback(ScreenControl.transform(s.playback(), action, value, now()));
-			}
-			ClientPlayNetworking.send(new RfilmPayloads.Control(pos, action, value));
-		}
+        @Override
+        public void control(RfilmPayloads.Action action, long value) {
+            ScreenBlockEntity s = screen();
+            if (s != null) {
+                // Show the result immediately instead of waiting a round trip for the server's update.
+                s.predictPlayback(ScreenControl.transform(s.playback(), action, value, now()));
+            }
+            ClientPlayNetworking.send(new RfilmPayloads.Control(pos, action, value));
+        }
 
-		@Override
-		public void setMedia(MediaSource source) {
-			ScreenBlockEntity s = screen();
-			if (s != null) s.predictPlayback(s.playback().withSource(source, now()));
-			ClientPlayNetworking.send(new RfilmPayloads.SetMedia(pos, source));
-		}
+        @Override
+        public void setMedia(MediaSource source) {
+            ScreenBlockEntity s = screen();
+            if (s != null) {
+                s.predictPlayback(s.playback().withSource(source, now()));
+            }
+            ClientPlayNetworking.send(new RfilmPayloads.SetMedia(pos, source));
+        }
 
-		@Override
-		public boolean isValid() {
-			return screen() != null;
-		}
+        @Override
+        public boolean isValid() {
+            return screen() != null;
+        }
 
-		@Override
-		public boolean isBlock() {
-			return true;
-		}
+        @Override
+        public boolean isBlock() {
+            return true;
+        }
 
-		@Override
-		public boolean supportsOrientation() {
-			return screen() instanceof RtvBlockEntity;
-		}
-	}
+        @Override
+        public boolean supportsOrientation() {
+            return screen() instanceof RtvBlockEntity;
+        }
+    }
 
-	final class Phone implements MediaTarget {
-		public static final Phone INSTANCE = new Phone();
+    final class Phone implements MediaTarget {
+        public static final Phone INSTANCE = new Phone();
 
-		private Phone() {
-		}
+        private Phone() {
+        }
 
-		@Override
-		public PlaybackState state() {
-			return PhoneSession.state();
-		}
+        @Override
+        public PlaybackState state() {
+            return PhoneSession.state();
+        }
 
-		@Override
-		public long now() {
-			return PhoneSession.clock();
-		}
+        @Override
+        public long now() {
+            return PhoneSession.clock();
+        }
 
-		@Override
-		public @Nullable MediaPlayer player() {
-			return PhoneSession.player();
-		}
+        @Override
+        public @Nullable MediaPlayer player() {
+            return PhoneSession.player();
+        }
 
-		@Override
-		public void control(RfilmPayloads.Action action, long value) {
-			PhoneSession.setState(ScreenControl.transform(PhoneSession.state(), action, value, now()));
-		}
+        @Override
+        public void control(RfilmPayloads.Action action, long value) {
+            PhoneSession.setState(ScreenControl.transform(PhoneSession.state(), action, value, now()));
+        }
 
-		@Override
-		public void setMedia(MediaSource source) {
-			PhoneSession.setState(PhoneSession.state().withSource(source, now()));
-		}
+        @Override
+        public void setMedia(MediaSource source) {
+            PhoneSession.setState(PhoneSession.state().withSource(source, now()));
+        }
 
-		@Override
-		public boolean isValid() {
-			return true;
-		}
-	}
+        @Override
+        public boolean isValid() {
+            return true;
+        }
+    }
 }

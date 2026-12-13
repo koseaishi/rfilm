@@ -37,441 +37,456 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.Objects;
+import java.util.Optional;
+
 public class RfilmGameTests {
-	private static final String ARENA = "rfilm-test:arena";
+    private static final String ARENA = "rfilm-test:arena";
 
-	// ---------------------------------------------------------------- helpers
+    // ---------------------------------------------------------------- helpers
 
-	/** Uses {@code item} on face {@code face} of the block at {@code supportRel}, as a player would. */
-	private static void place(GameTestHelper h, Player player, Item item, BlockPos supportRel, Direction face) {
-		BlockPos abs = h.absolutePos(supportRel);
-		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item));
-		Vec3 hitPoint = Vec3.atCenterOf(abs).add(face.getStepX() * 0.5, face.getStepY() * 0.5, face.getStepZ() * 0.5);
-		BlockHitResult hit = new BlockHitResult(hitPoint, face, abs, false);
-		player.getItemInHand(InteractionHand.MAIN_HAND).useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
-	}
+    /// Uses `item` on face `face` of the block at `supportRel`, as a player would.
+    private static void place(GameTestHelper h, Player player, Item item, BlockPos supportRel, Direction face) {
+        BlockPos abs = h.absolutePos(supportRel);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item));
+        Vec3 hitPoint = Vec3.atCenterOf(abs).add(face.getStepX() * 0.5, face.getStepY() * 0.5, face.getStepZ() * 0.5);
+        BlockHitResult hit = new BlockHitResult(hitPoint, face, abs, false);
+        player.getItemInHand(InteractionHand.MAIN_HAND).useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
+    }
 
-	/** Asserts the cells of a multi-cell structure whose controller is at {@code anchorRel}. */
-	private static void assertCells(GameTestHelper h, Block block, BlockPos anchorRel, Direction facing, int width, int height) {
-		ScreenFrame frame = ScreenFrame.of(facing);
-		for (int x = 0; x < width; x++) {
-			for (int y = 0; y < height; y++) {
-				BlockPos cell = frame.cell(anchorRel, x, y);
-				BlockState state = h.getBlockState(cell);
-				h.assertTrue(state.is(block), "expected " + block + " at " + cell + " but found " + state);
-				h.assertTrue(state.getValue(MultiCellBlock.FACING) == facing, "wrong facing at " + cell + ": " + state);
-				h.assertTrue(state.getValue(MultiCellBlock.PX) == x && state.getValue(MultiCellBlock.PY) == y, "wrong cell index at " + cell + ": " + state);
-			}
-		}
-		h.assertFalse(h.getBlockState(frame.cell(anchorRel, width, 0)).is(block), "structure too wide");
-		h.assertFalse(h.getBlockState(frame.cell(anchorRel, 0, height)).is(block), "structure too tall");
-	}
+    /// Asserts the cells of a multi-cell structure whose controller is at `anchorRel`.
+    private static void assertCells(GameTestHelper h, Block block, BlockPos anchorRel, Direction facing, int width, int height) {
+        ScreenFrame frame = ScreenFrame.of(facing);
+        for (int x = 0; x < width; x++) {
+            for (int y = 0; y < height; y++) {
+                BlockPos cell = frame.cell(anchorRel, x, y);
+                BlockState state = h.getBlockState(cell);
+                h.assertTrue(state.is(block), "expected " + block + " at " + cell + " but found " + state);
+                h.assertTrue(state.getValue(MultiCellBlock.FACING) == facing, "wrong facing at " + cell + ": " + state);
+                h.assertTrue(state.getValue(MultiCellBlock.PX) == x && state.getValue(MultiCellBlock.PY) == y, "wrong cell index at " + cell + ": " + state);
+            }
+        }
+        h.assertFalse(h.getBlockState(frame.cell(anchorRel, width, 0)).is(block), "structure too wide");
+        h.assertFalse(h.getBlockState(frame.cell(anchorRel, 0, height)).is(block), "structure too tall");
+    }
 
-	private static void assertCellsGone(GameTestHelper h, Block block, BlockPos anchorRel, Direction facing, int width, int height) {
-		ScreenFrame frame = ScreenFrame.of(facing);
-		for (int x = 0; x < width; x++) {
-			for (int y = 0; y < height; y++) {
-				h.assertTrue(h.getBlockState(frame.cell(anchorRel, x, y)).isAir(), "cell left behind at " + frame.cell(anchorRel, x, y));
-			}
-		}
-	}
+    private static void assertCellsGone(GameTestHelper h, Block block, BlockPos anchorRel, Direction facing, int width, int height) {
+        ScreenFrame frame = ScreenFrame.of(facing);
+        for (int x = 0; x < width; x++) {
+            for (int y = 0; y < height; y++) {
+                h.assertTrue(h.getBlockState(frame.cell(anchorRel, x, y)).isAir(), "cell left behind at " + frame.cell(anchorRel, x, y));
+            }
+        }
+    }
 
-	/** Controller position of a structure placed through {@link #place} at {@code placedRel}. */
-	private static BlockPos anchorFor(BlockPos placedRel, Direction facing, int width) {
-		return ScreenFrame.of(facing).anchorFrom(placedRel, (width - 1) / 2, 0);
-	}
+    /// Controller position of a structure placed through [#place] at `placedRel`.
+    private static BlockPos anchorFor(BlockPos placedRel, Direction facing, int width) {
+        return ScreenFrame.of(facing).anchorFrom(placedRel, (width - 1) / 2, 0);
+    }
 
-	/** Places a small RTV on the north face of a stone block and returns its controller position. */
-	private static BlockPos wallRtv(GameTestHelper h, Player player, BlockPos support, Direction facing) {
-		h.setBlock(support, Blocks.STONE);
-		place(h, player, ModItems.RTV_SMALL, support, facing);
-		return anchorFor(support.relative(facing), facing, 3);
-	}
+    /// Places a small RTV on the north face of a stone block and returns its controller position.
+    private static BlockPos wallRtv(GameTestHelper h, Player player, BlockPos support, Direction facing) {
+        h.setBlock(support, Blocks.STONE);
+        place(h, player, ModItems.RTV_SMALL, support, facing);
+        return anchorFor(support.relative(facing), facing, 3);
+    }
 
-	// ---------------------------------------------------------------- RTV placement
+    // ---------------------------------------------------------------- RTV placement
 
-	@GameTest(structure = ARENA)
-	public void rtvWallMountedAllFacings(GameTestHelper h) {
-		Player player = h.makeMockPlayer(GameType.CREATIVE);
-		int i = 0;
-		for (Direction facing : Direction.Plane.HORIZONTAL) {
-			BlockPos support = new BlockPos(5 + (i % 2) * 12, 3, 5 + (i / 2) * 12);
-			BlockPos anchor = wallRtv(h, player, support, facing);
-			assertCells(h, ModBlocks.RTV_SMALL, anchor, facing, 3, 2);
-			h.assertTrue(h.getLevel().getBlockEntity(h.absolutePos(anchor)) instanceof RtvBlockEntity, "controller has no block entity");
-			i++;
-		}
-		h.succeed();
-	}
+    @GameTest(structure = ARENA)
+    public void rtvWallMountedAllFacings(GameTestHelper h) {
+        Player player = h.makeMockPlayer(GameType.CREATIVE);
+        int i = 0;
+        for (Direction facing : Direction.Plane.HORIZONTAL) {
+            BlockPos support = new BlockPos(5 + (i % 2) * 12, 3, 5 + (i / 2) * 12);
+            BlockPos anchor = wallRtv(h, player, support, facing);
+            assertCells(h, ModBlocks.RTV_SMALL, anchor, facing, 3, 2);
+            h.assertTrue(h.getLevel().getBlockEntity(h.absolutePos(anchor)) instanceof RtvBlockEntity, "controller has no block entity");
+            i++;
+        }
+        h.succeed();
+    }
 
-	@GameTest(structure = ARENA)
-	public void screensGlowForwardWhileShowingAPicture(GameTestHelper h) {
-		Player player = h.makeMockPlayer(GameType.CREATIVE);
-		player.setYRot(Direction.NORTH.toYRot());
-		BlockPos floor = new BlockPos(8, 0, 8);
-		place(h, player, ModItems.RTV_SMALL, floor, Direction.UP);
-		Direction facing = Direction.SOUTH;
-		BlockPos anchor = h.absolutePos(anchorFor(floor.above(), facing, 3));
-		BlockState controller = h.getLevel().getBlockState(anchor);
-		dev.rfilm.block.RtvBlock rtv = (dev.rfilm.block.RtvBlock) controller.getBlock();
-		java.util.List<BlockPos> cells = rtv.cells(controller, anchor);
-		BlockPos middle = rtv.frame(controller).cell(anchor, 1, 0);
-		h.assertFalse(controller.getValue(dev.rfilm.block.LitScreen.LIT), "dark before any media");
+    @GameTest(structure = ARENA)
+    public void screensGlowForwardWhileShowingAPicture(GameTestHelper h) {
+        Player player = h.makeMockPlayer(GameType.CREATIVE);
+        player.setYRot(Direction.NORTH.toYRot());
+        BlockPos floor = new BlockPos(8, 0, 8);
+        place(h, player, ModItems.RTV_SMALL, floor, Direction.UP);
+        Direction facing = Direction.SOUTH;
+        BlockPos anchor = h.absolutePos(anchorFor(floor.above(), facing, 3));
+        BlockState controller = h.getLevel().getBlockState(anchor);
+        dev.rfilm.block.RtvBlock rtv = (dev.rfilm.block.RtvBlock) controller.getBlock();
+        java.util.List<BlockPos> cells = rtv.cells(controller, anchor);
+        BlockPos middle = rtv.frame(controller).cell(anchor, 1, 0);
+        h.assertFalse(controller.getValue(dev.rfilm.block.LitScreen.LIT), "dark before any media");
 
-		ScreenBlockEntity screen = (ScreenBlockEntity) h.getLevel().getBlockEntity(anchor);
-		screen.setMedia(MediaSource.online("https://example.com/video", "Video", 60_000L));
-		for (BlockPos cell : cells) {
-			h.assertTrue(h.getLevel().getBlockState(cell).getValue(dev.rfilm.block.LitScreen.LIT), "cell " + cell + " lit");
-		}
-		h.succeedWhen(() -> {
-			int front = h.getLevel().getBrightness(net.minecraft.world.level.LightLayer.BLOCK, middle.relative(facing));
-			int behind = h.getLevel().getBrightness(net.minecraft.world.level.LightLayer.BLOCK, middle.relative(facing.getOpposite()));
-			h.assertValueEqual(front, 14, "block light in front of the screen");
-			// The back slab stops the light: it only reaches behind by going round the screen's edges.
-			h.assertTrue(behind <= 12, "block light behind the screen is " + behind);
-		});
-	}
+        ScreenBlockEntity screen = (ScreenBlockEntity) Objects.requireNonNull(h.getLevel().getBlockEntity(anchor));
+        screen.setMedia(MediaSource.online("https://example.com/video", "Video", 60_000L));
+        for (BlockPos cell : cells) {
+            h.assertTrue(h.getLevel().getBlockState(cell).getValue(dev.rfilm.block.LitScreen.LIT), "cell " + cell + " lit");
+        }
+        h.succeedWhen(() -> {
+            int front = h.getLevel().getBrightness(net.minecraft.world.level.LightLayer.BLOCK, middle.relative(facing));
+            int behind = h.getLevel().getBrightness(net.minecraft.world.level.LightLayer.BLOCK, middle.relative(facing.getOpposite()));
+            h.assertValueEqual(front, 14, "block light in front of the screen");
+            // The back slab stops the light: it only reaches behind by going round the screen's edges.
+            h.assertTrue(behind <= 12, "block light behind the screen is " + behind);
+        });
+    }
 
-	@GameTest(structure = ARENA)
-	public void screensGoDarkWhenStopped(GameTestHelper h) {
-		Player player = h.makeMockPlayer(GameType.CREATIVE);
-		player.setYRot(Direction.NORTH.toYRot());
-		BlockPos floor = new BlockPos(8, 0, 8);
-		place(h, player, ModItems.RTV_SMALL, floor, Direction.UP);
-		BlockPos anchor = h.absolutePos(anchorFor(floor.above(), Direction.SOUTH, 3));
-		ScreenBlockEntity screen = (ScreenBlockEntity) h.getLevel().getBlockEntity(anchor);
-		screen.setMedia(MediaSource.online("https://example.com/video", "Video", 60_000L));
-		long now = dev.rfilm.util.ServerClock.nowMs();
-		screen.setPlayback(screen.playback().pause(now));
-		h.assertTrue(h.getLevel().getBlockState(anchor).getValue(dev.rfilm.block.LitScreen.LIT), "a paused video still glows");
-		screen.setPlayback(ScreenControl.transform(screen.playback(), RfilmPayloads.Action.STOP, 0, now));
-		h.assertFalse(h.getLevel().getBlockState(anchor).getValue(dev.rfilm.block.LitScreen.LIT), "a stopped screen is dark");
-		h.succeed();
-	}
+    @GameTest(structure = ARENA)
+    public void screensGoDarkWhenStopped(GameTestHelper h) {
+        Player player = h.makeMockPlayer(GameType.CREATIVE);
+        player.setYRot(Direction.NORTH.toYRot());
+        BlockPos floor = new BlockPos(8, 0, 8);
+        place(h, player, ModItems.RTV_SMALL, floor, Direction.UP);
+        BlockPos anchor = h.absolutePos(anchorFor(floor.above(), Direction.SOUTH, 3));
+        ScreenBlockEntity screen = (ScreenBlockEntity) Objects.requireNonNull(h.getLevel().getBlockEntity(anchor));
+        screen.setMedia(MediaSource.online("https://example.com/video", "Video", 60_000L));
+        long now = dev.rfilm.util.ServerClock.nowMs();
+        screen.setPlayback(screen.playback().pause(now));
+        h.assertTrue(h.getLevel().getBlockState(anchor).getValue(dev.rfilm.block.LitScreen.LIT), "a paused video still glows");
+        screen.setPlayback(ScreenControl.transform(screen.playback(), RfilmPayloads.Action.STOP, 0, now));
+        h.assertFalse(h.getLevel().getBlockState(anchor).getValue(dev.rfilm.block.LitScreen.LIT), "a stopped screen is dark");
+        h.succeed();
+    }
 
-	@GameTest(structure = ARENA)
-	public void rtvStandingAllFacings(GameTestHelper h) {
-		Player player = h.makeMockPlayer(GameType.CREATIVE);
-		int i = 0;
-		for (Direction look : Direction.Plane.HORIZONTAL) {
-			player.setYRot(look.toYRot());
-			BlockPos floor = new BlockPos(5 + (i % 2) * 12, 0, 5 + (i / 2) * 12);
-			place(h, player, ModItems.RTV_SMALL, floor, Direction.UP);
-			Direction facing = look.getOpposite();
-			assertCells(h, ModBlocks.RTV_SMALL, anchorFor(floor.above(), facing, 3), facing, 3, 2);
-			i++;
-		}
-		h.succeed();
-	}
+    @GameTest(structure = ARENA)
+    public void rtvStandingAllFacings(GameTestHelper h) {
+        Player player = h.makeMockPlayer(GameType.CREATIVE);
+        int i = 0;
+        for (Direction look : Direction.Plane.HORIZONTAL) {
+            player.setYRot(look.toYRot());
+            BlockPos floor = new BlockPos(5 + (i % 2) * 12, 0, 5 + (i / 2) * 12);
+            place(h, player, ModItems.RTV_SMALL, floor, Direction.UP);
+            Direction facing = look.getOpposite();
+            assertCells(h, ModBlocks.RTV_SMALL, anchorFor(floor.above(), facing, 3), facing, 3, 2);
+            i++;
+        }
+        h.succeed();
+    }
 
-	@GameTest(structure = ARENA)
-	public void rtvLargeOnWall(GameTestHelper h) {
-		Player player = h.makeMockPlayer(GameType.CREATIVE);
-		BlockPos support = new BlockPos(10, 2, 12);
-		h.setBlock(support, Blocks.STONE);
-		place(h, player, ModItems.RTV_LARGE, support, Direction.SOUTH);
-		assertCells(h, ModBlocks.RTV_LARGE, anchorFor(support.south(), Direction.SOUTH, 6), Direction.SOUTH, 6, 4);
-		h.succeed();
-	}
+    @GameTest(structure = ARENA)
+    public void rtvLargeOnWall(GameTestHelper h) {
+        Player player = h.makeMockPlayer(GameType.CREATIVE);
+        BlockPos support = new BlockPos(10, 2, 12);
+        h.setBlock(support, Blocks.STONE);
+        place(h, player, ModItems.RTV_LARGE, support, Direction.SOUTH);
+        assertCells(h, ModBlocks.RTV_LARGE, anchorFor(support.south(), Direction.SOUTH, 6), Direction.SOUTH, 6, 4);
+        h.succeed();
+    }
 
-	@GameTest(structure = ARENA)
-	public void rtvObstructedPlacementFails(GameTestHelper h) {
-		Player player = h.makeMockPlayer(GameType.CREATIVE);
-		BlockPos support = new BlockPos(10, 2, 10);
-		BlockPos placed = support.north();
-		h.setBlock(support, Blocks.STONE);
-		h.setBlock(placed.above(), Blocks.STONE);
-		place(h, player, ModItems.RTV_SMALL, support, Direction.NORTH);
-		h.assertTrue(h.getBlockState(placed).isAir(), "RTV was placed despite an obstruction");
-		h.succeed();
-	}
+    @GameTest(structure = ARENA)
+    public void rtvObstructedPlacementFails(GameTestHelper h) {
+        Player player = h.makeMockPlayer(GameType.CREATIVE);
+        BlockPos support = new BlockPos(10, 2, 10);
+        BlockPos placed = support.north();
+        h.setBlock(support, Blocks.STONE);
+        h.setBlock(placed.above(), Blocks.STONE);
+        place(h, player, ModItems.RTV_SMALL, support, Direction.NORTH);
+        h.assertTrue(h.getBlockState(placed).isAir(), "RTV was placed despite an obstruction");
+        h.succeed();
+    }
 
-	@GameTest(structure = ARENA)
-	public void rtvBreakingAnyCellRemovesAllAndDropsOne(GameTestHelper h) {
-		Player creative = h.makeMockPlayer(GameType.CREATIVE);
-		Player survival = h.makeMockPlayer(GameType.SURVIVAL);
-		// Break a non-controller cell as a survival player.
-		BlockPos anchorA = wallRtv(h, creative, new BlockPos(6, 2, 6), Direction.NORTH);
-		BlockPos cell = ScreenFrame.of(Direction.NORTH).cell(anchorA, 2, 1);
-		BlockPos cellAbs = h.absolutePos(cell);
-		BlockState cellState = h.getBlockState(cell);
-		cellState.getBlock().playerWillDestroy(h.getLevel(), cellAbs, cellState, survival);
-		h.getLevel().removeBlock(cellAbs, false);
-		// Break the controller of another one directly.
-		BlockPos anchorB = wallRtv(h, creative, new BlockPos(16, 2, 16), Direction.NORTH);
-		h.getLevel().destroyBlock(h.absolutePos(anchorB), true);
+    @GameTest(structure = ARENA)
+    public void rtvBreakingAnyCellRemovesAllAndDropsOne(GameTestHelper h) {
+        Player creative = h.makeMockPlayer(GameType.CREATIVE);
+        Player survival = h.makeMockPlayer(GameType.SURVIVAL);
+        // Break a non-controller cell as a survival player.
+        BlockPos anchorA = wallRtv(h, creative, new BlockPos(6, 2, 6), Direction.NORTH);
+        BlockPos cell = ScreenFrame.of(Direction.NORTH).cell(anchorA, 2, 1);
+        BlockPos cellAbs = h.absolutePos(cell);
+        BlockState cellState = h.getBlockState(cell);
+        cellState.getBlock().playerWillDestroy(h.getLevel(), cellAbs, cellState, survival);
+        h.getLevel().removeBlock(cellAbs, false);
+        // Break the controller of another one directly.
+        BlockPos anchorB = wallRtv(h, creative, new BlockPos(16, 2, 16), Direction.NORTH);
+        h.getLevel().destroyBlock(h.absolutePos(anchorB), true);
 
-		h.succeedWhen(() -> {
-			assertCellsGone(h, ModBlocks.RTV_SMALL, anchorA, Direction.NORTH, 3, 2);
-			assertCellsGone(h, ModBlocks.RTV_SMALL, anchorB, Direction.NORTH, 3, 2);
-			h.assertItemEntityCountIs(ModItems.RTV_SMALL, anchorA, 4.0, 1);
-			h.assertItemEntityCountIs(ModItems.RTV_SMALL, anchorB, 4.0, 1);
-		});
-	}
+        h.succeedWhen(() -> {
+            assertCellsGone(h, ModBlocks.RTV_SMALL, anchorA, Direction.NORTH, 3, 2);
+            assertCellsGone(h, ModBlocks.RTV_SMALL, anchorB, Direction.NORTH, 3, 2);
+            h.assertItemEntityCountIs(ModItems.RTV_SMALL, anchorA, 4.0, 1);
+            h.assertItemEntityCountIs(ModItems.RTV_SMALL, anchorB, 4.0, 1);
+        });
+    }
 
-	@GameTest(structure = ARENA)
-	public void rtvOrientationToggle(GameTestHelper h) {
-		Player player = h.makeMockPlayer(GameType.CREATIVE);
-		RtvBlock rtv = (RtvBlock) ModBlocks.RTV_SMALL;
-		BlockPos anchor = wallRtv(h, player, new BlockPos(6, 2, 6), Direction.NORTH);
-		h.assertTrue(rtv.toggleOrientation(h.getLevel(), h.absolutePos(anchor)), "toggle failed with room");
-		h.assertTrue(h.getBlockState(anchor).getValue(RtvBlock.PORTRAIT), "not portrait");
-		assertCells(h, ModBlocks.RTV_SMALL, anchor, Direction.NORTH, 2, 3);
-		h.assertTrue(rtv.toggleOrientation(h.getLevel(), h.absolutePos(anchor)), "toggle back failed");
-		assertCells(h, ModBlocks.RTV_SMALL, anchor, Direction.NORTH, 3, 2);
+    @GameTest(structure = ARENA)
+    public void rtvOrientationToggle(GameTestHelper h) {
+        Player player = h.makeMockPlayer(GameType.CREATIVE);
+        RtvBlock rtv = (RtvBlock) ModBlocks.RTV_SMALL;
+        BlockPos anchor = wallRtv(h, player, new BlockPos(6, 2, 6), Direction.NORTH);
+        h.assertTrue(rtv.toggleOrientation(h.getLevel(), h.absolutePos(anchor)), "toggle failed with room");
+        h.assertTrue(h.getBlockState(anchor).getValue(RtvBlock.PORTRAIT), "not portrait");
+        assertCells(h, ModBlocks.RTV_SMALL, anchor, Direction.NORTH, 2, 3);
+        h.assertTrue(rtv.toggleOrientation(h.getLevel(), h.absolutePos(anchor)), "toggle back failed");
+        assertCells(h, ModBlocks.RTV_SMALL, anchor, Direction.NORTH, 3, 2);
 
-		// No room: a block where the portrait top row would go.
-		BlockPos blocked = wallRtv(h, player, new BlockPos(16, 2, 16), Direction.NORTH);
-		h.setBlock(ScreenFrame.of(Direction.NORTH).cell(blocked, 0, 2), Blocks.STONE);
-		h.assertFalse(rtv.toggleOrientation(h.getLevel(), h.absolutePos(blocked)), "toggle succeeded without room");
-		assertCells(h, ModBlocks.RTV_SMALL, blocked, Direction.NORTH, 3, 2);
-		h.succeed();
-	}
+        // No room: a block where the portrait top row would go.
+        BlockPos blocked = wallRtv(h, player, new BlockPos(16, 2, 16), Direction.NORTH);
+        h.setBlock(ScreenFrame.of(Direction.NORTH).cell(blocked, 0, 2), Blocks.STONE);
+        h.assertFalse(rtv.toggleOrientation(h.getLevel(), h.absolutePos(blocked)), "toggle succeeded without room");
+        assertCells(h, ModBlocks.RTV_SMALL, blocked, Direction.NORTH, 3, 2);
+        h.succeed();
+    }
 
-	// ---------------------------------------------------------------- panels
+    // ---------------------------------------------------------------- panels
 
-	@GameTest(structure = ARENA)
-	public void panelsFormLargestRectangleAndUnform(GameTestHelper h) {
-		BlockState panel = ModBlocks.SCREEN_PANEL.defaultBlockState().setValue(PanelBlock.FACING, Direction.NORTH);
-		for (int x = 2; x <= 5; x++) {
-			for (int y = 1; y <= 3; y++) h.setBlock(new BlockPos(x, y, 10), panel);
-		}
-		BlockPos stragglerSide = new BlockPos(6, 1, 10);
-		BlockPos stragglerTop = new BlockPos(2, 4, 10);
-		h.setBlock(stragglerSide, panel);
-		h.setBlock(stragglerTop, panel);
-		// A panel facing another way in the same plane is not part of the group.
-		h.setBlock(new BlockPos(6, 2, 10), ModBlocks.SCREEN_PANEL.defaultBlockState().setValue(PanelBlock.FACING, Direction.UP));
+    @GameTest(structure = ARENA)
+    public void panelsFormLargestRectangleAndUnform(GameTestHelper h) {
+        BlockState panel = ModBlocks.SCREEN_PANEL.defaultBlockState().setValue(PanelBlock.FACING, Direction.NORTH);
+        for (int x = 2; x <= 5; x++) {
+            for (int y = 1; y <= 3; y++) {
+                h.setBlock(new BlockPos(x, y, 10), panel);
+            }
+        }
+        BlockPos stragglerSide = new BlockPos(6, 1, 10);
+        BlockPos stragglerTop = new BlockPos(2, 4, 10);
+        h.setBlock(stragglerSide, panel);
+        h.setBlock(stragglerTop, panel);
+        // A panel facing another way in the same plane is not part of the group.
+        h.setBlock(new BlockPos(6, 2, 10), ModBlocks.SCREEN_PANEL.defaultBlockState().setValue(PanelBlock.FACING, Direction.UP));
 
-		PanelRectangleFinder.Rect rect = ((PanelBlock) ModBlocks.SCREEN_PANEL).form(h.getLevel(), h.absolutePos(new BlockPos(3, 2, 10)));
-		h.assertTrue(rect != null && rect.width() == 4 && rect.height() == 3, "expected a 4x3 screen, got " + rect);
-		int masters = 0;
-		for (int x = 2; x <= 5; x++) {
-			for (int y = 1; y <= 3; y++) {
-				BlockPos pos = new BlockPos(x, y, 10);
-				h.assertTrue(h.getBlockState(pos).getValue(PanelBlock.FORMED), "panel not formed at " + pos);
-				PanelBlockEntity be = h.getBlockEntity(pos, PanelBlockEntity.class);
-				if (be.isMaster()) {
-					masters++;
-					h.assertTrue(be.width() == 4 && be.height() == 3, "master has wrong size");
-				}
-			}
-		}
-		h.assertTrue(masters == 1, "expected one master, found " + masters);
-		h.assertFalse(h.getBlockState(stragglerSide).getValue(PanelBlock.FORMED), "side straggler joined");
-		h.assertFalse(h.getBlockState(stragglerTop).getValue(PanelBlock.FORMED), "top straggler joined");
+        PanelRectangleFinder.Rect rect = ((PanelBlock) ModBlocks.SCREEN_PANEL).form(h.getLevel(), h.absolutePos(new BlockPos(3, 2, 10)));
+        h.assertTrue(rect != null && rect.width() == 4 && rect.height() == 3, "expected a 4x3 screen, got " + rect);
+        int masters = 0;
+        for (int x = 2; x <= 5; x++) {
+            for (int y = 1; y <= 3; y++) {
+                BlockPos pos = new BlockPos(x, y, 10);
+                h.assertTrue(h.getBlockState(pos).getValue(PanelBlock.FORMED), "panel not formed at " + pos);
+                PanelBlockEntity be = h.getBlockEntity(pos, PanelBlockEntity.class);
+                if (be.isMaster()) {
+                    masters++;
+                    h.assertTrue(be.width() == 4 && be.height() == 3, "master has wrong size");
+                }
+            }
+        }
+        h.assertTrue(masters == 1, "expected one master, found " + masters);
+        h.assertFalse(h.getBlockState(stragglerSide).getValue(PanelBlock.FORMED), "side straggler joined");
+        h.assertFalse(h.getBlockState(stragglerTop).getValue(PanelBlock.FORMED), "top straggler joined");
 
-		h.destroyBlock(new BlockPos(4, 2, 10));
-		h.succeedWhen(() -> {
-			for (int x = 2; x <= 5; x++) {
-				for (int y = 1; y <= 3; y++) {
-					BlockPos pos = new BlockPos(x, y, 10);
-					BlockState state = h.getBlockState(pos);
-					if (state.is(ModBlocks.SCREEN_PANEL)) h.assertFalse(state.getValue(PanelBlock.FORMED), "still formed at " + pos);
-				}
-			}
-		});
-	}
+        h.destroyBlock(new BlockPos(4, 2, 10));
+        h.succeedWhen(() -> {
+            for (int x = 2; x <= 5; x++) {
+                for (int y = 1; y <= 3; y++) {
+                    BlockPos pos = new BlockPos(x, y, 10);
+                    BlockState state = h.getBlockState(pos);
+                    if (state.is(ModBlocks.SCREEN_PANEL)) {
+                        h.assertFalse(state.getValue(PanelBlock.FORMED), "still formed at " + pos);
+                    }
+                }
+            }
+        });
+    }
 
-	/** Right clicks the front of a panel with whatever the player holds in the main hand. */
-	private static net.minecraft.world.InteractionResult clickPanel(GameTestHelper h, Player player, BlockPos rel) {
-		BlockPos abs = h.absolutePos(rel);
-		BlockState state = h.getBlockState(rel);
-		Direction facing = state.getValue(PanelBlock.FACING);
-		BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(abs), facing, abs, false);
-		ItemStack held = player.getMainHandItem();
-		net.minecraft.world.InteractionResult result = state.useItemOn(held, h.getLevel(), player, InteractionHand.MAIN_HAND, hit);
-		if (result instanceof net.minecraft.world.InteractionResult.TryEmptyHandInteraction) {
-			result = state.useWithoutItem(h.getLevel(), player, hit);
-		}
-		return result;
-	}
+    /// Right clicks the front of a panel with whatever the player holds in the main hand.
+    private static net.minecraft.world.InteractionResult clickPanel(GameTestHelper h, Player player, BlockPos rel) {
+        BlockPos abs = h.absolutePos(rel);
+        BlockState state = h.getBlockState(rel);
+        Direction facing = state.getValue(PanelBlock.FACING);
+        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(abs), facing, abs, false);
+        ItemStack held = player.getMainHandItem();
+        net.minecraft.world.InteractionResult result = state.useItemOn(held, h.getLevel(), player, InteractionHand.MAIN_HAND, hit);
+        if (result instanceof net.minecraft.world.InteractionResult.TryEmptyHandInteraction) {
+            result = state.useWithoutItem(h.getLevel(), player, hit);
+        }
+        return result;
+    }
 
-	@GameTest(structure = ARENA)
-	public void panelsFormOnlyWithBareHand(GameTestHelper h) {
-		Player player = h.makeMockPlayer(GameType.CREATIVE);
-		BlockState panel = ModBlocks.SCREEN_PANEL.defaultBlockState().setValue(PanelBlock.FACING, Direction.NORTH);
-		ScreenFrame frame = ScreenFrame.of(Direction.NORTH);
-		BlockPos origin = new BlockPos(10, 2, 10);
-		for (int x = 0; x < 2; x++) {
-			for (int y = 0; y < 2; y++) h.setBlock(frame.cell(origin, x, y), panel);
-		}
-		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModBlocks.SCREEN_PANEL));
-		clickPanel(h, player, origin);
-		h.assertFalse(h.getBlockState(origin).getValue(PanelBlock.FORMED), "formed while holding an item");
-		player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-		clickPanel(h, player, origin);
-		h.assertTrue(h.getBlockState(origin).getValue(PanelBlock.FORMED), "not formed with a bare hand");
-		h.succeed();
-	}
+    @GameTest(structure = ARENA)
+    public void panelsFormOnlyWithBareHand(GameTestHelper h) {
+        Player player = h.makeMockPlayer(GameType.CREATIVE);
+        BlockState panel = ModBlocks.SCREEN_PANEL.defaultBlockState().setValue(PanelBlock.FACING, Direction.NORTH);
+        ScreenFrame frame = ScreenFrame.of(Direction.NORTH);
+        BlockPos origin = new BlockPos(10, 2, 10);
+        for (int x = 0; x < 2; x++) {
+            for (int y = 0; y < 2; y++) {
+                h.setBlock(frame.cell(origin, x, y), panel);
+            }
+        }
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModBlocks.SCREEN_PANEL));
+        clickPanel(h, player, origin);
+        h.assertFalse(h.getBlockState(origin).getValue(PanelBlock.FORMED), "formed while holding an item");
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        clickPanel(h, player, origin);
+        h.assertTrue(h.getBlockState(origin).getValue(PanelBlock.FORMED), "not formed with a bare hand");
+        h.succeed();
+    }
 
-	@GameTest(structure = ARENA)
-	public void formedPanelsJoinEdgesAndGrowKeepingPlayback(GameTestHelper h) {
-		Player player = h.makeMockPlayer(GameType.CREATIVE);
-		BlockState panel = ModBlocks.SCREEN_PANEL.defaultBlockState().setValue(PanelBlock.FACING, Direction.NORTH);
-		ScreenFrame frame = ScreenFrame.of(Direction.NORTH);
-		BlockPos origin = new BlockPos(12, 2, 10);
-		for (int x = 0; x < 2; x++) {
-			for (int y = 0; y < 2; y++) h.setBlock(frame.cell(origin, x, y), panel);
-		}
-		player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-		clickPanel(h, player, origin);
-		BlockState bottomLeft = h.getBlockState(origin);
-		h.assertTrue(bottomLeft.getValue(PanelBlock.JOINED_RIGHT) && bottomLeft.getValue(PanelBlock.JOINED_UP)
-				&& !bottomLeft.getValue(PanelBlock.JOINED_LEFT) && !bottomLeft.getValue(PanelBlock.JOINED_DOWN), "wrong edges " + bottomLeft);
-		BlockState topRight = h.getBlockState(frame.cell(origin, 1, 1));
-		h.assertTrue(topRight.getValue(PanelBlock.JOINED_LEFT) && topRight.getValue(PanelBlock.JOINED_DOWN)
-				&& !topRight.getValue(PanelBlock.JOINED_RIGHT) && !topRight.getValue(PanelBlock.JOINED_UP), "wrong edges " + topRight);
+    @GameTest(structure = ARENA)
+    public void formedPanelsJoinEdgesAndGrowKeepingPlayback(GameTestHelper h) {
+        Player player = h.makeMockPlayer(GameType.CREATIVE);
+        BlockState panel = ModBlocks.SCREEN_PANEL.defaultBlockState().setValue(PanelBlock.FACING, Direction.NORTH);
+        ScreenFrame frame = ScreenFrame.of(Direction.NORTH);
+        BlockPos origin = new BlockPos(12, 2, 10);
+        for (int x = 0; x < 2; x++) {
+            for (int y = 0; y < 2; y++) {
+                h.setBlock(frame.cell(origin, x, y), panel);
+            }
+        }
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        clickPanel(h, player, origin);
+        BlockState bottomLeft = h.getBlockState(origin);
+        h.assertTrue(bottomLeft.getValue(PanelBlock.JOINED_RIGHT) && bottomLeft.getValue(PanelBlock.JOINED_UP)
+            && !bottomLeft.getValue(PanelBlock.JOINED_LEFT) && !bottomLeft.getValue(PanelBlock.JOINED_DOWN), "wrong edges " + bottomLeft);
+        BlockState topRight = h.getBlockState(frame.cell(origin, 1, 1));
+        h.assertTrue(topRight.getValue(PanelBlock.JOINED_LEFT) && topRight.getValue(PanelBlock.JOINED_DOWN)
+            && !topRight.getValue(PanelBlock.JOINED_RIGHT) && !topRight.getValue(PanelBlock.JOINED_UP), "wrong edges " + topRight);
 
-		PanelBlockEntity master = h.getBlockEntity(origin, PanelBlockEntity.class);
-		MediaSource source = MediaSource.online("https://example.com/video", "Video", 60_000L);
-		master.setMedia(source);
+        PanelBlockEntity master = h.getBlockEntity(origin, PanelBlockEntity.class);
+        MediaSource source = MediaSource.online("https://example.com/video", "Video", 60_000L);
+        master.setMedia(source);
 
-		// Clicking without new panels is normal screen use: nothing changes.
-		clickPanel(h, player, frame.cell(origin, 1, 0));
-		h.assertTrue(master.isMaster() && master.width() == 2 && master.height() == 2, "screen changed without new panels");
+        // Clicking without new panels is normal screen use: nothing changes.
+        clickPanel(h, player, frame.cell(origin, 1, 0));
+        h.assertTrue(master.isMaster() && master.width() == 2 && master.height() == 2, "screen changed without new panels");
 
-		// Add a column on the left and a full row on top: the screen grows to 3x3 and keeps its media.
-		BlockPos newOrigin = frame.cell(origin, -1, 0);
-		for (int y = 0; y < 3; y++) h.setBlock(frame.cell(newOrigin, 0, y), panel);
-		for (int x = 1; x < 3; x++) h.setBlock(frame.cell(newOrigin, x, 2), panel);
-		clickPanel(h, player, frame.cell(origin, 1, 1));
-		PanelBlockEntity grown = h.getBlockEntity(newOrigin, PanelBlockEntity.class);
-		h.assertTrue(grown.isMaster() && grown.width() == 3 && grown.height() == 3, "screen did not grow to 3x3");
-		h.assertValueEqual(grown.playback().source(), source, "media after growing");
-		h.assertFalse(h.getBlockEntity(origin, PanelBlockEntity.class).isMaster(), "old master still a master");
-		BlockState middle = h.getBlockState(frame.cell(newOrigin, 1, 1));
-		h.assertTrue(middle.getValue(PanelBlock.JOINED_LEFT) && middle.getValue(PanelBlock.JOINED_RIGHT)
-				&& middle.getValue(PanelBlock.JOINED_UP) && middle.getValue(PanelBlock.JOINED_DOWN), "middle panel not joined on all sides");
-		h.succeed();
-	}
+        // Add a column on the left and a full row on top: the screen grows to 3x3 and keeps its media.
+        BlockPos newOrigin = frame.cell(origin, -1, 0);
+        for (int y = 0; y < 3; y++) {
+            h.setBlock(frame.cell(newOrigin, 0, y), panel);
+        }
+        for (int x = 1; x < 3; x++) {
+            h.setBlock(frame.cell(newOrigin, x, 2), panel);
+        }
+        clickPanel(h, player, frame.cell(origin, 1, 1));
+        PanelBlockEntity grown = h.getBlockEntity(newOrigin, PanelBlockEntity.class);
+        h.assertTrue(grown.isMaster() && grown.width() == 3 && grown.height() == 3, "screen did not grow to 3x3");
+        h.assertValueEqual(Optional.ofNullable(grown.playback().source()), Optional.of(source), "media after growing");
+        h.assertFalse(h.getBlockEntity(origin, PanelBlockEntity.class).isMaster(), "old master still a master");
+        BlockState middle = h.getBlockState(frame.cell(newOrigin, 1, 1));
+        h.assertTrue(middle.getValue(PanelBlock.JOINED_LEFT) && middle.getValue(PanelBlock.JOINED_RIGHT)
+            && middle.getValue(PanelBlock.JOINED_UP) && middle.getValue(PanelBlock.JOINED_DOWN), "middle panel not joined on all sides");
+        h.succeed();
+    }
 
-	// ---------------------------------------------------------------- remote and speakers
+    // ---------------------------------------------------------------- remote and speakers
 
-	@GameTest(structure = ARENA)
-	public void remoteBindsToScreen(GameTestHelper h) {
-		Player player = h.makeMockPlayer(GameType.CREATIVE);
-		BlockPos anchor = wallRtv(h, player, new BlockPos(6, 2, 6), Direction.NORTH);
-		ItemStack remote = new ItemStack(ModItems.RREMOTE);
-		// Clicking any cell binds the remote to the controller.
-		RemoteItem.interact(h.getLevel(), h.absolutePos(ScreenFrame.of(Direction.NORTH).cell(anchor, 2, 1)), player, remote);
-		RemoteData data = remote.get(ModDataComponents.REMOTE);
-		h.assertTrue(data != null && data.boundScreen().isPresent(), "remote not bound");
-		h.assertValueEqual(data.boundScreen().get(), GlobalPos.of(h.getLevel().dimension(), h.absolutePos(anchor)), "bound screen");
-		h.succeed();
-	}
+    @GameTest(structure = ARENA)
+    public void remoteBindsToScreen(GameTestHelper h) {
+        Player player = h.makeMockPlayer(GameType.CREATIVE);
+        BlockPos anchor = wallRtv(h, player, new BlockPos(6, 2, 6), Direction.NORTH);
+        ItemStack remote = new ItemStack(ModItems.RREMOTE);
+        // Clicking any cell binds the remote to the controller.
+        RemoteItem.interact(h.getLevel(), h.absolutePos(ScreenFrame.of(Direction.NORTH).cell(anchor, 2, 1)), player, remote);
+        RemoteData data = Objects.requireNonNull(remote.get(ModDataComponents.REMOTE), "remote not bound");
+        h.assertTrue(data.boundScreen().isPresent(), "remote not bound");
+        h.assertValueEqual(data.boundScreen().get(), GlobalPos.of(h.getLevel().dimension(), h.absolutePos(anchor)), "bound screen");
+        h.succeed();
+    }
 
-	@GameTest(structure = ARENA)
-	public void speakerLinksOnlyWithinRange(GameTestHelper h) {
-		Player player = h.makeMockPlayer(GameType.CREATIVE);
-		BlockPos anchor = wallRtv(h, player, new BlockPos(3, 2, 3), Direction.SOUTH);
-		BlockPos near = new BlockPos(3, 1, 8);
-		BlockPos far = new BlockPos(22, 1, 22);
-		h.setBlock(near, ModBlocks.SPEAKER_SMALL);
-		h.setBlock(far, ModBlocks.SPEAKER_SMALL);
-		BlockPos screenAbs = h.absolutePos(anchor);
+    @GameTest(structure = ARENA)
+    public void speakerLinksOnlyWithinRange(GameTestHelper h) {
+        Player player = h.makeMockPlayer(GameType.CREATIVE);
+        BlockPos anchor = wallRtv(h, player, new BlockPos(3, 2, 3), Direction.SOUTH);
+        BlockPos near = new BlockPos(3, 1, 8);
+        BlockPos far = new BlockPos(22, 1, 22);
+        h.setBlock(near, ModBlocks.SPEAKER_SMALL);
+        h.setBlock(far, ModBlocks.SPEAKER_SMALL);
+        BlockPos screenAbs = h.absolutePos(anchor);
 
-		ItemStack remote = new ItemStack(ModItems.RREMOTE);
-		RemoteItem.interact(h.getLevel(), h.absolutePos(near), player, remote);
-		h.assertTrue(remote.get(ModDataComponents.REMOTE).pendingSpeaker().isPresent(), "speaker not selected");
-		RemoteItem.interact(h.getLevel(), screenAbs, player, remote);
-		SpeakerBlockEntity nearBe = h.getBlockEntity(near, SpeakerBlockEntity.class);
-		ScreenBlockEntity screen = h.getBlockEntity(anchor, ScreenBlockEntity.class);
-		h.assertValueEqual(nearBe.linkedScreen(), screenAbs, "near speaker link");
-		h.assertTrue(screen.speakers().contains(h.absolutePos(near)), "screen does not list the near speaker");
+        ItemStack remote = new ItemStack(ModItems.RREMOTE);
+        RemoteItem.interact(h.getLevel(), h.absolutePos(near), player, remote);
+        h.assertTrue(Objects.requireNonNull(remote.get(ModDataComponents.REMOTE)).pendingSpeaker().isPresent(), "speaker not selected");
+        RemoteItem.interact(h.getLevel(), screenAbs, player, remote);
+        SpeakerBlockEntity nearBe = h.getBlockEntity(near, SpeakerBlockEntity.class);
+        ScreenBlockEntity screen = h.getBlockEntity(anchor, ScreenBlockEntity.class);
+        h.assertValueEqual(Optional.ofNullable(nearBe.linkedScreen()), Optional.of(screenAbs), "near speaker link");
+        h.assertTrue(screen.speakers().contains(h.absolutePos(near)), "screen does not list the near speaker");
 
-		RemoteItem.interact(h.getLevel(), h.absolutePos(far), player, remote);
-		RemoteItem.interact(h.getLevel(), screenAbs, player, remote);
-		h.assertTrue(h.getBlockEntity(far, SpeakerBlockEntity.class).linkedScreen() == null, "far speaker was linked");
-		h.assertFalse(screen.speakers().contains(h.absolutePos(far)), "screen lists the far speaker");
+        RemoteItem.interact(h.getLevel(), h.absolutePos(far), player, remote);
+        RemoteItem.interact(h.getLevel(), screenAbs, player, remote);
+        h.assertTrue(h.getBlockEntity(far, SpeakerBlockEntity.class).linkedScreen() == null, "far speaker was linked");
+        h.assertFalse(screen.speakers().contains(h.absolutePos(far)), "screen lists the far speaker");
 
-		// Breaking the speaker unlinks it.
-		h.destroyBlock(near);
-		h.succeedWhen(() -> h.assertTrue(screen.speakers().isEmpty(), "broken speaker still linked"));
-	}
+        // Breaking the speaker unlinks it.
+        h.destroyBlock(near);
+        h.succeedWhen(() -> h.assertTrue(screen.speakers().isEmpty(), "broken speaker still linked"));
+    }
 
-	// ---------------------------------------------------------------- projector
+    // ---------------------------------------------------------------- projector
 
-	@GameTest(structure = ARENA)
-	public void projectorFacesThePlayerPlacingIt(GameTestHelper h) {
-		Player player = h.makeMockPlayer(GameType.CREATIVE);
-		BlockPos floor = new BlockPos(4, 0, 4);
-		// Yaw 180 looks north.
-		player.setYRot(180.0F);
-		place(h, player, ModItems.PROJECTOR, floor, Direction.UP);
-		BlockState state = h.getBlockState(floor.above());
-		h.assertTrue(state.is(ModBlocks.PROJECTOR), "projector not placed: " + state);
-		h.assertValueEqual(state.getValue(dev.rfilm.block.ProjectorBlock.FACING), Direction.SOUTH, "projector facing");
-		h.succeed();
-	}
+    @GameTest(structure = ARENA)
+    public void projectorFacesThePlayerPlacingIt(GameTestHelper h) {
+        Player player = h.makeMockPlayer(GameType.CREATIVE);
+        BlockPos floor = new BlockPos(4, 0, 4);
+        // Yaw 180 looks north.
+        player.setYRot(180.0F);
+        place(h, player, ModItems.PROJECTOR, floor, Direction.UP);
+        BlockState state = h.getBlockState(floor.above());
+        h.assertTrue(state.is(ModBlocks.PROJECTOR), "projector not placed: " + state);
+        h.assertValueEqual(state.getValue(dev.rfilm.block.ProjectorBlock.FACING), Direction.SOUTH, "projector facing");
+        h.succeed();
+    }
 
-	@GameTest(structure = ARENA)
-	public void projectorNeedsWallBetween2And15Blocks(GameTestHelper h) {
-		int[] distances = {1, 2, 15, 16};
-		for (int i = 0; i < distances.length; i++) {
-			int z = 3 + i * 4;
-			BlockPos projector = new BlockPos(1, 2, z);
-			h.setBlock(projector, ModBlocks.PROJECTOR.defaultBlockState().setValue(dev.rfilm.block.ProjectorBlock.FACING, Direction.EAST));
-			h.setBlock(new BlockPos(1 + distances[i], 2, z), Blocks.STONE);
-		}
-		// Row without any wall.
-		BlockPos lonely = new BlockPos(1, 5, 20);
-		h.setBlock(lonely, Blocks.AIR);
+    @GameTest(structure = ARENA)
+    public void projectorNeedsWallBetween2And15Blocks(GameTestHelper h) {
+        int[] distances = {1, 2, 15, 16};
+        for (int i = 0; i < distances.length; i++) {
+            int z = 3 + i * 4;
+            BlockPos projector = new BlockPos(1, 2, z);
+            h.setBlock(projector, ModBlocks.PROJECTOR.defaultBlockState().setValue(dev.rfilm.block.ProjectorBlock.FACING, Direction.EAST));
+            h.setBlock(new BlockPos(1 + distances[i], 2, z), Blocks.STONE);
+        }
+        // Row without any wall.
+        BlockPos lonely = new BlockPos(1, 5, 20);
+        h.setBlock(lonely, Blocks.AIR);
 
-		for (int i = 0; i < distances.length; i++) {
-			BlockPos abs = h.absolutePos(new BlockPos(1, 2, 3 + i * 4));
-			ProjectorGeometry.Projection p = ProjectorGeometry.compute(h.getLevel(), abs, Direction.EAST);
-			int d = distances[i];
-			if (d < 2 || d > 15) {
-				h.assertTrue(p == null, "wall at " + d + " should give no image, got " + p);
-			} else {
-				h.assertTrue(p != null, "wall at " + d + " should give an image");
-				h.assertTrue(Math.abs(p.distance() - d) < 1e-6, "distance " + p.distance() + " for wall at " + d);
-				h.assertTrue(Math.abs(p.rect().width() - 0.6 * d) < 1e-6, "width " + p.rect().width() + " for wall at " + d);
-			}
-		}
-		h.assertTrue(ProjectorGeometry.compute(h.getLevel(), h.absolutePos(lonely), Direction.EAST) == null, "image without a wall");
-		h.succeed();
-	}
+        for (int i = 0; i < distances.length; i++) {
+            BlockPos abs = h.absolutePos(new BlockPos(1, 2, 3 + i * 4));
+            ProjectorGeometry.Projection p = ProjectorGeometry.compute(h.getLevel(), abs, Direction.EAST);
+            int d = distances[i];
+            if (d < 2 || d > 15) {
+                h.assertTrue(p == null, "wall at " + d + " should give no image, got " + p);
+            } else {
+                Objects.requireNonNull(p, "wall at " + d + " should give an image");
+                h.assertTrue(Math.abs(p.distance() - d) < 1e-6, "distance " + p.distance() + " for wall at " + d);
+                h.assertTrue(Math.abs(p.rect().width() - 0.6 * d) < 1e-6, "width " + p.rect().width() + " for wall at " + d);
+            }
+        }
+        h.assertTrue(ProjectorGeometry.compute(h.getLevel(), h.absolutePos(lonely), Direction.EAST) == null, "image without a wall");
+        h.succeed();
+    }
 
-	// ---------------------------------------------------------------- playback control
+    // ---------------------------------------------------------------- playback control
 
-	@GameTest(structure = ARENA)
-	@SuppressWarnings("removal")
-	public void screenControlPlayPauseSeek(GameTestHelper h) {
-		Player placer = h.makeMockPlayer(GameType.CREATIVE);
-		BlockPos anchor = wallRtv(h, placer, new BlockPos(6, 2, 6), Direction.NORTH);
-		BlockPos abs = h.absolutePos(anchor);
-		ServerPlayer player = h.makeMockServerPlayerInLevel();
-		try {
-			Vec3 stand = Vec3.atCenterOf(abs.north(3));
-			player.setPos(stand.x, stand.y, stand.z);
-			ScreenBlockEntity screen = h.getBlockEntity(anchor, ScreenBlockEntity.class);
+    @GameTest(structure = ARENA)
+    @SuppressWarnings("removal")
+    public void screenControlPlayPauseSeek(GameTestHelper h) {
+        Player placer = h.makeMockPlayer(GameType.CREATIVE);
+        BlockPos anchor = wallRtv(h, placer, new BlockPos(6, 2, 6), Direction.NORTH);
+        BlockPos abs = h.absolutePos(anchor);
+        ServerPlayer player = h.makeMockServerPlayerInLevel();
+        try {
+            Vec3 stand = Vec3.atCenterOf(abs.north(3));
+            player.setPos(stand.x, stand.y, stand.z);
+            ScreenBlockEntity screen = h.getBlockEntity(anchor, ScreenBlockEntity.class);
 
-			MediaSource source = MediaSource.online("https://example.com/video", "Test", 60_000);
-			h.assertValueEqual(ScreenControl.setMedia(player, abs, source), ScreenControl.Result.OK, "set media");
-			h.assertValueEqual(screen.playback().status(), PlaybackState.Status.PLAYING, "status after set media");
+            MediaSource source = MediaSource.online("https://example.com/video", "Test", 60_000);
+            h.assertValueEqual(ScreenControl.setMedia(player, abs, source), ScreenControl.Result.OK, "set media");
+            h.assertValueEqual(screen.playback().status(), PlaybackState.Status.PLAYING, "status after set media");
 
-			h.assertValueEqual(ScreenControl.apply(player, abs, RfilmPayloads.Action.PAUSE, 0), ScreenControl.Result.OK, "pause");
-			h.assertValueEqual(screen.playback().status(), PlaybackState.Status.PAUSED, "status after pause");
+            h.assertValueEqual(ScreenControl.apply(player, abs, RfilmPayloads.Action.PAUSE, 0), ScreenControl.Result.OK, "pause");
+            h.assertValueEqual(screen.playback().status(), PlaybackState.Status.PAUSED, "status after pause");
 
-			h.assertValueEqual(ScreenControl.apply(player, abs, RfilmPayloads.Action.SEEK, 30_000), ScreenControl.Result.OK, "seek");
-			h.assertValueEqual(screen.playback().anchorOffsetMs(), 30_000L, "offset after seek");
-			h.assertValueEqual(screen.playback().status(), PlaybackState.Status.PAUSED, "seek keeps paused");
+            h.assertValueEqual(ScreenControl.apply(player, abs, RfilmPayloads.Action.SEEK, 30_000), ScreenControl.Result.OK, "seek");
+            h.assertValueEqual(screen.playback().anchorOffsetMs(), 30_000L, "offset after seek");
+            h.assertValueEqual(screen.playback().status(), PlaybackState.Status.PAUSED, "seek keeps paused");
 
-			h.assertValueEqual(ScreenControl.apply(player, abs, RfilmPayloads.Action.PLAY, 0), ScreenControl.Result.OK, "play");
-			h.assertValueEqual(screen.playback().status(), PlaybackState.Status.PLAYING, "status after play");
-			h.assertValueEqual(screen.playback().anchorOffsetMs(), 30_000L, "play resumes from seek point");
+            h.assertValueEqual(ScreenControl.apply(player, abs, RfilmPayloads.Action.PLAY, 0), ScreenControl.Result.OK, "play");
+            h.assertValueEqual(screen.playback().status(), PlaybackState.Status.PLAYING, "status after play");
+            h.assertValueEqual(screen.playback().anchorOffsetMs(), 30_000L, "play resumes from seek point");
 
-			h.assertValueEqual(ScreenControl.setMedia(player, abs, MediaSource.online("ftp://bad", "x", 0)), ScreenControl.Result.INVALID, "invalid media");
+            h.assertValueEqual(ScreenControl.setMedia(player, abs, MediaSource.online("ftp://bad", "x", 0)), ScreenControl.Result.INVALID, "invalid media");
 
-			// Out of reach and without a remote: refused.
-			Vec3 away = Vec3.atCenterOf(abs.north(40));
-			player.setPos(away.x, away.y, away.z);
-			h.assertValueEqual(ScreenControl.apply(player, abs, RfilmPayloads.Action.PAUSE, 0), ScreenControl.Result.NO_ACCESS, "control from far away");
-		} finally {
-			h.getLevel().getServer().getPlayerList().remove(player);
-		}
-		h.succeed();
-	}
+            // Out of reach and without a remote: refused.
+            Vec3 away = Vec3.atCenterOf(abs.north(40));
+            player.setPos(away.x, away.y, away.z);
+            h.assertValueEqual(ScreenControl.apply(player, abs, RfilmPayloads.Action.PAUSE, 0), ScreenControl.Result.NO_ACCESS, "control from far away");
+        } finally {
+            h.getLevel().getServer().getPlayerList().remove(player);
+        }
+        h.succeed();
+    }
 }

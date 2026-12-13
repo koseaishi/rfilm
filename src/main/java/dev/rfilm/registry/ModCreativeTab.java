@@ -9,29 +9,29 @@ import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
 
 public final class ModCreativeTab {
-	public static final CreativeModeTab TAB = Registry.register(
-			BuiltInRegistries.CREATIVE_MODE_TAB,
-			Rfilm.id("rfilm"),
-			FabricCreativeModeTab.builder()
-					.title(Component.translatable("itemGroup.rfilm"))
-					.icon(() -> new ItemStack(ModItems.RTV_SMALL))
-					.displayItems((params, output) -> {
-						output.accept(ModItems.RTV_SMALL);
-						output.accept(ModItems.RTV_LARGE);
-						output.accept(ModItems.SCREEN_PANEL);
-						output.accept(ModItems.PROJECTOR);
-						output.accept(ModItems.SPEAKER_SMALL);
-						output.accept(ModItems.SPEAKER_MEDIUM);
-						output.accept(ModItems.SPEAKER_LARGE);
-						output.accept(ModItems.RREMOTE);
-						output.accept(ModItems.RHONE);
-					})
-					.build()
-	);
+    public static final CreativeModeTab TAB = Registry.register(
+        BuiltInRegistries.CREATIVE_MODE_TAB,
+        Rfilm.id("rfilm"),
+        FabricCreativeModeTab.builder()
+            .title(Component.translatable("itemGroup.rfilm"))
+            .icon(() -> new ItemStack(ModItems.RTV_SMALL))
+            .displayItems((params, output) -> {
+                output.accept(ModItems.RTV_SMALL);
+                output.accept(ModItems.RTV_LARGE);
+                output.accept(ModItems.SCREEN_PANEL);
+                output.accept(ModItems.PROJECTOR);
+                output.accept(ModItems.SPEAKER_SMALL);
+                output.accept(ModItems.SPEAKER_MEDIUM);
+                output.accept(ModItems.SPEAKER_LARGE);
+                output.accept(ModItems.RREMOTE);
+                output.accept(ModItems.RHONE);
+            })
+            .build()
+    );
 
-	private ModCreativeTab() {
-	}
+    private ModCreativeTab() {
+    }
 
-	public static void init() {
-	}
+    public static void init() {
+    }
 }

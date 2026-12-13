@@ -1,16 +1,16 @@
 {
-  "schemaVersion": 1,
-  "id": "rfilm-test",
-  "version": "1.0.0",
-  "name": "Redstone Film Tests",
-  "license": "LGPL-3.0-only",
-  "environment": "*",
-  "entrypoints": {
-    "fabric-gametest": ["dev.rfilm.test.RfilmGameTests"],
-    "fabric-client-gametest": ["dev.rfilm.test.RfilmClientGameTest"]
-  },
-  "depends": {
-    "rfilm": "*",
-    "fabric-gametest-api-v1": "*"
-  }
+    "schemaVersion": 1,
+    "id": "rfilm-test",
+    "version": "1.0.0",
+    "name": "Redstone Film Tests",
+    "license": "LGPL-3.0-only",
+    "environment": "*",
+    "entrypoints": {
+        "fabric-gametest": ["dev.rfilm.test.RfilmGameTests"],
+        "fabric-client-gametest": ["dev.rfilm.test.RfilmClientGameTest"]
+    },
+    "depends": {
+        "rfilm": "*",
+        "fabric-gametest-api-v1": "*"
+    }
 }

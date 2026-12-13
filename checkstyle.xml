@@ -1,0 +1,298 @@
+<?xml version="1.0"?>
+<!DOCTYPE module PUBLIC "-//Checkstyle//DTD Checkstyle Configuration 1.3//EN" "https://checkstyle.org/dtds/configuration_1_3.dtd">
+<module name="Checker">
+    <property name="charset" value="UTF-8"/>
+    <!-- Java gets every check; the other text files only get the whitespace and indentation checks. -->
+    <property name="fileExtensions" value="java,json,mcmeta,snbt,srt,vtt,txt,properties,gradle,md,yml,xml,editorconfig"/>
+    <property name="localeLanguage" value="en"/>
+    <property name="localeCountry" value="US"/>
+    <property name="tabWidth" value="4"/>
+
+    <!-- Allow "// CHECKSTYLE.OFF: <CheckName>" and "// CHECKSTYLE.ON: <CheckName>" pairs to toggle checks. -->
+    <module name="SuppressWithPlainTextCommentFilter">
+        <property name="offCommentFormat" value="CHECKSTYLE.OFF\: ([\w\|]+)"/>
+        <property name="onCommentFormat" value="CHECKSTYLE.ON\: ([\w\|]+)"/>
+        <property name="checkFormat" value="$1"/>
+    </module>
+
+    <!-- ==================== Whitespace (all files) ==================== -->
+
+    <module name="NewlineAtEndOfFile">
+        <message key="noNewlineAtEOF" value="Files must end with a newline."/>
+    </module>
+
+    <module name="FileTabCharacter">
+        <property name="eachLine" value="true"/>
+        <message key="containsTab" value="Tab character found: indent with 4 spaces instead of tabs."/>
+    </module>
+
+    <module name="RegexpSingleline">
+        <property name="id" value="TrailingWhitespace"/>
+        <property name="format" value="\s+$"/>
+        <property name="message" value="Trailing whitespace is not allowed."/>
+    </module>
+
+    <module name="RegexpMultiline">
+        <property name="id" value="ConsecutiveBlankLines"/>
+        <property name="format" value="\n[\t ]*\r?\n[\t ]*\r?\n"/>
+        <property name="message" value="Consecutive blank lines are not allowed: use at most one blank line."/>
+    </module>
+
+    <!-- Java indentation is checked by the Indentation check below; this covers the other indented formats. -->
+    <module name="RegexpSingleline">
+        <property name="id" value="IndentMultipleOfFour"/>
+        <property name="fileExtensions" value="json,mcmeta,snbt,gradle,xml"/>
+        <property name="format" value="^(    )* {1,3}\S"/>
+        <property name="message" value="Indentation must be a multiple of 4 spaces."/>
+    </module>
+
+    <!-- ==================== Java files ==================== -->
+
+    <module name="JavadocPackage">
+        <message key="javadoc.packageInfo" value="Missing package-info.java file. Every package needs one, and it should mark the package @NullMarked."/>
+    </module>
+
+    <module name="RegexpSingleline">
+        <property name="id" value="MarkdownDocComments"/>
+        <property name="fileExtensions" value="java"/>
+        <property name="format" value="^\s*/\*\*(?![*/])"/>
+        <property name="message" value="Use a Markdown doc comment (lines starting with ///) instead of a /** ... */ Javadoc comment."/>
+    </module>
+
+    <module name="TreeWalker">
+        <module name="SuppressionCommentFilter">
+            <property name="offCommentFormat" value="CHECKSTYLE.OFF\: ([\w\|]+)"/>
+            <property name="onCommentFormat" value="CHECKSTYLE.ON\: ([\w\|]+)"/>
+            <property name="checkFormat" value="$1"/>
+        </module>
+
+        <!-- ==================== Imports ==================== -->
+
+        <!-- Two groups, each sorted alphabetically: everything else, then java/javax. Static imports go last. -->
+        <module name="CustomImportOrder">
+            <property name="customImportOrderRules" value="THIRD_PARTY_PACKAGE###STANDARD_JAVA_PACKAGE###STATIC"/>
+            <property name="standardPackageRegExp" value="^(java|javax)\."/>
+            <property name="sortImportsInGroupAlphabetically" value="true"/>
+            <property name="separateLineBetweenGroups" value="true"/>
+        </module>
+
+        <module name="AvoidStarImport">
+            <property name="allowStaticMemberImports" value="true"/>
+            <message key="import.avoidStar" value="Wildcard import ''{0}'' is not allowed: import each class explicitly (only static imports use wildcards)."/>
+        </module>
+
+        <module name="MatchXpath">
+            <property name="id" value="StaticImportWildcard"/>
+            <property name="query" value="//STATIC_IMPORT[not(./DOT/STAR)]"/>
+            <message key="matchxpath.match" value="Static imports must use a wildcard (import static a.b.Type.*;) instead of importing single members."/>
+        </module>
+
+        <module name="RedundantImport"/>
+        <module name="UnusedImports"/>
+
+        <module name="IllegalImport">
+            <property name="illegalPkgs" value=""/>
+            <property name="illegalClasses" value="org.jetbrains.annotations.Nullable, org.jetbrains.annotations.NotNull"/>
+            <message key="import.illegal" value="Import of ''{0}'' is not allowed: use org.jspecify.annotations.Nullable, and leave non-null types unannotated (packages are @NullMarked)."/>
+        </module>
+
+        <!-- ==================== Braces and statements ==================== -->
+
+        <module name="NeedBraces">
+            <property name="tokens" value="LITERAL_DO, LITERAL_ELSE, LITERAL_FOR, LITERAL_IF, LITERAL_WHILE"/>
+            <property name="allowSingleLineStatement" value="false"/>
+            <property name="allowEmptyLoopBody" value="false"/>
+        </module>
+
+        <!-- Code after a '{' goes on the next line, so a block's statements never share a line with its header. -->
+        <module name="LeftCurly">
+            <property name="option" value="eol"/>
+        </module>
+
+        <!-- '} else {', '} catch (...) {', '} finally {' and '} while (...)' stay on the line of the closing brace. -->
+        <module name="RightCurly">
+            <property name="option" value="same"/>
+            <property name="tokens" value="LITERAL_TRY, LITERAL_CATCH, LITERAL_FINALLY, LITERAL_IF, LITERAL_ELSE, LITERAL_DO"/>
+        </module>
+
+        <module name="OneStatementPerLine">
+            <message key="multiple.statements.line" value="Only one statement per line is allowed."/>
+        </module>
+
+        <module name="MultipleVariableDeclarations">
+            <message key="multiple.variable.declarations" value="Only one variable per declaration is allowed: declare each variable in its own statement."/>
+            <message key="multiple.variable.declarations.comma" value="Only one variable per declaration is allowed: declare each variable in its own statement."/>
+        </module>
+
+        <module name="MatchXpath">
+            <property name="id" value="EnhancedSwitch"/>
+            <property name="query" value="//CASE_GROUP"/>
+            <message key="matchxpath.match" value="Classic switch labels (''case X:'') are not allowed: use an enhanced switch (''case X ->'')."/>
+        </module>
+
+        <!-- ==================== Whitespace and indentation ==================== -->
+
+        <module name="WhitespaceAfter">
+            <property name="tokens" value="LITERAL_IF, LITERAL_ELSE, LITERAL_WHILE, LITERAL_DO, LITERAL_FOR, LITERAL_FINALLY, LITERAL_RETURN, LITERAL_YIELD, LITERAL_CATCH, DO_WHILE, LITERAL_SWITCH, LITERAL_SYNCHRONIZED, LITERAL_TRY, LITERAL_CASE, LITERAL_WHEN"/>
+        </module>
+
+        <module name="Indentation">
+            <property name="basicOffset" value="4"/>
+            <property name="braceAdjustment" value="0"/>
+            <property name="caseIndent" value="4"/>
+            <property name="throwsIndent" value="4"/>
+            <property name="arrayInitIndent" value="4"/>
+            <property name="lineWrappingIndentation" value="4"/>
+            <property name="forceStrictCondition" value="false"/>
+        </module>
+
+        <!-- ==================== Code ==================== -->
+
+        <module name="SimplifyBooleanExpression"/>
+        <module name="SimplifyBooleanReturn"/>
+        <module name="ModifierOrder"/>
+        <module name="RedundantModifier"/>
+        <module name="MissingOverride"/>
+
+        <!-- Allows catch blocks that only contain a comment. -->
+        <module name="EmptyCatchBlock">
+            <message key="catch.block.empty" value="Empty catch block: handle the exception, or add a comment explaining why it is ignored."/>
+        </module>
+
+        <module name="MatchXpath">
+            <property name="id" value="NoNotNull"/>
+            <property name="query" value="//ANNOTATION[./IDENT[@text='NotNull'] or ./DOT/IDENT[@text='NotNull']]"/>
+            <message key="matchxpath.match" value="@NotNull is not allowed: the code is @NullMarked, so types are non-null by default."/>
+        </module>
+
+        <!-- Without a locale these depend on the user's default locale (e.g. 'I'.toLowerCase() in Turkish). -->
+        <module name="MatchXpath">
+            <property name="id" value="CaseConversionLocale"/>
+            <property name="query" value="//METHOD_CALL[./DOT/IDENT[@text='toLowerCase' or @text='toUpperCase']]/ELIST[count(./*) = 0]"/>
+            <message key="matchxpath.match" value="String#toLowerCase/toUpperCase calls must specify a locale, Locale.ROOT recommended."/>
+        </module>
+
+        <!-- ==================== Mixins (from Fabric API, except mixins having to be package-private) ==================== -->
+
+        <module name="MatchXpath">
+            <property name="id" value="MixinFieldUnique"/>
+            <property name="query" value="
+                //CLASS_DEF[./MODIFIERS/ANNOTATION/IDENT[@text='Mixin']]
+                    //OBJBLOCK/VARIABLE_DEF[
+                        not(
+                            ./MODIFIERS/ANNOTATION/IDENT[
+                                @text='Unique'
+                                or @text='Shadow'
+                            ]
+                        )
+                    ]
+            "/>
+            <message key="matchxpath.match" value="Mixin fields must be annotated with @Unique or @Shadow."/>
+        </module>
+
+        <!-- All Mixin and MixinExtras annotations must be listed here. -->
+        <module name="MatchXpath">
+            <property name="id" value="MixinMethodUnique"/>
+            <property name="query" value="
+                //CLASS_DEF[./MODIFIERS/ANNOTATION/IDENT[@text='Mixin']]
+                    //METHOD_DEF[
+                        not(
+                            ./MODIFIERS/ANNOTATION/IDENT[
+                                @text='Unique'
+                                or @text='Inject'
+                                or @text='ModifyArg'
+                                or @text='ModifyArgs'
+                                or @text='ModifyExpressionValue'
+                                or @text='ModifyReceiver'
+                                or @text='ModifyReturnValue'
+                                or @text='ModifyVariable'
+                                or @text='Override'
+                                or @text='Shadow'
+                                or @text='WrapMethod'
+                                or @text='WrapOperation'
+                                or @text='WrapWithCondition'
+                            ]
+                        )
+                    ]
+            "/>
+            <message key="matchxpath.match" value="Mixin methods must be annotated with @Unique or one of the Mixin annotations."/>
+        </module>
+
+        <module name="MatchXpath">
+            <property name="id" value="MixinNoInjectLocals"/>
+            <property name="query" value="
+                //METHOD_DEF[
+                    ./MODIFIERS/ANNOTATION[
+                        ./IDENT[@text='Inject']
+                        and
+                        ./ANNOTATION_MEMBER_VALUE_PAIR/IDENT[@text='locals']
+                    ]
+                ]
+            "/>
+            <message key="matchxpath.match" value="@Inject local capture is not allowed, use MixinExtras'' @Local instead."/>
+        </module>
+
+        <module name="MatchXpath">
+            <property name="id" value="MixinNoLocalOrdinal"/>
+            <property name="query" value="
+                //PARAMETER_DEF/MODIFIERS/ANNOTATION[
+                    ./IDENT[@text='Local']
+                    and
+                    ./ANNOTATION_MEMBER_VALUE_PAIR/IDENT[@text='ordinal']
+                ]
+            "/>
+            <message key="matchxpath.match" value="ordinal is not allowed in @Local annotations on method parameters."/>
+        </module>
+
+        <module name="MatchXpath">
+            <property name="id" value="MixinNoLocalPrint"/>
+            <property name="query" value="//ANNOTATION[./IDENT[@text='Local']]/ANNOTATION_MEMBER_VALUE_PAIR[./IDENT[@text='print']]"/>
+            <message key="matchxpath.match" value="@Local(print = ...) is a debugging aid and must not be committed."/>
+        </module>
+
+        <module name="MatchXpath">
+            <property name="id" value="MixinNoDebug"/>
+            <property name="query" value="//ANNOTATION/IDENT[@text='Debug']"/>
+            <message key="matchxpath.match" value="@Debug annotation is not allowed."/>
+        </module>
+
+        <module name="MatchXpath">
+            <property name="id" value="MixinNoModifyConstant"/>
+            <property name="query" value="//ANNOTATION/IDENT[@text='ModifyConstant']"/>
+            <message key="matchxpath.match" value="@ModifyConstant is not allowed: use MixinExtras'' @ModifyExpressionValue on the constant instead."/>
+        </module>
+
+        <module name="MatchXpath">
+            <property name="id" value="MixinNoRedirect"/>
+            <property name="query" value="//ANNOTATION/IDENT[@text='Redirect']"/>
+            <message key="matchxpath.match" value="@Redirect is not allowed as it conflicts with other mods: use MixinExtras'' @WrapOperation or @ModifyExpressionValue instead."/>
+        </module>
+
+        <module name="MatchXpath">
+            <property name="id" value="MixinNoOverwrite"/>
+            <property name="query" value="//ANNOTATION/IDENT[@text='Overwrite']"/>
+            <message key="matchxpath.match" value="@Overwrite is not allowed as it conflicts with other mods: use an injector such as @Inject, @WrapMethod or @WrapOperation instead."/>
+        </module>
+
+        <module name="MatchXpath">
+            <property name="id" value="MixinNoAtOrdinal"/>
+            <property name="query" value="//ANNOTATION[./IDENT[@text='At']]/ANNOTATION_MEMBER_VALUE_PAIR[./IDENT[@text='ordinal']]"/>
+            <message key="matchxpath.match" value="ordinal is not allowed in @At: use a more specific injection point, such as a @Slice or a MixinExtras @Expression."/>
+        </module>
+
+        <module name="MatchXpath">
+            <property name="id" value="MixinFieldOpcode"/>
+            <property name="query" value="
+                //ANNOTATION[
+                    ./IDENT[@text='At']
+                    and (
+                        ./EXPR/STRING_LITERAL[@text='FIELD']
+                        or ./ANNOTATION_MEMBER_VALUE_PAIR[./IDENT[@text='value']]/EXPR/STRING_LITERAL[@text='FIELD']
+                    )
+                    and not(./ANNOTATION_MEMBER_VALUE_PAIR/IDENT[@text='opcode'])
+                ]
+            "/>
+            <message key="matchxpath.match" value="@At(&quot;FIELD&quot;) must specify an opcode (e.g. opcode = Opcodes.GETFIELD), so it only matches reads or writes as intended."/>
+        </module>
+    </module>
+</module>

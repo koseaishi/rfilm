@@ -8,31 +8,33 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jspecify.annotations.Nullable;
 
-/** Finds the controlling block entity of any cell of a screen or speaker. */
+/// Finds the controlling block entity of any cell of a screen or speaker.
 public final class ScreenResolver {
-	private ScreenResolver() {
-	}
+    private ScreenResolver() {
+    }
 
-	public static @Nullable ScreenBlockEntity findScreen(BlockGetter level, BlockPos pos) {
-		BlockState state = level.getBlockState(pos);
-		if (state.getBlock() instanceof RtvBlock rtv) {
-			return level.getBlockEntity(rtv.anchorOf(state, pos)) instanceof ScreenBlockEntity be ? be : null;
-		}
-		if (state.getBlock() instanceof PanelBlock) {
-			if (!(level.getBlockEntity(pos) instanceof PanelBlockEntity panel) || !panel.isFormed()) return null;
-			return level.getBlockEntity(panel.masterPos()) instanceof PanelBlockEntity master && master.isMaster() ? master : null;
-		}
-		if (level.getBlockEntity(pos) instanceof ScreenBlockEntity be && be.isActiveScreen()) {
-			return be;
-		}
-		return null;
-	}
+    public static @Nullable ScreenBlockEntity findScreen(BlockGetter level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        if (state.getBlock() instanceof RtvBlock rtv) {
+            return level.getBlockEntity(rtv.anchorOf(state, pos)) instanceof ScreenBlockEntity be ? be : null;
+        }
+        if (state.getBlock() instanceof PanelBlock) {
+            if (!(level.getBlockEntity(pos) instanceof PanelBlockEntity panel) || !panel.isFormed()) {
+                return null;
+            }
+            return level.getBlockEntity(panel.masterPos()) instanceof PanelBlockEntity master && master.isMaster() ? master : null;
+        }
+        if (level.getBlockEntity(pos) instanceof ScreenBlockEntity be && be.isActiveScreen()) {
+            return be;
+        }
+        return null;
+    }
 
-	public static @Nullable SpeakerBlockEntity findSpeaker(BlockGetter level, BlockPos pos) {
-		BlockState state = level.getBlockState(pos);
-		if (state.getBlock() instanceof SpeakerBlock speaker) {
-			return level.getBlockEntity(speaker.anchorOf(state, pos)) instanceof SpeakerBlockEntity be ? be : null;
-		}
-		return null;
-	}
+    public static @Nullable SpeakerBlockEntity findSpeaker(BlockGetter level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        if (state.getBlock() instanceof SpeakerBlock speaker) {
+            return level.getBlockEntity(speaker.anchorOf(state, pos)) instanceof SpeakerBlockEntity be ? be : null;
+        }
+        return null;
+    }
 }

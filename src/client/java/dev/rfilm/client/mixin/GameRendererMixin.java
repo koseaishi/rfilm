@@ -12,15 +12,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(GameRenderer.class)
 public abstract class GameRendererMixin {
-	/** No block outline over a picture that is being shown (the back and edges of the screen still get one). */
-	@Inject(method = "shouldRenderBlockOutline", at = @At("HEAD"), cancellable = true)
-	private void rfilm$hideOutlineOverPicture(CallbackInfoReturnable<Boolean> cir) {
-		if (ScreenEffects.isHoveringPicture()) cir.setReturnValue(false);
-	}
+    /// No block outline over a picture that is being shown (the back and edges of the screen still get one).
+    @Inject(method = "shouldRenderBlockOutline", at = @At("HEAD"), cancellable = true)
+    private void rfilm$hideOutlineOverPicture(CallbackInfoReturnable<Boolean> cir) {
+        if (ScreenEffects.isHoveringPicture()) {
+            cir.setReturnValue(false);
+        }
+    }
 
-	/** Loud large speakers shake the view, applied with the other camera effects (hurt tilt, view bobbing). */
-	@Inject(method = "bobHurt", at = @At("TAIL"))
-	private void rfilm$speakerShake(CameraRenderState cameraState, PoseStack poseStack, CallbackInfo ci) {
-		ScreenEffects.applyShake(poseStack);
-	}
+    /// Loud large speakers shake the view, applied with the other camera effects (hurt tilt, view bobbing).
+    @Inject(method = "bobHurt", at = @At("TAIL"))
+    private void rfilm$speakerShake(CameraRenderState cameraState, PoseStack poseStack, CallbackInfo ci) {
+        ScreenEffects.applyShake(poseStack);
+    }
 }
