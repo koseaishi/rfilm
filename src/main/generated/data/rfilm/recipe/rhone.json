@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "I": "minecraft:iron_nugget",
+    "P": "rfilm:screen_panel",
+    "R": "minecraft:redstone"
+  },
+  "pattern": [
+    "IPI",
+    "IRI",
+    "III"
+  ],
+  "result": {
+    "id": "rfilm:rhone"
+  }
+}

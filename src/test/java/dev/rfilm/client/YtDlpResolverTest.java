@@ -1,0 +1,61 @@
+package dev.rfilm.client;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.google.gson.JsonParser;
+import dev.rfilm.client.media.YtDlpResolver;
+import org.junit.jupiter.api.Test;
+
+class YtDlpResolverTest {
+	@Test
+	void separateStreams() throws Exception {
+		var info = JsonParser.parseString("""
+				{"title": "A video", "duration": 125.5,
+				 "requested_formats": [
+				   {"url": "https://v/video", "vcodec": "vp9", "width": 1280, "height": 720, "fps": 30,
+				    "http_headers": {"User-Agent": "UA", "Referer": "https://r"}},
+				   {"url": "https://v/audio", "vcodec": "none", "acodec": "opus"}],
+				 "subtitles": {"de": [{"ext": "vtt", "url": "https://s/de"}], "en-GB": [{"ext": "json3", "url": "x"}, {"ext": "vtt", "url": "https://s/en"}]},
+				 "automatic_captions": {"en": [{"ext": "vtt", "url": "https://s/auto-en"}]}}
+				""").getAsJsonObject();
+		YtDlpResolver.Resolved r = YtDlpResolver.parse(info, "en");
+		assertEquals("A video", r.title());
+		assertEquals(125_500, r.durationMs());
+		assertEquals("https://v/video", r.videoUrl());
+		assertEquals("https://v/audio", r.audioUrl());
+		assertEquals(1280, r.width());
+		assertEquals(720, r.height());
+		assertTrue(r.headers().contains("User-Agent: UA\r\n"));
+		// Manual English subtitles win over automatic captions.
+		assertEquals("https://s/en", YtDlpResolver.pickSubtitle(r.subtitles(), "en"));
+		assertEquals("https://s/de", YtDlpResolver.pickSubtitle(r.subtitles(), "de"));
+		assertNull(YtDlpResolver.pickSubtitle(r.subtitles(), "ja"));
+	}
+
+	@Test
+	void combinedStream() throws Exception {
+		var info = JsonParser.parseString("""
+				{"title": "Combined", "url": "https://v/both", "width": 640, "height": 360}
+				""").getAsJsonObject();
+		YtDlpResolver.Resolved r = YtDlpResolver.parse(info, "en");
+		assertEquals("https://v/both", r.videoUrl());
+		assertNull(r.audioUrl());
+		assertEquals(0, r.durationMs());
+	}
+
+	@Test
+	void missingUrl() {
+		var info = JsonParser.parseString("{\"title\": \"x\"}").getAsJsonObject();
+		assertThrows(YtDlpResolver.ResolveException.class, () -> YtDlpResolver.parse(info, "en"));
+	}
+
+	@Test
+	void languageMatching() {
+		assertTrue(YtDlpResolver.matches("en-GB", "en"));
+		assertTrue(YtDlpResolver.matches("EN", "en"));
+		assertTrue(!YtDlpResolver.matches("eng", "en"));
+	}
+}

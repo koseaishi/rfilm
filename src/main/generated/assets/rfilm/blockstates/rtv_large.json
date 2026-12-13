@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "rfilm:block/rtv_large",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "rfilm:block/rtv_large"
+    },
+    "facing=south": {
+      "model": "rfilm:block/rtv_large",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "rfilm:block/rtv_large",
+      "y": 270
+    }
+  }
+}

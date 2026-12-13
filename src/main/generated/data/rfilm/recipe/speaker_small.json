@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "N": "minecraft:note_block",
+    "P": "#minecraft:planks",
+    "W": "#minecraft:wool"
+  },
+  "pattern": [
+    "PWP",
+    "WNW",
+    "PWP"
+  ],
+  "result": {
+    "id": "rfilm:speaker_small"
+  }
+}

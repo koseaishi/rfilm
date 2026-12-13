@@ -1,0 +1,8 @@
+{
+  "parent": "rfilm:block/template_slab_8",
+  "textures": {
+    "back": "rfilm:block/speaker_side",
+    "front": "rfilm:block/speaker_grille",
+    "side": "rfilm:block/speaker_side"
+  }
+}

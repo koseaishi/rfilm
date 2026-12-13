@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "B": "minecraft:stone_button",
+    "R": "minecraft:redstone",
+    "T": "minecraft:redstone_torch"
+  },
+  "pattern": [
+    " T ",
+    "BRB",
+    "BBB"
+  ],
+  "result": {
+    "id": "rfilm:rremote"
+  }
+}

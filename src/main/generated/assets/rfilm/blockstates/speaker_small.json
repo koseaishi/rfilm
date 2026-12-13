@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "rfilm:block/speaker_small",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "rfilm:block/speaker_small"
+    },
+    "facing=south": {
+      "model": "rfilm:block/speaker_small",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "rfilm:block/speaker_small",
+      "y": 270
+    }
+  }
+}

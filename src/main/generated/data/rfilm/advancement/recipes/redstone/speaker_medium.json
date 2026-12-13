@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_speaker_small": {
+      "conditions": {
+        "items": [
+          {
+            "items": "rfilm:speaker_small"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "rfilm:speaker_medium"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_speaker_small"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "rfilm:speaker_medium"
+    ]
+  }
+}

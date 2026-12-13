@@ -1,0 +1,157 @@
+package dev.rfilm.block.entity;
+
+import dev.rfilm.media.MediaSource;
+import dev.rfilm.media.PlaybackState;
+import dev.rfilm.multiblock.ScreenRect;
+import dev.rfilm.util.ServerClock;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderGetter;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * A block entity that shows media: RTVs, combined panel screens and projectors.
+ *
+ * <p>The server owns the {@link PlaybackState}. It reaches clients through the normal block entity update packet,
+ * which is sent when the chunk is first sent and whenever the state changes - never periodically.
+ */
+public abstract class ScreenBlockEntity extends BlockEntity {
+	/** How long a client-side prediction is trusted without the server confirming it. */
+	private static final long PREDICTION_TIMEOUT_NANOS = 2_000_000_000L;
+
+	private PlaybackState playback = PlaybackState.EMPTY;
+	private @Nullable PlaybackState predicted;
+	private long predictedAtNanos;
+	private final List<BlockPos> speakers = new ArrayList<>();
+
+	protected ScreenBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
+		super(type, pos, state);
+	}
+
+	/** The visible area of the screen in world coordinates, or null if nothing is shown (e.g. projector without wall). */
+	public abstract @Nullable ScreenRect screenRect();
+
+	/** Whether this block entity currently acts as a screen (an unformed panel does not). */
+	public boolean isActiveScreen() {
+		return true;
+	}
+
+	public PlaybackState playback() {
+		if (predicted != null) {
+			if (System.nanoTime() - predictedAtNanos < PREDICTION_TIMEOUT_NANOS) return predicted;
+			predicted = null;
+		}
+		return playback;
+	}
+
+	/**
+	 * Client side: shows the expected result of a request sent to the server right away. The next state the server
+	 * sends replaces it; if none arrives (the request was refused or changed nothing) it expires after a moment.
+	 */
+	public void predictPlayback(PlaybackState state) {
+		predicted = state;
+		predictedAtNanos = System.nanoTime();
+	}
+
+	public List<BlockPos> speakers() {
+		return List.copyOf(speakers);
+	}
+
+	/** Server side: replaces the playback state and sends it to every tracking client. */
+	public void setPlayback(PlaybackState state) {
+		this.playback = state;
+		sync();
+		updateLight();
+	}
+
+	/** Whether the screen shows a picture (a video, paused or not, or an image), which makes it glow. */
+	public boolean showsPicture() {
+		return playback.source() != null && playback.status() != PlaybackState.Status.STOPPED;
+	}
+
+	/** Server side: lights or darkens every cell of the screen to match {@link #showsPicture()}. */
+	public void updateLight() {
+		if (level == null || level.isClientSide() || !(getBlockState().getBlock() instanceof dev.rfilm.block.LitScreen screen)) return;
+		boolean lit = showsPicture();
+		for (BlockPos cell : screen.screenCells(level, worldPosition, getBlockState())) {
+			BlockState state = level.getBlockState(cell);
+			if (state.hasProperty(dev.rfilm.block.LitScreen.LIT) && state.getValue(dev.rfilm.block.LitScreen.LIT) != lit) {
+				level.setBlock(cell, state.setValue(dev.rfilm.block.LitScreen.LIT, lit), Block.UPDATE_CLIENTS);
+			}
+		}
+	}
+
+	public void setMedia(@Nullable MediaSource source) {
+		setPlayback(playback.withSource(source, ServerClock.nowMs()));
+	}
+
+	public void addSpeaker(BlockPos speaker) {
+		if (!speakers.contains(speaker)) {
+			speakers.add(speaker.immutable());
+			sync();
+		}
+	}
+
+	public void removeSpeaker(BlockPos speaker) {
+		if (speakers.remove(speaker)) sync();
+	}
+
+	public void clearSpeakers() {
+		if (!speakers.isEmpty()) {
+			speakers.clear();
+			sync();
+		}
+	}
+
+	protected void sync() {
+		setChanged();
+		if (level != null && !level.isClientSide()) {
+			level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+		}
+	}
+
+	public static void serverTick(Level level, BlockPos pos, BlockState state, ScreenBlockEntity be) {
+		if (be.playback.hasFinishedAt(ServerClock.nowMs())) {
+			be.setPlayback(be.playback.end());
+		}
+	}
+
+	@Override
+	protected void loadAdditional(ValueInput input) {
+		super.loadAdditional(input);
+		playback = input.read("playback", PlaybackState.CODEC).orElse(PlaybackState.EMPTY);
+		predicted = null;
+		speakers.clear();
+		input.listOrEmpty("speakers", BlockPos.CODEC).forEach(speakers::add);
+	}
+
+	@Override
+	protected void saveAdditional(ValueOutput output) {
+		super.saveAdditional(output);
+		output.store("playback", PlaybackState.CODEC, playback);
+		ValueOutput.TypedOutputList<BlockPos> list = output.list("speakers", BlockPos.CODEC);
+		speakers.forEach(list::add);
+	}
+
+	@Override
+	public @Nullable Packet<ClientGamePacketListener> getUpdatePacket() {
+		return ClientboundBlockEntityDataPacket.create(this);
+	}
+
+	@Override
+	public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
+		return saveCustomOnly(registries);
+	}
+}

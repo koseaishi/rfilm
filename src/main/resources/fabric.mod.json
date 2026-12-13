@@ -1,0 +1,38 @@
+{
+	"schemaVersion": 1,
+	"id": "rfilm",
+	"version": "${version}",
+	"name": "rfilm",
+	"description": "Redstone Film: TVs, billboard screens, projectors, phones, remotes and speakers that play synchronised local and online video.",
+	"authors": [
+		"rfilm contributors"
+	],
+	"contact": {},
+	"license": "LGPL-3.0-only",
+	"icon": "assets/rfilm/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"dev.rfilm.Rfilm"
+		],
+		"client": [
+			"dev.rfilm.client.RfilmClient"
+		],
+		"fabric-datagen": [
+			"dev.rfilm.client.datagen.RfilmDataGenerator"
+		]
+	},
+	"mixins": [
+		"rfilm.mixins.json",
+		{
+			"config": "rfilm.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.4",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}

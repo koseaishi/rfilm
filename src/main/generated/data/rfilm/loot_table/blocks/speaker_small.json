@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "condition": {
+            "type": "minecraft:match_block",
+            "blocks": "rfilm:speaker_small",
+            "state": {
+              "px": "0",
+              "py": "0"
+            }
+          },
+          "name": "rfilm:speaker_small"
+        }
+      ],
+      "rolls": 1
+    }
+  ]
+}

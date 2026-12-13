@@ -1,0 +1,9 @@
+{
+  "parent": "rfilm:block/template_projector",
+  "textures": {
+    "front": "rfilm:block/projector_front",
+    "lens": "rfilm:block/projector_lens",
+    "side": "rfilm:block/projector_side",
+    "top": "rfilm:block/projector_top"
+  }
+}

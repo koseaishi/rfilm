@@ -1,0 +1,427 @@
+package dev.rfilm.client.media;
+
+import dev.rfilm.Rfilm;
+import dev.rfilm.client.ClientConfig;
+import dev.rfilm.client.render.VideoTexture;
+import dev.rfilm.media.MediaSource;
+import dev.rfilm.media.PlaybackState;
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.LongSupplier;
+import net.minecraft.network.chat.Component;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Plays one {@link MediaSource} following a {@link PlaybackState}. Decoders are (re)started whenever the state's
+ * anchor changes; while playing, the shown frame and the audio follow {@code state.positionAt(clock)}.
+ *
+ * <p>All methods must be called on the client (render) thread.
+ */
+public final class MediaPlayer implements AutoCloseable {
+	public enum Status {
+		RESOLVING,
+		READY,
+		NEEDS_LOCAL_FILE,
+		MISSING_FFMPEG,
+		MISSING_YTDLP,
+		ERROR
+	}
+
+	private record Prepared(MediaInput input, MediaProbe probe, Subtitles subtitles) {
+	}
+
+	private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10))
+			.followRedirects(HttpClient.Redirect.NORMAL).build();
+
+	private final MediaSource source;
+	private final LongSupplier clock;
+	private final java.util.function.BooleanSupplier frozen;
+	private CompletableFuture<Prepared> preparing;
+	private @Nullable Prepared prepared;
+	private Status status = Status.RESOLVING;
+	private @Nullable Component error;
+	private @Nullable Path ffmpeg;
+
+	private @Nullable VideoDecoder video;
+	private @Nullable AudioStream audio;
+	private @Nullable VideoTexture texture;
+	private volatile @Nullable PlaybackState activeState;
+	private boolean wantVideo;
+	private boolean wantAudio;
+	private boolean stillShown;
+	private float gain;
+	private int restarts;
+	private @Nullable CompletableFuture<MediaInput> refreshing;
+	private long lastRefreshNanos = Long.MIN_VALUE / 2;
+	private long audioRetryAtNanos;
+	private boolean forceRestart;
+
+	/** A stream that ends this long before the media does has failed (its URL stopped working). */
+	private static final long EARLY_END_MS = 3000;
+	private static final long REFRESH_INTERVAL_NANOS = 10_000_000_000L;
+	private static final long AUDIO_RETRY_NANOS = 1_000_000_000L;
+
+	/**
+	 * @param clock  the clock the playback state is anchored to
+	 * @param frozen whether that clock currently stands still (the audio pauses then)
+	 */
+	public MediaPlayer(MediaSource source, LongSupplier clock, java.util.function.BooleanSupplier frozen) {
+		this.source = source;
+		this.clock = clock;
+		this.frozen = frozen;
+		this.preparing = prepare();
+	}
+
+	public MediaSource source() {
+		return source;
+	}
+
+	public Status status() {
+		return status;
+	}
+
+	public @Nullable Component error() {
+		return error;
+	}
+
+	public @Nullable VideoTexture texture() {
+		return texture != null && texture.hasFrame() ? texture : null;
+	}
+
+	public Subtitles subtitles() {
+		return prepared == null ? Subtitles.EMPTY : prepared.subtitles();
+	}
+
+	/** Video aspect ratio (width / height), 16:9 until known. */
+	public double aspect() {
+		if (prepared != null && prepared.probe().width() > 0 && prepared.probe().height() > 0) {
+			return prepared.probe().width() / (double) prepared.probe().height();
+		}
+		return 16.0 / 9.0;
+	}
+
+	/** Retry after the player provided a missing local file (or after a failure). */
+	public void retry() {
+		closeDecoders();
+		prepared = null;
+		status = Status.RESOLVING;
+		error = null;
+		preparing = prepare();
+	}
+
+	private CompletableFuture<Prepared> prepare() {
+		return CompletableFuture.supplyAsync(() -> {
+			try {
+				return doPrepare();
+			} catch (Exception e) {
+				throw new java.util.concurrent.CompletionException(e);
+			}
+		}, MediaExecutors.IO);
+	}
+
+	private static final class StatusException extends Exception {
+		final Status status;
+
+		StatusException(Status status) {
+			super(status.name(), null, false, false);
+			this.status = status;
+		}
+	}
+
+	private Prepared doPrepare() throws Exception {
+		Optional<Path> ff = BinaryLocator.find(BinaryLocator.Tool.FFMPEG);
+		if (ff.isEmpty()) throw new StatusException(Status.MISSING_FFMPEG);
+		ffmpeg = ff.get();
+		String language = ClientConfig.get().subtitleLanguage;
+		if (source.kind() == MediaSource.Kind.LOCAL) {
+			Optional<Path> file = LocalFileIndex.lookup(source.location());
+			if (file.isEmpty()) throw new StatusException(Status.NEEDS_LOCAL_FILE);
+			MediaProbe probe = MediaProbe.probe(ffmpeg, file.get().toString(), "");
+			Subtitles subs = Subtitles.EMPTY;
+			Path sidecar = Subtitles.findSidecar(file.get(), language);
+			if (sidecar != null) {
+				try {
+					subs = Subtitles.load(sidecar);
+				} catch (IOException e) {
+					Rfilm.LOGGER.warn("Could not read subtitles {}", sidecar, e);
+				}
+			}
+			return new Prepared(new MediaInput(file.get().toString(), null, ""), probe, subs);
+		}
+		YtDlpResolver.Resolved r;
+		try {
+			r = YtDlpResolver.resolve(source.location()).join();
+		} catch (java.util.concurrent.CompletionException e) {
+			if (e.getCause() instanceof YtDlpResolver.MissingYtDlpException) throw new StatusException(Status.MISSING_YTDLP);
+			throw e;
+		}
+		MediaInput input = new MediaInput(r.videoUrl(), r.audioUrl(), r.headers());
+		// yt-dlp's stream info is enough for regular videos; anything else (images, plain files) is probed.
+		MediaProbe probe = r.width() > 0 && r.height() > 0 && r.durationMs() > 0
+				? new MediaProbe(r.durationMs(), r.width(), r.height(), r.fps() > 0 ? r.fps() : 30.0, true, true)
+				: MediaProbe.probe(ffmpeg, r.videoUrl(), r.headers());
+		Subtitles subs = Subtitles.EMPTY;
+		String subUrl = YtDlpResolver.pickSubtitle(r.subtitles(), language);
+		if (subUrl != null) {
+			try {
+				HttpResponse<String> resp = HTTP.send(HttpRequest.newBuilder(URI.create(subUrl)).timeout(Duration.ofSeconds(20)).build(),
+						HttpResponse.BodyHandlers.ofString());
+				if (resp.statusCode() == 200) subs = Subtitles.parse(resp.body(), "vtt");
+			} catch (Exception e) {
+				Rfilm.LOGGER.debug("Could not download subtitles for {}", source.location(), e);
+			}
+		}
+		return new Prepared(input, probe, subs);
+	}
+
+	private void pollPreparation() {
+		if (prepared != null || !preparing.isDone()) return;
+		try {
+			prepared = preparing.join();
+			status = Status.READY;
+		} catch (Exception e) {
+			Throwable cause = e.getCause() != null ? e.getCause() : e;
+			while (cause.getCause() != null && !(cause instanceof StatusException)) cause = cause.getCause();
+			if (cause instanceof StatusException se) {
+				status = se.status;
+			} else {
+				status = Status.ERROR;
+				error = Component.translatable("message.rfilm.playback_error");
+				Rfilm.LOGGER.warn("Could not open media {}", source.location(), cause);
+			}
+		}
+	}
+
+	/**
+	 * Brings decoding in line with the playback state.
+	 *
+	 * @param wantVideo whether a screen showing this media is being rendered
+	 * @param wantAudio whether the listener can hear it
+	 * @param gain      audio gain (falloff and volume already applied)
+	 */
+	public void update(PlaybackState state, boolean wantVideo, boolean wantAudio, float gain) {
+		pollPreparation();
+		this.gain = gain;
+		if (audio != null) audio.setGain(gain);
+		if (prepared == null) return;
+
+		boolean demandChanged = wantVideo != this.wantVideo || wantAudio != this.wantAudio;
+		this.wantVideo = wantVideo;
+		this.wantAudio = wantAudio;
+
+		if (prepared.probe().isStill()) {
+			// An image looks the same whatever the playback position: decode it once and keep it.
+			if (state.status() == PlaybackState.Status.STOPPED) {
+				closeDecoders();
+			} else if (wantVideo && video == null && texture() == null) {
+				start(state, 0L, true);
+			}
+			activeState = state;
+			return;
+		}
+
+		boolean anchorChanged = activeState == null || !sameTimeline(activeState, state);
+		long target = state.positionAt(clock.getAsLong());
+		pollRefresh();
+		if (forceRestart) {
+			forceRestart = false;
+			anchorChanged = true;
+		}
+
+		switch (state.status()) {
+			case PLAYING -> {
+				boolean looped = video != null && target + 1000 < video.startMs();
+				// A missing audio stream alone is restarted by watchStreams, without touching the video.
+				if (anchorChanged || demandChanged || looped || (wantVideo && video == null)) {
+					start(state, target, false);
+				}
+			}
+			case PAUSED, ENDED -> {
+				if (audio != null) {
+					audio.close();
+					audio = null;
+				}
+				if (anchorChanged || (wantVideo && video == null && !stillShown)) {
+					start(state, state.positionAt(clock.getAsLong()), true);
+				}
+			}
+			case STOPPED -> closeDecoders();
+		}
+		// Keep following the newest anchor even when it was close enough not to restart the decoders.
+		activeState = state;
+		if (state.status() == PlaybackState.Status.PLAYING) watchStreams(state, target);
+	}
+
+	/**
+	 * Recovers from streams that stopped: a lost OpenAL context (audio device change) only needs a new audio stream;
+	 * a refused or prematurely ended network stream needs fresh URLs.
+	 */
+	private void watchStreams(PlaybackState state, long target) {
+		if (prepared == null) return;
+		boolean network = prepared.input().isNetwork();
+		long duration = prepared.probe().durationMs();
+		boolean endedEarly = duration > 0 && target < duration - EARLY_END_MS;
+		boolean streamFailed = false;
+		if (audio != null) {
+			if (audio.failedOnHttp() || (audio.isExhausted() && endedEarly)) {
+				streamFailed = true;
+			} else if (audio.isDead()) {
+				audio.close();
+				audio = null;
+				audioRetryAtNanos = System.nanoTime() + AUDIO_RETRY_NANOS;
+			}
+		} else if (wantAudio && prepared.probe().hasAudio() && OpenAlGuard.available() && System.nanoTime() >= audioRetryAtNanos) {
+			startAudio(state, target);
+		}
+		if (video != null && (video.failedOnHttp() || (video.isFinished() && endedEarly && !prepared.probe().isStill()))) {
+			streamFailed = true;
+		}
+		if (streamFailed && network) {
+			refreshStreams();
+		}
+	}
+
+	/** Resolves the source again for new stream URLs; the decoders restart once they arrive. */
+	private void refreshStreams() {
+		if (refreshing != null || System.nanoTime() - lastRefreshNanos < REFRESH_INTERVAL_NANOS) return;
+		lastRefreshNanos = System.nanoTime();
+		String log = (audio != null ? audio.errorOutput() : "") + (video != null ? video.errorOutput() : "");
+		Rfilm.LOGGER.info("Stream of {} stopped, resolving it again{}", source.location(), log.isBlank() ? "" : ": " + log.strip());
+		YtDlpResolver.invalidate(source.location());
+		refreshing = YtDlpResolver.resolve(source.location()).thenApply(r -> new MediaInput(r.videoUrl(), r.audioUrl(), r.headers()));
+	}
+
+	private void pollRefresh() {
+		if (refreshing == null || !refreshing.isDone()) return;
+		try {
+			MediaInput input = refreshing.join();
+			if (prepared != null) {
+				prepared = new Prepared(input, prepared.probe(), prepared.subtitles());
+				forceRestart = true;
+			}
+		} catch (Exception e) {
+			Rfilm.LOGGER.warn("Could not resolve {} again", source.location(), e);
+		}
+		refreshing = null;
+	}
+
+	/** Tolerance within which two anchors are considered the same timeline (e.g. a prediction and its confirmation). */
+	private static final long SAME_TIMELINE_TOLERANCE_MS = 150;
+
+	/**
+	 * Whether switching from {@code a} to {@code b} can keep the running decoders: same status and looping, and the
+	 * position they describe differs by less than {@link #SAME_TIMELINE_TOLERANCE_MS}. The clock-driven frame
+	 * selection and audio drift correction absorb such small differences without restarting (which is audible).
+	 */
+	static boolean sameTimeline(PlaybackState a, PlaybackState b) {
+		if (a.status() != b.status() || a.loop() != b.loop() || !java.util.Objects.equals(a.source(), b.source())) return false;
+		long difference = switch (a.status()) {
+			case PLAYING -> (a.anchorOffsetMs() - a.anchorWallMs()) - (b.anchorOffsetMs() - b.anchorWallMs());
+			case PAUSED, ENDED -> a.anchorOffsetMs() - b.anchorOffsetMs();
+			case STOPPED -> 0L;
+		};
+		return Math.abs(difference) < SAME_TIMELINE_TOLERANCE_MS;
+	}
+
+	/** RMS loudness (0..1) of the sound playing right now, before distance and volume. */
+	public float loudness() {
+		return audio == null ? 0.0F : audio.loudness();
+	}
+
+	private void start(PlaybackState state, long positionMs, boolean stillFrame) {
+		closeDecoders();
+		stillShown = false;
+		if (prepared == null || ffmpeg == null) return;
+		MediaProbe probe = prepared.probe();
+		try {
+			if (wantVideo && probe.hasVideo()) {
+				int[] size = outputSize(probe);
+				video = new VideoDecoder(ffmpeg, prepared.input(), positionMs, size[0], size[1], Math.min(probe.fps(), 60.0),
+						ClientConfig.get().hardwareDecoding, stillFrame ? 1 : 0);
+			}
+			if (!stillFrame && wantAudio && probe.hasAudio()) startAudio(state, positionMs);
+		} catch (IOException e) {
+			Rfilm.LOGGER.warn("Could not start ffmpeg", e);
+			status = Status.ERROR;
+			error = Component.translatable("message.rfilm.playback_error");
+		}
+		if (++restarts > 50 && prepared.input().isNetwork()) {
+			// Stream URLs from yt-dlp expire; re-resolve occasionally when restarting often.
+			restarts = 0;
+			YtDlpResolver.invalidate(source.location());
+		}
+	}
+
+	private void startAudio(PlaybackState state, long positionMs) {
+		if (prepared == null || ffmpeg == null || !OpenAlGuard.available()) return;
+		PlaybackState anchor = state;
+		try {
+			audio = new AudioStream(ffmpeg, prepared.input(), positionMs, () -> {
+				PlaybackState current = activeState;
+				return (current != null ? current : anchor).positionAt(clock.getAsLong());
+			}, frozen);
+			audio.setGain(gain);
+		} catch (IOException e) {
+			Rfilm.LOGGER.warn("Could not start ffmpeg for audio", e);
+		}
+	}
+
+	/** Output resolution: the source size, scaled down (aspect kept) to the configured maximum height and 3840 px width. */
+	static int[] outputSize(MediaProbe probe) {
+		int w = probe.width() > 0 ? probe.width() : 1280;
+		int h = probe.height() > 0 ? probe.height() : 720;
+		int maxH = ClientConfig.get().maxVideoHeight;
+		double scale = Math.min(1.0, Math.min(maxH / (double) h, 3840.0 / w));
+		w = Math.max(2, (int) Math.round(w * scale) & ~1);
+		h = Math.max(2, (int) Math.round(h * scale) & ~1);
+		return new int[]{w, h};
+	}
+
+	/** Uploads the frame due now (render thread). */
+	public void uploadFrame() {
+		if (video == null || activeState == null) return;
+		VideoDecoder.Frame frame;
+		if (activeState.status() == PlaybackState.Status.PLAYING && !prepared.probe().isStill()) {
+			frame = video.frameAt(activeState.positionAt(clock.getAsLong()));
+		} else {
+			frame = stillShown ? null : video.nextFrame();
+			if (frame != null) stillShown = true;
+		}
+		if (frame == null) return;
+		if (texture == null || texture.width() != video.width() || texture.height() != video.height()) {
+			if (texture != null) texture.close();
+			texture = new VideoTexture(video.width(), video.height());
+		}
+		texture.upload(frame.pixels);
+		video.release(frame);
+	}
+
+	private void closeDecoders() {
+		if (video != null) {
+			video.close();
+			video = null;
+		}
+		if (audio != null) {
+			audio.close();
+			audio = null;
+		}
+	}
+
+	@Override
+	public void close() {
+		closeDecoders();
+		preparing.cancel(true);
+		if (refreshing != null) refreshing.cancel(true);
+		if (texture != null) {
+			texture.close();
+			texture = null;
+		}
+	}
+}

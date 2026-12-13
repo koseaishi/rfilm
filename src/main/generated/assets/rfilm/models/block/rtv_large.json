@@ -1,0 +1,8 @@
+{
+  "parent": "rfilm:block/template_slab_4",
+  "textures": {
+    "back": "rfilm:block/screen_back",
+    "front": "rfilm:block/screen_off",
+    "side": "rfilm:block/screen_bezel"
+  }
+}

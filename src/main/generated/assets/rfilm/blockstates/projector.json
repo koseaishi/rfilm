@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "rfilm:block/projector",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "rfilm:block/projector"
+    },
+    "facing=south": {
+      "model": "rfilm:block/projector",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "rfilm:block/projector",
+      "y": 270
+    }
+  }
+}

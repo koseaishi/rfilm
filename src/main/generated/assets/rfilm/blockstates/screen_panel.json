@@ -1,0 +1,303 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "rfilm:block/screen_panel_base",
+        "x": 90,
+        "y": 180
+      },
+      "when": {
+        "facing": "down"
+      }
+    },
+    {
+      "apply": {
+        "model": "rfilm:block/screen_panel_edge_up",
+        "x": 90,
+        "y": 180
+      },
+      "when": {
+        "facing": "down",
+        "joined_up": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "rfilm:block/screen_panel_edge_down",
+        "x": 90,
+        "y": 180
+      },
+      "when": {
+        "facing": "down",
+        "joined_down": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "rfilm:block/screen_panel_edge_left",
+        "x": 90,
+        "y": 180
+      },
+      "when": {
+        "facing": "down",
+        "joined_left": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "rfilm:block/screen_panel_edge_right",
+        "x": 90,
+        "y": 180
+      },
+      "when": {
+        "facing": "down",
+        "joined_right": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "rfilm:block/screen_panel_base",
+        "x": 270,
+        "y": 180
+      },
+      "when": {
+        "facing": "up"
+      }
+    },
+    {
+      "apply": {
+        "model": "rfilm:block/screen_panel_edge_up",
+        "x": 270,
+        "y": 180
+      },
+      "when": {
+        "facing": "up",
+        "joined_up": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "rfilm:block/screen_panel_edge_down",
+        "x": 270,
+        "y": 180
+      },
+      "when": {
+        "facing": "up",
+        "joined_down": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "rfilm:block/screen_panel_edge_left",
+        "x": 270,
+        "y": 180
+      },
+      "when": {
+        "facing": "up",
+        "joined_left": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "rfilm:block/screen_panel_edge_right",
+        "x": 270,
+        "y": 180
+      },
+      "when": {
+        "facing": "up",
+        "joined_right": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "rfilm:block/screen_panel_base"
+      },
+      "when": {
+        "facing": "north"
+      }
+    },
+    {
+      "apply": {
+        "model": "rfilm:block/screen_panel_edge_up"
+      },
+      "when": {
+        "facing": "north",
+        "joined_up": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "rfilm:block/screen_panel_edge_down"
+      },
+      "when": {
+        "facing": "north",
+        "joined_down": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "rfilm:block/screen_panel_edge_left"
+      },
+      "when": {
+        "facing": "north",
+        "joined_left": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "rfilm:block/screen_panel_edge_right"
+      },
+      "when": {
+        "facing": "north",
+        "joined_right": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "rfilm:block/screen_panel_base",
+        "y": 180
+      },
+      "when": {
+        "facing": "south"
+      }
+    },
+    {
+      "apply": {
+        "model": "rfilm:block/screen_panel_edge_up",
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "joined_up": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "rfilm:block/screen_panel_edge_down",
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "joined_down": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "rfilm:block/screen_panel_edge_left",
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "joined_left": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "rfilm:block/screen_panel_edge_right",
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "joined_right": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "rfilm:block/screen_panel_base",
+        "y": 270
+      },
+      "when": {
+        "facing": "west"
+      }
+    },
+    {
+      "apply": {
+        "model": "rfilm:block/screen_panel_edge_up",
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "joined_up": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "rfilm:block/screen_panel_edge_down",
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "joined_down": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "rfilm:block/screen_panel_edge_left",
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "joined_left": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "rfilm:block/screen_panel_edge_right",
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "joined_right": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "rfilm:block/screen_panel_base",
+        "y": 90
+      },
+      "when": {
+        "facing": "east"
+      }
+    },
+    {
+      "apply": {
+        "model": "rfilm:block/screen_panel_edge_up",
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "joined_up": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "rfilm:block/screen_panel_edge_down",
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "joined_down": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "rfilm:block/screen_panel_edge_left",
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "joined_left": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "rfilm:block/screen_panel_edge_right",
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "joined_right": "false"
+      }
+    }
+  ]
+}

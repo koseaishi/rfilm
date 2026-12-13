@@ -1,0 +1,19 @@
+// 26.4	-999999999-01-01T00:00:00	rfilm/rfilm recipes
+201fd490905b4c843302c86c7a513c9e013df685 data/rfilm/advancement/recipes/redstone/projector.json
+8ca3ffc2cba8304c0d26e218f5c4a71198a27548 data/rfilm/advancement/recipes/redstone/rtv_large.json
+3579a2b5d0927796af7ef828d6e6818bf5d72672 data/rfilm/advancement/recipes/redstone/rtv_small.json
+2756bbe2b2daadf57b648932d4eb2e4970bbd97f data/rfilm/advancement/recipes/redstone/screen_panel.json
+dda15e4defb86d6656f01366a748db8e94443add data/rfilm/advancement/recipes/redstone/speaker_large.json
+26fae02597cbe0d464809fca652777d92dd6f9ed data/rfilm/advancement/recipes/redstone/speaker_medium.json
+7df9d61cc69c2debd80c6fda2cb972621171cee8 data/rfilm/advancement/recipes/redstone/speaker_small.json
+a00513efbaa1bbbbbd1ed200fe52d1c347c3cc04 data/rfilm/advancement/recipes/tools/rhone.json
+6364a5fc9362648bad3765ce3d65105a8ffd661a data/rfilm/advancement/recipes/tools/rremote.json
+8cf192dd4731220ed29bf4fd905ee41bc89f108a data/rfilm/recipe/projector.json
+d550333afe486da63683be98708e0b3978447f95 data/rfilm/recipe/rhone.json
+0d44f3870b7d1591dd66ecbd176341876f11355e data/rfilm/recipe/rremote.json
+7af9de7e3e2dc57b4013b7ba40eef0ebde26d8fd data/rfilm/recipe/rtv_large.json
+c5d9a70de204e841f40c10e3ce06b8b6dcce14ca data/rfilm/recipe/rtv_small.json
+4a4c82600da2e5c7352b3fbc9127f82c419d9cc2 data/rfilm/recipe/screen_panel.json
+9b33342f174fd53c90f739b16264d8deebc66ef4 data/rfilm/recipe/speaker_large.json
+56c5dffe3fd96fd378f6ec9f23f80f45c5641c6a data/rfilm/recipe/speaker_medium.json
+6cfe2bfcbf2d7675c80d73de5788f7bef9159643 data/rfilm/recipe/speaker_small.json

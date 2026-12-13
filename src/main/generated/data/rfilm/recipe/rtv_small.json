@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "C": "minecraft:comparator",
+    "I": "minecraft:iron_ingot",
+    "P": "rfilm:screen_panel"
+  },
+  "pattern": [
+    "PPP",
+    "PCP",
+    " I "
+  ],
+  "result": {
+    "id": "rfilm:rtv_small"
+  }
+}
