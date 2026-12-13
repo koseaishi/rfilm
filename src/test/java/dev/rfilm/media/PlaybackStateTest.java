@@ -75,7 +75,7 @@ class PlaybackStateTest {
         assertTrue(CLIP.isValid());
         assertFalse(MediaSource.online("file:///etc/passwd", "x", 0).isValid());
         assertTrue(MediaSource.local("a".repeat(64), "f.mp4", 10, 0).isValid());
-        assertTrue(MediaSource.local("A".repeat(64), "f.mp4", 10, 0).isValid(), "factory normalises case");
+        assertTrue(MediaSource.local("A".repeat(64), "f.mp4", 10, 0).isValid(), "factory normalizes case");
         assertFalse(new MediaSource(MediaSource.Kind.LOCAL, "A".repeat(64), "f.mp4", 0, 10).isValid());
         assertFalse(MediaSource.local("abc", "f.mp4", 10, 0).isValid());
     }

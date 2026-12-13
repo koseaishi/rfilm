@@ -4,9 +4,6 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.function.BiPredicate;
 
-/// Finds the largest axis-aligned rectangle of filled cells that contains a given cell.
-///
-/// Used to combine 1x1 screen panels into one large screen: every panel outside the chosen rectangle is ignored.
 public final class PanelRectangleFinder {
     private PanelRectangleFinder() {
     }
@@ -21,11 +18,7 @@ public final class PanelRectangleFinder {
         }
     }
 
-    /// @param filled whether the cell (x, y) is part of the candidate area
-    /// @param minX   inclusive bounds of the area to search
-    /// @param clickX the cell that must be inside the rectangle
-    /// @return the largest rectangle containing (clickX, clickY), or null if that cell is not filled. Ties are broken
-    /// in favour of the wider, then the lower-left, rectangle so the result is deterministic.
+    /// Ties are broken in favor of the wider, then the lower-left, rectangle so the result is deterministic.
     public static @Nullable Rect find(BiPredicate<Integer, Integer> filled, int minX, int minY, int maxX, int maxY, int clickX, int clickY) {
         if (!filled.test(clickX, clickY)) {
             return null;
@@ -42,7 +35,6 @@ public final class PanelRectangleFinder {
         int cy = clickY - minY;
 
         Rect best = null;
-        // colFull[x] = whether column x is filled for every row in [bottom, top]
         boolean[] colFull = new boolean[w];
         for (int bottom = cy; bottom >= 0; bottom--) {
             if (!grid[cx][bottom]) {

@@ -43,10 +43,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
-/// A 1x1 screen panel. Right clicking panels with an empty hand combines the connected, coplanar panels around the
-/// clicked one into the largest exact rectangle containing it; panels that do not fit are ignored. Right clicking a
-/// formed screen after more panels were added grows it to the new, larger rectangle (keeping what it plays).
-///
 /// The `joined_*` properties tell the model which edges continue into another panel of the same screen
 /// (relative to the screen's own right/up directions), so formed screens show one seamless bezel around the outside.
 public class PanelBlock extends BaseEntityBlock implements LitScreen {
@@ -124,15 +120,12 @@ public class PanelBlock extends BaseEntityBlock implements LitScreen {
         return InteractionResult.TRY_WITH_EMPTY_HAND;
     }
 
-    /// Where a screen would be formed: the rectangle in frame coordinates relative to `clicked`.
     private record Plan(ScreenFrame frame, BlockPos clicked, PanelRectangleFinder.Rect rect) {
         BlockPos master() {
             return frame.cell(clicked, rect.x(), rect.y());
         }
     }
 
-    /// Finds the largest rectangle around `clicked` made of unformed panels and, if `ownMaster` is given,
-    /// panels of the screen with that master.
     private @Nullable Plan plan(Level level, BlockPos clicked, @Nullable BlockPos ownMaster) {
         BlockState clickedState = level.getBlockState(clicked);
         if (!clickedState.is(this)) {
@@ -190,8 +183,6 @@ public class PanelBlock extends BaseEntityBlock implements LitScreen {
         return ownMaster != null && level.getBlockEntity(pos) instanceof PanelBlockEntity panel && panel.masterPos().equals(ownMaster);
     }
 
-    /// The plan to grow the formed screen with master `master` from its panel `clicked`, or null if no
-    /// strictly larger rectangle containing the whole current screen is available.
     private @Nullable Plan planGrowth(Level level, BlockPos clicked, BlockPos master) {
         if (!(level.getBlockEntity(master) instanceof PanelBlockEntity m) || !m.isMaster()) {
             return null;
@@ -210,9 +201,6 @@ public class PanelBlock extends BaseEntityBlock implements LitScreen {
         return containsOld ? plan : null;
     }
 
-    /// Combines the panels around `clicked` into one screen.
-    ///
-    /// @return the rectangle in screen-frame coordinates relative to the clicked panel, or null if nothing was formed
     public PanelRectangleFinder.@Nullable Rect form(Level level, BlockPos clicked) {
         BlockState clickedState = level.getBlockState(clicked);
         if (!clickedState.is(this) || clickedState.getValue(FORMED)) {
@@ -226,10 +214,6 @@ public class PanelBlock extends BaseEntityBlock implements LitScreen {
         return plan.rect();
     }
 
-    /// Grows the formed screen containing `clicked` to the largest rectangle that also includes newly added
-    /// panels. What it plays and its linked speakers carry over.
-    ///
-    /// @return the new rectangle, or null if the screen cannot grow
     public PanelRectangleFinder.@Nullable Rect grow(Level level, BlockPos clicked) {
         if (!(level.getBlockEntity(clicked) instanceof PanelBlockEntity panel) || !panel.isFormed()) {
             return null;
@@ -300,7 +284,6 @@ public class PanelBlock extends BaseEntityBlock implements LitScreen {
         return new PanelRectangleFinder.Rect(x, y, w, h);
     }
 
-    /// Splits a formed screen back into individual panels.
     public static void unform(Level level, BlockPos master, int width, int height, Direction facing, @Nullable BlockPos except) {
         ScreenFrame frame = ScreenFrame.of(facing);
         for (int x = 0; x < width; x++) {

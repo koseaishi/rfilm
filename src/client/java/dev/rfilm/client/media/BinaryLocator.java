@@ -20,9 +20,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
-/// Locates ffmpeg and yt-dlp. A binary is looked up lazily, the first time it is needed: first on the PATH, then (on
-/// Windows only) the copy bundled in the mod jar, extracted to `<game dir>/rfilm/bin` and checked against the
-/// bundled SHA-256. If neither works, the player is warned once per session.
 public final class BinaryLocator {
     public enum Tool {
         FFMPEG("ffmpeg", "-version"),
@@ -49,7 +46,6 @@ public final class BinaryLocator {
     private BinaryLocator() {
     }
 
-    /// Where to show the one-time "binary missing" warning (set by the client entrypoint).
     public static void setWarningSink(Consumer<Component> sink) {
         warningSink = sink;
     }
@@ -58,7 +54,7 @@ public final class BinaryLocator {
         return System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win");
     }
 
-    /// Returns the binary, or empty (after warning once) if it is unavailable. May block: call off the render thread.
+    /// May block: call off the render thread.
     public static Optional<Path> find(Tool tool) {
         Optional<Path> found = CACHE.computeIfAbsent(tool, BinaryLocator::locate);
         if (found.isEmpty() && WARNED.putIfAbsent(tool, Boolean.TRUE) == null) {
@@ -69,7 +65,6 @@ public final class BinaryLocator {
         return found;
     }
 
-    /// Whether a lookup has already failed (without triggering one).
     public static boolean knownMissing(Tool tool) {
         Optional<Path> found = CACHE.get(tool);
         return found != null && found.isEmpty();
@@ -133,7 +128,6 @@ public final class BinaryLocator {
         return extractBundled(tool, FabricLoader.getInstance().getGameDir().resolve("rfilm").resolve("bin"));
     }
 
-    /// Extracts the bundled Windows binary into `dir` (reusing a verified copy), or returns null.
     static @Nullable Path extractBundled(Tool tool, Path dir) {
         String resource = "/rfilm/bin/windows/" + tool.fileName();
         Map<String, String> checksums = bundledChecksums();

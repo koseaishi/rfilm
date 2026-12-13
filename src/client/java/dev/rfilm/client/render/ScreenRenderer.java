@@ -37,10 +37,9 @@ import org.jspecify.annotations.Nullable;
 import java.util.List;
 import java.util.OptionalDouble;
 
-/// Draws a screen's video, subtitles, status messages and control overlay on its surface. Beyond the block entity
-/// view distance this renderer is not called and the block model's black screen face is all that is visible.
+/// Beyond the block entity view distance this renderer is not called, so the block model's screen face must be black
+/// on its own.
 public class ScreenRenderer implements BlockEntityRenderer<ScreenBlockEntity, ScreenRenderer.State> {
-    /// Overlay coordinate space: the screen is `UNITS_HIGH` units tall.
     private static final float UNITS_HIGH = 120.0F;
     private static final int LIGHT = LightCoordsUtil.FULL_BRIGHT;
 
@@ -56,7 +55,6 @@ public class ScreenRenderer implements BlockEntityRenderer<ScreenBlockEntity, Sc
         boolean playing;
         String timeText = "";
         @Nullable String subtitle;
-        /// A projector's picture on the blocks in front of it (see [ProjectionMesh#bake]).
         float @Nullable [] projection;
         boolean projector;
     }
@@ -122,7 +120,6 @@ public class ScreenRenderer implements BlockEntityRenderer<ScreenBlockEntity, Sc
         }
     }
 
-    /// A projector shows its picture as a translucent layer on the blocks in front of it (computed by ProjectionManager).
     private static void extractProjection(ProjectorBlockEntity be, State state) {
         PlaybackState playback = be.playback();
         if (playback.source() == null || playback.status() == PlaybackState.Status.STOPPED) {
@@ -140,12 +137,10 @@ public class ScreenRenderer implements BlockEntityRenderer<ScreenBlockEntity, Sc
         state.texture = player.texture().id();
     }
 
-    /// Width of the bezel around the picture area, in blocks.
     public static double insetOf(ScreenBlockEntity be) {
         return be instanceof PanelBlockEntity || be instanceof ProjectorBlockEntity ? 0.0 : 1.0 / 16.0;
     }
 
-    /// The letterboxed picture inside a screen as normalized (u0, v0, u1, v1) of the screen rectangle.
     public static double[] pictureBounds(ScreenRect r, double inset, double aspect) {
         double contentW = r.width() - 2 * inset;
         double contentH = r.height() - 2 * inset;
@@ -179,7 +174,6 @@ public class ScreenRenderer implements BlockEntityRenderer<ScreenBlockEntity, Sc
         ScreenRect content = new ScreenRect(origin.add(r.normal().scale(0.002)), r.right(), r.up(), r.normal(), contentW, contentH);
 
         if (state.texture != null && state.projection == null && !state.projector) {
-            // Letterbox the video inside the screen, keeping its aspect ratio.
             double w = contentW;
             double h = contentH;
             if (w / h > state.aspect) {

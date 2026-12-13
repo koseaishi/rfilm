@@ -34,7 +34,6 @@ public class ProjectorBlockEntity extends ScreenBlockEntity {
         return cached;
     }
 
-    /// Forces the projection to be recomputed on next access.
     public void invalidateProjection() {
         lastComputedTick = NEVER;
     }

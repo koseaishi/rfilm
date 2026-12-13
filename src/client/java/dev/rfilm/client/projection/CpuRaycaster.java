@@ -1,8 +1,6 @@
-package dev.rfilm.projection;
+package dev.rfilm.client.projection;
 
-import static dev.rfilm.projection.ProjectionMath.*;
-
-/// The projection raycast on the CPU: the reference the compute shader (`ProjectionShader`) mirrors line by
+/// The projection raycast on the CPU: the reference the compute shader ([ProjectionShader]) mirrors line by
 /// line, and the fallback when no GPU compute is available. Uses float arithmetic like the shader.
 public final class CpuRaycaster {
     /// Offset of the sampled points off the face, so they lie in the open cell in front of it.
@@ -14,7 +12,7 @@ public final class CpuRaycaster {
 
     public static RaycastResult run(RaycastJob job) {
         int[] masks = new int[job.faces().length];
-        float[] uvs = new float[job.faces().length * UV_PER_FACE * 2];
+        float[] uvs = new float[job.faces().length * ProjectionMath.UV_PER_FACE * 2];
         for (int f = 0; f < job.faces().length; f++) {
             masks[f] = face(job, f, uvs);
         }
@@ -24,9 +22,9 @@ public final class CpuRaycaster {
     private static int face(RaycastJob job, int f, float[] uvs) {
         int face = job.faces()[f];
         int d = ProjectionMath.faceDirection(face);
-        int[] n = NORMALS[d];
-        int[] t1 = TANGENT_1[d];
-        int[] t2 = TANGENT_2[d];
+        int[] n = ProjectionMath.NORMALS[d];
+        int[] t1 = ProjectionMath.TANGENT_1[d];
+        int[] t2 = ProjectionMath.TANGENT_2[d];
         float cx = ProjectionMath.faceA(face) + n[0] * 0.5F - t1[0] * 0.5F - t2[0] * 0.5F;
         float cy = ProjectionMath.faceB(face) + n[1] * 0.5F - t1[1] * 0.5F - t2[1] * 0.5F;
         float cz = ProjectionMath.faceK(face) + n[2] * 0.5F - t1[2] * 0.5F - t2[2] * 0.5F;
@@ -37,18 +35,18 @@ public final class CpuRaycaster {
         float maxU = -Float.MAX_VALUE;
         float minV = Float.MAX_VALUE;
         float maxV = -Float.MAX_VALUE;
-        float[] gridU = new float[UV_PER_FACE];
-        float[] gridV = new float[UV_PER_FACE];
-        boolean[] gridFront = new boolean[UV_PER_FACE];
-        for (int j = 0; j < GRID_POINTS; j++) {
-            for (int i = 0; i < GRID_POINTS; i++) {
-                float s = i / (float) SUBDIVISIONS;
-                float t = j / (float) SUBDIVISIONS;
+        float[] gridU = new float[ProjectionMath.UV_PER_FACE];
+        float[] gridV = new float[ProjectionMath.UV_PER_FACE];
+        boolean[] gridFront = new boolean[ProjectionMath.UV_PER_FACE];
+        for (int j = 0; j < ProjectionMath.GRID_POINTS; j++) {
+            for (int i = 0; i < ProjectionMath.GRID_POINTS; i++) {
+                float s = i / (float) ProjectionMath.SUBDIVISIONS;
+                float t = j / (float) ProjectionMath.SUBDIVISIONS;
                 float qx = cx + t1[0] * s + t2[0] * t;
                 float qy = cy + t1[1] * s + t2[1] * t;
                 float qz = cz + t1[2] * s + t2[2] * t;
-                int g = j * GRID_POINTS + i;
-                int o = (f * UV_PER_FACE + g) * 2;
+                int g = j * ProjectionMath.GRID_POINTS + i;
+                int o = (f * ProjectionMath.UV_PER_FACE + g) * 2;
                 gridFront[g] = qz > 0.0F;
                 if (gridFront[g]) {
                     gridU[g] = ProjectionMath.projectU(qx, qz, tanX);
@@ -63,15 +61,15 @@ public final class CpuRaycaster {
         }
 
         int mask = 0;
-        for (int j = 0; j < SUBDIVISIONS; j++) {
-            for (int i = 0; i < SUBDIVISIONS; i++) {
-                // In the picture: the part's centre is in front of the projector and its corners overlap the frame.
-                float s = (i + 0.5F) / SUBDIVISIONS;
-                float t = (j + 0.5F) / SUBDIVISIONS;
+        for (int j = 0; j < ProjectionMath.SUBDIVISIONS; j++) {
+            for (int i = 0; i < ProjectionMath.SUBDIVISIONS; i++) {
+                // In the picture: the part's center is in front of the projector and its corners overlap the frame.
+                float s = (i + 0.5F) / ProjectionMath.SUBDIVISIONS;
+                float t = (j + 0.5F) / ProjectionMath.SUBDIVISIONS;
                 float px = cx + t1[0] * s + t2[0] * t + n[0] * SURFACE_OFFSET;
                 float py = cy + t1[1] * s + t2[1] * t + n[1] * SURFACE_OFFSET;
                 float pz = cz + t1[2] * s + t2[2] * t + n[2] * SURFACE_OFFSET;
-                if (pz <= MIN_DEPTH) {
+                if (pz <= ProjectionMath.MIN_DEPTH) {
                     continue;
                 }
                 minU = Float.MAX_VALUE;
@@ -80,7 +78,7 @@ public final class CpuRaycaster {
                 maxV = -Float.MAX_VALUE;
                 boolean front = true;
                 for (int c = 0; c < 4; c++) {
-                    int g = (j + (c >> 1)) * GRID_POINTS + (i + (c & 1));
+                    int g = (j + (c >> 1)) * ProjectionMath.GRID_POINTS + (i + (c & 1));
                     front &= gridFront[g];
                     minU = Math.min(minU, gridU[g]);
                     maxU = Math.max(maxU, gridU[g]);
@@ -91,7 +89,7 @@ public final class CpuRaycaster {
                     continue;
                 }
                 if (visible(job.occupancy(), px, py, pz)) {
-                    mask |= 1 << (j * SUBDIVISIONS + i);
+                    mask |= 1 << (j * ProjectionMath.SUBDIVISIONS + i);
                 }
             }
         }

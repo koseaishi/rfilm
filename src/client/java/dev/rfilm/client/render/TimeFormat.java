@@ -4,7 +4,6 @@ public final class TimeFormat {
     private TimeFormat() {
     }
 
-    /// Formats milliseconds as m:ss or h:mm:ss.
     public static String format(long ms) {
         long total = Math.max(0, ms) / 1000;
         long h = total / 3600;

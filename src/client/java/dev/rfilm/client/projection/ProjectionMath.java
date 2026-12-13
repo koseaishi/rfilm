@@ -1,4 +1,4 @@
-package dev.rfilm.projection;
+package dev.rfilm.client.projection;
 
 import dev.rfilm.RfilmConstants;
 
@@ -6,12 +6,12 @@ import java.util.Arrays;
 
 /// Geometry of a projector's beam, in the projector's own block grid: cell `(a, b, k)` is `a` blocks to the
 /// right of the projector (as seen looking along the beam), `b` blocks up and `k` blocks forward. The
-/// projector is cell (0, 0, 0), centred on the origin.
+/// projector is cell (0, 0, 0), centered on the origin.
 ///
 /// The beam is a pyramid with its apex at the projector's back face (`z =`[#APEX_Z]), so a wall
 /// `k` blocks away gets a picture `0.6 k` blocks wide. With `w = z - APEX_Z`, a point
 /// `(x, y, z)` lands on the picture at `u = 0.5 + x / (2 w tanX)`, `v = 0.5 - y / (2 w tanY)`
-/// (v grows downwards, like texture coordinates). Shadows are cast from the apex too.
+/// (v grows downward, like texture coordinates). Shadows are cast from the apex too.
 ///
 /// The grid covers every cell within [#RANGE] blocks (Chebyshev distance) in front of the projector.
 public final class ProjectionMath {
@@ -21,21 +21,15 @@ public final class ProjectionMath {
     public static final int SIZE_K = RANGE + 1;
     public static final int CELLS = SIZE_A * SIZE_B * SIZE_K;
     public static final int OCCUPANCY_WORDS = (CELLS + 31) / 32;
-    /// Each visible face is split into SUBDIVISIONS x SUBDIVISIONS parts, each of which is lit or shadowed.
     public static final int SUBDIVISIONS = 4;
-    /// Corners of the parts along one side of a face.
     public static final int GRID_POINTS = SUBDIVISIONS + 1;
     public static final int UV_PER_FACE = GRID_POINTS * GRID_POINTS;
-    /// Half the picture width per block of depth (the picture is 0.6 blocks wide per block of distance).
     public static final float HALF_WIDTH_PER_BLOCK = (float) (RfilmConstants.PROJECTOR_WIDTH_PER_BLOCK / 2.0);
-    /// Where the beam starts: the middle of the projector's back face.
     public static final float APEX_Z = -0.5F;
-    /// Points closer than this (the projector's front face) are not lit.
     public static final float MIN_DEPTH = 0.5F;
 
     /// Face directions: +a, -a, +b, -b, +k, -k.
     public static final int[][] NORMALS = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
-    /// Two unit vectors spanning each face (the parts are laid out along them).
     public static final int[][] TANGENT_1 = {{0, 0, 1}, {0, 0, 1}, {1, 0, 0}, {1, 0, 0}, {1, 0, 0}, {1, 0, 0}};
     public static final int[][] TANGENT_2 = {{0, 1, 0}, {0, 1, 0}, {0, 0, 1}, {0, 0, 1}, {0, 1, 0}, {0, 1, 0}};
 
@@ -99,7 +93,6 @@ public final class ProjectionMath {
         return face >>> 14 & 7;
     }
 
-    /// The corner of a face from which its tangents span it, in projector space.
     public static float[] faceCorner(int face) {
         int d = faceDirection(face);
         int[] n = NORMALS[d];
@@ -111,7 +104,6 @@ public final class ProjectionMath {
             faceK(face) + n[2] * 0.5F - t1[2] * 0.5F - t2[2] * 0.5F};
     }
 
-    /// Point at fractions (s, t) along a face's tangents.
     public static float[] facePoint(int face, float s, float t) {
         int d = faceDirection(face);
         float[] c = faceCorner(face);
@@ -128,13 +120,12 @@ public final class ProjectionMath {
         return 0.5F - y / (2.0F * (z - APEX_Z) * tanY);
     }
 
-    /// Half the picture's width at depth z.
     public static float halfWidth(float z, float tanX) {
         return (z - APEX_Z) * tanX;
     }
 
-    /// The faces the projector could light: faces of occupied cells that are open (no occupied neighbour) and turned
-    /// towards the projector, and that are at least partly inside the beam.
+    /// The faces the projector could light: faces of occupied cells that are open (no occupied neighbor) and turned
+    /// toward the projector, and that are at least partly inside the beam.
     public static int[] candidateFaces(int[] occupancy, float tanX, float tanY) {
         int[] faces = new int[64];
         int count = 0;
@@ -146,9 +137,9 @@ public final class ProjectionMath {
                     }
                     for (int d = 0; d < 6; d++) {
                         int[] n = NORMALS[d];
-                        // Turned towards the apex: (face centre - apex) . n < 0, with the face centre at c + n/2.
-                        float towards = (a + n[0] * 0.5F) * n[0] + (b + n[1] * 0.5F) * n[1] + (k + n[2] * 0.5F - APEX_Z) * n[2];
-                        if (towards >= 0) {
+                        // Turned toward the apex: (face center - apex) . n < 0, with the face center at c + n/2.
+                        float toward = (a + n[0] * 0.5F) * n[0] + (b + n[1] * 0.5F) * n[1] + (k + n[2] * 0.5F - APEX_Z) * n[2];
+                        if (toward >= 0) {
                             continue;
                         }
                         if (occupied(occupancy, a + n[0], b + n[1], k + n[2])) {

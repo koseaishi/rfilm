@@ -22,12 +22,9 @@ import org.jspecify.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
-/// A block entity that shows media: RTVs, combined panel screens and projectors.
-///
 /// The server owns the [PlaybackState]. It reaches clients through the normal block entity update packet,
 /// which is sent when the chunk is first sent and whenever the state changes - never periodically.
 public abstract class ScreenBlockEntity extends BlockEntity {
-    /// How long a client-side prediction is trusted without the server confirming it.
     private static final long PREDICTION_TIMEOUT_NANOS = 2_000_000_000L;
 
     private PlaybackState playback = PlaybackState.EMPTY;
@@ -39,10 +36,8 @@ public abstract class ScreenBlockEntity extends BlockEntity {
         super(type, pos, state);
     }
 
-    /// The visible area of the screen in world coordinates, or null if nothing is shown (e.g. projector without wall).
     public abstract @Nullable ScreenRect screenRect();
 
-    /// Whether this block entity currently acts as a screen (an unformed panel does not).
     public boolean isActiveScreen() {
         return true;
     }
@@ -68,19 +63,16 @@ public abstract class ScreenBlockEntity extends BlockEntity {
         return List.copyOf(speakers);
     }
 
-    /// Server side: replaces the playback state and sends it to every tracking client.
     public void setPlayback(PlaybackState state) {
         this.playback = state;
         sync();
         updateLight();
     }
 
-    /// Whether the screen shows a picture (a video, paused or not, or an image), which makes it glow.
     public boolean showsPicture() {
         return playback.source() != null && playback.status() != PlaybackState.Status.STOPPED;
     }
 
-    /// Server side: lights or darkens every cell of the screen to match [#showsPicture()].
     public void updateLight() {
         if (level == null || level.isClientSide() || !(getBlockState().getBlock() instanceof dev.rfilm.block.LitScreen screen)) {
             return;

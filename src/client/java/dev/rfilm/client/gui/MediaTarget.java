@@ -16,7 +16,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import org.jspecify.annotations.Nullable;
 
-/// Something the media GUIs control: a screen block (through the server) or the phone (locally).
 public interface MediaTarget {
     PlaybackState state();
 
@@ -28,7 +27,6 @@ public interface MediaTarget {
 
     void setMedia(MediaSource source);
 
-    /// Whether the target still exists and can be controlled.
     boolean isValid();
 
     default boolean isBlock() {

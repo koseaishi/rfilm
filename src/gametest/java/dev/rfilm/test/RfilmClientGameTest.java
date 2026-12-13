@@ -15,20 +15,20 @@ import dev.rfilm.client.media.ClientClock;
 import dev.rfilm.client.media.MediaPlayer;
 import dev.rfilm.client.media.PhoneSession;
 import dev.rfilm.client.media.PlayerManager;
+import dev.rfilm.client.projection.CpuRaycaster;
 import dev.rfilm.client.projection.ProjectionCompute;
 import dev.rfilm.client.projection.ProjectionManager;
+import dev.rfilm.client.projection.ProjectionMath;
 import dev.rfilm.client.projection.ProjectionMesh;
 import dev.rfilm.client.projection.ProjectionQuality;
 import dev.rfilm.client.projection.ProjectionRaycaster;
+import dev.rfilm.client.projection.RaycastJob;
+import dev.rfilm.client.projection.RaycastResult;
 import dev.rfilm.client.render.ScreenEffects;
 import dev.rfilm.media.MediaSource;
 import dev.rfilm.media.PlaybackState;
 import dev.rfilm.multiblock.ScreenFrame;
 import dev.rfilm.network.RfilmPayloads;
-import dev.rfilm.projection.CpuRaycaster;
-import dev.rfilm.projection.ProjectionMath;
-import dev.rfilm.projection.RaycastJob;
-import dev.rfilm.projection.RaycastResult;
 import dev.rfilm.registry.ModBlocks;
 import dev.rfilm.registry.ModItems;
 import dev.rfilm.util.ServerClock;
@@ -64,22 +64,12 @@ import java.nio.file.StandardCopyOption;
 import java.util.Locale;
 import java.util.Objects;
 
-/// End-to-end tests in a singleplayer world.
-///
-/// - Sync: set media through the GUI's packets and check pause, seek and play reach the client with exactly the
-///   server's anchor; client prediction; the paused singleplayer game freezing playback.
-/// - Every way of showing media, compared against screenshot templates (`templates/*.png` in the test
-///   resources): small RTV on a wall (video with subtitles and the overlay; image in landscape and portrait), large RTV
-///   standing on the floor, a formed panel screen on a wall (empty, showing the joined bezel, and with an image), panels
-///   on the floor, the projector, the phone and the control GUI.
-/// - Interaction details: right clicking the picture pauses it, no block outline over the picture.
-///
 /// Missing templates are written on the first run (the run configuration sets the test mod resources path); check
 /// them by eye before committing.
 public class RfilmClientGameTest implements FabricClientGameTest {
     // Superflat: the ground's top layer is y = -61, players stand at y = -60.
     private static final BlockPos SUPPORT = new BlockPos(0, -59, 6);
-    /// The RTV placed on the north face of SUPPORT: bottom-centre cell, and its controller one block east.
+    /// The RTV placed on the north face of SUPPORT: bottom-center cell, and its controller one block east.
     private static final BlockPos PLACED = SUPPORT.north();
     private static final BlockPos CONTROLLER = PLACED.east();
 
@@ -144,11 +134,9 @@ public class RfilmClientGameTest implements FabricClientGameTest {
         TestServerConnection connection = scene.connection;
         TestSingleplayerContext singleplayer = scene.singleplayer;
 
-        // Place the RTV the way a player would, on the server.
         scene.placeOnServer(ModItems.RTV_SMALL, SUPPORT, Direction.NORTH, 0.0F);
         context.waitFor(mc -> connection.getClientLevel().getBlockEntity(CONTROLLER) instanceof ScreenBlockEntity);
 
-        // Sneak + right click opens the control GUI.
         context.getInput().lookAt(PLACED);
         context.getInput().holdKey(options -> options.keyShift);
         context.waitTicks(2);
@@ -231,7 +219,7 @@ public class RfilmClientGameTest implements FabricClientGameTest {
     }
 
     /// The game destroys and recreates its OpenAL context when the audio device changes (and on quit). Media audio
-    /// threads must never touch the dead context (that crashed the JVM), and the sound must come back afterwards.
+    /// threads must never touch the dead context (that crashed the JVM), and the sound must come back afterward.
     private static void audioSurvivesSoundEngineRestarts(Scene scene) {
         ClientGameTestContext context = scene.context;
         sendControl(scene, RfilmPayloads.Action.LOOP, 1);
@@ -258,7 +246,7 @@ public class RfilmClientGameTest implements FabricClientGameTest {
     /// Small RTV on a wall: paused video frame with subtitles; right click toggles; overlay; no outline on the picture.
     private static void smallRtvVideoOverlayAndOutline(Scene scene) {
         ClientGameTestContext context = scene.context;
-        // Standing (so right clicks work), eyes at y = -58.38, looking slightly up at the centre (y = -58).
+        // Standing (so right clicks work), eyes at y = -58.38, looking slightly up at the center (y = -58).
         scene.stand(0.5, 1.5, 0.0F, -5.0F);
         scene.pauseAt(CONTROLLER, 1_500);
         scene.waitForPicture(CONTROLLER);
@@ -371,7 +359,7 @@ public class RfilmClientGameTest implements FabricClientGameTest {
     }
 
     private static void projector(Scene scene, MediaSource image) {
-        // On a block, so the picture (centred on the lens) clears the ground. A block in the beam casts a shadow on
+        // On a block, so the picture (centered on the lens) clears the ground. A block in the beam casts a shadow on
         // the wall, and the pillars beside the beam catch the picture on their sides (fancy mode only).
         BlockPos projector = new BlockPos(100, -59, 0);
         scene.runOnServer(level -> {
@@ -625,7 +613,6 @@ public class RfilmClientGameTest implements FabricClientGameTest {
         }
     }
 
-    /// Copies test media from the test resources into the game directory.
     private static Path extract(String... names) {
         Path dir = FabricLoader.getInstance().getGameDir().resolve("rfilm-test");
         try {

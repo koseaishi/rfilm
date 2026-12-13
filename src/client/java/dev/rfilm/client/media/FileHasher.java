@@ -18,7 +18,6 @@ public final class FileHasher {
         });
     }
 
-    /// Hashes a file, reporting progress (0..1) as it goes.
     public static String sha256(Path file, DoubleConsumer progress) throws IOException {
         MessageDigest digest;
         try {

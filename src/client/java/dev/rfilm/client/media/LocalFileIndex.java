@@ -15,8 +15,8 @@ import java.util.Map;
 import java.util.Optional;
 
 /// Remembers which local file has which SHA-256, so a screen asking for a hash can find the file again without the
-/// player choosing it every time. Stored in `config/rfilm/local-files.json`. An entry is trusted only while the
-/// file's size and modification time are unchanged.
+/// player choosing it every time. An entry is trusted only while the file's size and
+/// modification time are unchanged, to avoid rehashing on every lookup.
 public final class LocalFileIndex {
     private record Entry(String path, long size, long modified) {
     }

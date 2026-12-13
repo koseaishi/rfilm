@@ -13,7 +13,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jspecify.annotations.Nullable;
 
-/// Speakers extend the audible range of the screen they are linked to (link with a remote).
 public class SpeakerBlock extends MultiCellBlock {
     public enum Size {
         SMALL(1, 1, 32.0),

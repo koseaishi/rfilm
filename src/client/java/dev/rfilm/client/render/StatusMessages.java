@@ -8,7 +8,6 @@ public final class StatusMessages {
     private StatusMessages() {
     }
 
-    /// A message to show instead of the picture, or null when the media is playing normally.
     public static @Nullable Component forPlayer(MediaPlayer player) {
         return switch (player.status()) {
             case RESOLVING -> Component.translatable("screen.rfilm.status.loading");

@@ -41,7 +41,6 @@ public class SpeakerBlockEntity extends BlockEntity {
         return getBlockState().getBlock() instanceof SpeakerBlock speaker ? speaker.size().range : 0.0;
     }
 
-    /// Centre of the whole speaker structure, where its sound is emitted from.
     public Vec3 center() {
         BlockState state = getBlockState();
         if (!(state.getBlock() instanceof SpeakerBlock speaker)) {

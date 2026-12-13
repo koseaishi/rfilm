@@ -9,7 +9,6 @@ import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
-/// A seek bar: click or drag to move the playhead; the seek is sent when the mouse is released.
 public class TimelineWidget extends AbstractWidget {
     private final MediaTarget target;
     private double dragFraction = -1;

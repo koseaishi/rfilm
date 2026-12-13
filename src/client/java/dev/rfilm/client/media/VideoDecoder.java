@@ -15,11 +15,7 @@ import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
-/// Decodes video with an ffmpeg child process into RGBA frames.
-///
-/// ffmpeg is asked to decode on the GPU (`-hwaccel auto`: D3D11VA/DXVA2, VAAPI/VDPAU/CUDA or VideoToolbox,
-/// falling back to software when unavailable), then scales to the output size with a bicubic filter and converts to
-/// RGBA. Frames are resampled to a constant rate so frame `i` is shown at `startMs + i * 1000 / fps`. A
+/// Frames are resampled to a constant rate so frame `i` is shown at `startMs + i * 1000 / fps`. A
 /// bounded queue applies back-pressure on the pipe so ffmpeg runs only slightly ahead of playback.
 public final class VideoDecoder implements AutoCloseable {
     public static final class Frame {
@@ -48,12 +44,10 @@ public final class VideoDecoder implements AutoCloseable {
 
     private final StderrTail stderr;
 
-    /// Whether ffmpeg reported a refused HTTP request (such as an expired or limited stream URL).
     public boolean failedOnHttp() {
         return stderr.showsHttpError();
     }
 
-    /// ffmpeg's last error output, for the log.
     public String errorOutput() {
         return stderr.text();
     }
@@ -156,13 +150,11 @@ public final class VideoDecoder implements AutoCloseable {
         return startMs;
     }
 
-    /// True once ffmpeg has produced its last frame and every frame was consumed.
     public boolean isFinished() {
         return ended && ready.isEmpty();
     }
 
-    /// Returns the latest frame whose time is at or before `targetMs`, discarding older ones, or null if no
-    /// new frame is due. The caller must [#release] the frame after uploading it.
+    /// The caller must [#release] the frame after uploading it.
     public @Nullable Frame frameAt(long targetMs) {
         Frame best = null;
         while (true) {

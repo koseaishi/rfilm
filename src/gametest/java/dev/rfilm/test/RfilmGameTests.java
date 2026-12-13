@@ -45,7 +45,6 @@ public class RfilmGameTests {
 
     // ---------------------------------------------------------------- helpers
 
-    /// Uses `item` on face `face` of the block at `supportRel`, as a player would.
     private static void place(GameTestHelper h, Player player, Item item, BlockPos supportRel, Direction face) {
         BlockPos abs = h.absolutePos(supportRel);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item));
@@ -54,7 +53,6 @@ public class RfilmGameTests {
         player.getItemInHand(InteractionHand.MAIN_HAND).useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
     }
 
-    /// Asserts the cells of a multi-cell structure whose controller is at `anchorRel`.
     private static void assertCells(GameTestHelper h, Block block, BlockPos anchorRel, Direction facing, int width, int height) {
         ScreenFrame frame = ScreenFrame.of(facing);
         for (int x = 0; x < width; x++) {
@@ -79,12 +77,10 @@ public class RfilmGameTests {
         }
     }
 
-    /// Controller position of a structure placed through [#place] at `placedRel`.
     private static BlockPos anchorFor(BlockPos placedRel, Direction facing, int width) {
         return ScreenFrame.of(facing).anchorFrom(placedRel, (width - 1) / 2, 0);
     }
 
-    /// Places a small RTV on the north face of a stone block and returns its controller position.
     private static BlockPos wallRtv(GameTestHelper h, Player player, BlockPos support, Direction facing) {
         h.setBlock(support, Blocks.STONE);
         place(h, player, ModItems.RTV_SMALL, support, facing);
@@ -280,7 +276,6 @@ public class RfilmGameTests {
         });
     }
 
-    /// Right clicks the front of a panel with whatever the player holds in the main hand.
     private static net.minecraft.world.InteractionResult clickPanel(GameTestHelper h, Player player, BlockPos rel) {
         BlockPos abs = h.absolutePos(rel);
         BlockState state = h.getBlockState(rel);
@@ -411,7 +406,6 @@ public class RfilmGameTests {
     public void projectorFacesThePlayerPlacingIt(GameTestHelper h) {
         Player player = h.makeMockPlayer(GameType.CREATIVE);
         BlockPos floor = new BlockPos(4, 0, 4);
-        // Yaw 180 looks north.
         player.setYRot(180.0F);
         place(h, player, ModItems.PROJECTOR, floor, Direction.UP);
         BlockState state = h.getBlockState(floor.above());
@@ -429,7 +423,6 @@ public class RfilmGameTests {
             h.setBlock(projector, ModBlocks.PROJECTOR.defaultBlockState().setValue(dev.rfilm.block.ProjectorBlock.FACING, Direction.EAST));
             h.setBlock(new BlockPos(1 + distances[i], 2, z), Blocks.STONE);
         }
-        // Row without any wall.
         BlockPos lonely = new BlockPos(1, 5, 20);
         h.setBlock(lonely, Blocks.AIR);
 

@@ -1,6 +1,5 @@
-package dev.rfilm.util;
+package dev.rfilm.client.media;
 
-/// Distance attenuation of screen audio: full volume at the source, completely silent at `range`.
 public final class AudioFalloff {
     private AudioFalloff() {
     }

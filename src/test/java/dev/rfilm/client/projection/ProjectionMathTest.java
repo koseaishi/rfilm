@@ -1,6 +1,5 @@
-package dev.rfilm.projection;
+package dev.rfilm.client.projection;
 
-import dev.rfilm.client.projection.ProjectionMesh;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
@@ -62,16 +61,16 @@ class ProjectionMathTest {
         int[] occupancy = wall(5);
         int[] faces = ProjectionMath.candidateFaces(occupancy, TAN[0], TAN[1]);
         RaycastResult result = raycast(occupancy, faces);
-        int centre = indexOf(faces, ProjectionMath.packFace(0, 0, 5, 5));
-        assertTrue(centre >= 0, "the face straight ahead is a candidate");
-        assertEquals(FULL, result.masks()[centre]);
-        // Only faces of the wall turned towards the projector, and only those the 3 x 1.7 picture reaches.
+        int center = indexOf(faces, ProjectionMath.packFace(0, 0, 5, 5));
+        assertTrue(center >= 0, "the face straight ahead is a candidate");
+        assertEquals(FULL, result.masks()[center]);
+        // Only faces of the wall turned toward the projector, and only those the 3 x 1.7 picture reaches.
         for (int face : faces) {
             assertEquals(5, ProjectionMath.faceDirection(face));
             assertTrue(Math.abs(ProjectionMath.faceA(face)) <= 2 && Math.abs(ProjectionMath.faceB(face)) <= 1, "face out of the beam");
         }
-        // Corner (0, 0) of the centre face is (-0.5, -0.5) at z = 4.5.
-        int uv = centre * ProjectionMath.UV_PER_FACE * 2;
+        // Corner (0, 0) of the center face is (-0.5, -0.5) at z = 4.5.
+        int uv = center * ProjectionMath.UV_PER_FACE * 2;
         assertEquals(ProjectionMath.projectU(-0.5F, 4.5F, TAN[0]), result.uvs()[uv], 1e-6);
         assertEquals(ProjectionMath.projectV(-0.5F, 4.5F, TAN[1]), result.uvs()[uv + 1], 1e-6);
     }
@@ -82,7 +81,7 @@ class ProjectionMathTest {
         int[] occupancy = wall(5, new int[]{0, 0, 3});
         int[] faces = ProjectionMath.candidateFaces(occupancy, TAN[0], TAN[1]);
         RaycastResult result = raycast(occupancy, faces);
-        assertEquals(0, result.masks()[indexOf(faces, ProjectionMath.packFace(0, 0, 5, 5))], "centre of the wall in shadow");
+        assertEquals(0, result.masks()[indexOf(faces, ProjectionMath.packFace(0, 0, 5, 5))], "center of the wall in shadow");
         int beside = result.masks()[indexOf(faces, ProjectionMath.packFace(1, 0, 5, 5))];
         assertNotEquals(0, beside, "next face partly lit");
         assertNotEquals(FULL, beside, "next face partly shadowed");

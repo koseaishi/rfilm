@@ -8,7 +8,6 @@ import dev.rfilm.client.render.ScreenEffects;
 import dev.rfilm.media.MediaSource;
 import dev.rfilm.media.PlaybackState;
 import dev.rfilm.multiblock.ScreenRect;
-import dev.rfilm.util.AudioFalloff;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
@@ -23,18 +22,13 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-/// Owns the media players of the screens around the player.
-///
 /// A screen decodes video only while its block entity is being rendered (within the block entity view distance and
 /// on screen), and decodes audio only while the listener is within range of the screen or of one of its linked
 /// speakers. Everything else is stopped, so screens out of range cost nothing and show their black block model.
 public final class PlayerManager {
     private static final int RENDER_GRACE_TICKS = 20;
-    /// Within this distance a large speaker plays louder than a normal source and can shake the view.
     public static final double LARGE_SPEAKER_NEAR_RANGE = 12.0;
-    /// Extra gain right next to a large speaker (fading out at [#LARGE_SPEAKER_NEAR_RANGE]).
     public static final float LARGE_SPEAKER_BOOST = 0.8F;
-    /// Loudness (RMS, after volume) where the shake starts, and where it reaches full strength.
     private static final float SHAKE_START = 0.08F;
     private static final float SHAKE_FULL = 0.30F;
 
@@ -65,7 +59,6 @@ public final class PlayerManager {
         LOADED.remove(be);
     }
 
-    /// Called by the renderer each frame a screen is drawn. Returns its player (if any) after uploading the due frame.
     public static @Nullable MediaPlayer onRendered(ScreenBlockEntity be) {
         Session session = SESSIONS.get(be.getBlockPos());
         if (session == null) {
@@ -164,7 +157,6 @@ public final class PlayerManager {
             float strength = Math.clamp((loud - SHAKE_START) / (SHAKE_FULL - SHAKE_START), 0.0F, 1.0F);
             target = Math.max(target, (float) proximity * strength);
         }
-        // Rise immediately with a beat, settle down over a few ticks.
         shake = Math.max(target, shake * 0.7F);
         if (shake < 0.01F) {
             shake = 0.0F;
@@ -172,7 +164,6 @@ public final class PlayerManager {
         ScreenEffects.setShake(shake);
     }
 
-    /// 1 right next to a large speaker linked to the screen, falling to 0 at [#LARGE_SPEAKER_NEAR_RANGE].
     private static double largeSpeakerProximity(ClientLevel level, ScreenBlockEntity be, Vec3 listener) {
         double best = 0.0;
         for (BlockPos pos : be.speakers()) {
@@ -188,7 +179,6 @@ public final class PlayerManager {
         return speaker.getBlockState().getBlock() instanceof SpeakerBlock block && block.size() == SpeakerBlock.Size.LARGE;
     }
 
-    /// Combined gain of a screen's emitters: the screen itself (16 blocks) and its linked speakers.
     public static float gainFor(ClientLevel level, ScreenBlockEntity be, Vec3 listener) {
         ScreenRect rect = be.screenRect();
         double screenDistance = rect != null ? rect.distanceTo(listener) : Vec3.atCenterOf(be.getBlockPos()).distanceTo(listener);

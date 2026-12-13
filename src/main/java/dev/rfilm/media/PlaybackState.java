@@ -7,8 +7,6 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.Optional;
 
-/// Authoritative playback state of a screen.
-///
 /// Playback is described by an anchor: "the video was at `anchorOffsetMs` at server wall clock time
 /// `anchorWallMs`". While playing, every client derives the current position from the same anchor and its
 /// own estimate of the server wall clock, so clients never drift apart and no periodic resync is necessary. The
@@ -44,7 +42,6 @@ public record PlaybackState(
         return source == null ? 0L : source.durationMs();
     }
 
-    /// The video position (ms) at the given server wall clock time.
     public long positionAt(long wallMs) {
         long pos = switch (status) {
             case PLAYING -> anchorOffsetMs + Math.max(0L, wallMs - anchorWallMs);
@@ -62,7 +59,6 @@ public record PlaybackState(
         return pos;
     }
 
-    /// True once a non-looping playing state has run past the end of the media.
     public boolean hasFinishedAt(long wallMs) {
         long duration = durationMs();
         return status == Status.PLAYING && !loop && duration > 0L
@@ -111,7 +107,7 @@ public record PlaybackState(
     }
 
     public PlaybackState withLoop(boolean newLoop, long wallMs) {
-        // Re-anchor so the position stays continuous when the looping behaviour changes.
+        // Re-anchor so the position stays continuous when the looping behavior changes.
         long pos = positionAt(wallMs);
         return new PlaybackState(source, status, pos, wallMs, volume, newLoop);
     }

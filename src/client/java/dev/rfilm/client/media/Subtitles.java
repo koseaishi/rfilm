@@ -14,7 +14,6 @@ import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/// A parsed soft subtitle track (SRT, WebVTT or the dialogue lines of ASS/SSA).
 public final class Subtitles {
     public record Cue(long startMs, long endMs, String text) {
     }
@@ -41,7 +40,6 @@ public final class Subtitles {
         return cues.isEmpty();
     }
 
-    /// All cue text visible at the given time, joined by newlines, or null if none.
     public @Nullable String textAt(long positionMs) {
         StringBuilder sb = null;
         for (Cue cue : cues) {
@@ -186,8 +184,6 @@ public final class Subtitles {
         return TAGS.matcher(s).replaceAll("").replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&nbsp;", " ");
     }
 
-    /// Finds a subtitle file next to a video: `name.srt`, `name.vtt`, `name.ass`, or the same with a
-    /// language tag such as `name.en.srt` (the preferred language is tried first).
     public static @Nullable Path findSidecar(Path video, String preferredLanguage) {
         Path dir = video.toAbsolutePath().getParent();
         if (dir == null) {

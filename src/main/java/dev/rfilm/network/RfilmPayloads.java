@@ -8,7 +8,7 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
-/// All rfilm packets. Playback state itself travels in the block entity update packet.
+/// Playback state itself travels in the block entity update packet.
 public final class RfilmPayloads {
     private RfilmPayloads() {
     }
@@ -26,7 +26,6 @@ public final class RfilmPayloads {
         public static final StreamCodec<ByteBuf, Action> STREAM_CODEC = ByteBufCodecs.idMapper(i -> values()[i], Action::ordinal);
     }
 
-    /// Client asks the server to change the playback of the screen controlled at `pos`.
     public record Control(BlockPos pos, Action action, long value) implements CustomPacketPayload {
         public static final Type<Control> TYPE = new Type<>(Rfilm.id("control"));
         public static final StreamCodec<ByteBuf, Control> STREAM_CODEC = StreamCodec.composite(
@@ -42,7 +41,6 @@ public final class RfilmPayloads {
         }
     }
 
-    /// Client sets the media of a screen.
     public record SetMedia(BlockPos pos, MediaSource source) implements CustomPacketPayload {
         public static final Type<SetMedia> TYPE = new Type<>(Rfilm.id("set_media"));
         public static final StreamCodec<ByteBuf, SetMedia> STREAM_CODEC = StreamCodec.composite(
@@ -57,7 +55,6 @@ public final class RfilmPayloads {
         }
     }
 
-    /// Clock synchronisation request; the client echoes its own send time.
     public record ClockPing(long clientSendNanos) implements CustomPacketPayload {
         public static final Type<ClockPing> TYPE = new Type<>(Rfilm.id("clock_ping"));
         public static final StreamCodec<ByteBuf, ClockPing> STREAM_CODEC =

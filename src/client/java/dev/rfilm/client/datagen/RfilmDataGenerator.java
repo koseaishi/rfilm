@@ -3,7 +3,7 @@ package dev.rfilm.client.datagen;
 import net.fabricmc.fabric.api.datagen.v1.DataGeneratorEntrypoint;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
 
-/// Generates every asset and data file except translations (en_us.json is maintained by hand).
+/// There is no language provider because en_us.json is maintained by hand.
 public class RfilmDataGenerator implements DataGeneratorEntrypoint {
     @Override
     public void onInitializeDataGenerator(FabricDataGenerator generator) {

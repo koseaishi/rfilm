@@ -1,4 +1,4 @@
 @NullMarked
-package dev.rfilm.projection;
+package dev.rfilm.client.projection;
 
 import org.jspecify.annotations.NullMarked;

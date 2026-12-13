@@ -23,7 +23,6 @@ public class RfilmBlockLootProvider extends FabricBlockLootSubProvider {
     public void generate() {
         dropSelf(ModBlocks.SCREEN_PANEL);
         dropSelf(ModBlocks.PROJECTOR);
-        // Multi-cell structures drop their item only from the controller cell (0, 0).
         controllerOnly(ModBlocks.RTV_SMALL);
         controllerOnly(ModBlocks.RTV_LARGE);
         controllerOnly(ModBlocks.SPEAKER_SMALL);

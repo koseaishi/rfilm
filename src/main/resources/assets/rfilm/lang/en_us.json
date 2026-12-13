@@ -57,5 +57,5 @@
     "options.rfilm.projection": "Projections",
     "options.rfilm.projection.fancy": "Fancy",
     "options.rfilm.projection.fast": "Fast",
-    "options.rfilm.projection.tooltip": "How projectors draw their picture.\nFancy: on every block face the beam reaches, with shadows.\nFast: only on faces turned straight towards the projector."
+    "options.rfilm.projection.tooltip": "How projectors draw their picture.\nFancy: on every block face the beam reaches, with shadows.\nFast: only on faces turned straight toward the projector."
 }

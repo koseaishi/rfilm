@@ -5,3 +5,14 @@
 - Any textures, or models that aren't simply inherited from another model that isn't AI generated (even if it's data generated), or other assets such as sounds, that you make, must be added to `ai_generated_models.md`.
 - When adding a feature, always make a test for it, be it a unit test, server gametest, or client gametest. Pick the test suite that best suits the testability of the feature, don't make any significant test harness if a client gametest would do.
 - To test your changes, use `./gradlew check runGametest runClientGametest`. As you're iterating, feel free to use a subset of these tasks.
+- Don't add stuff to the `README.md` about what you did unless asked. The `README.md` should be a user-facing document explaining what the project is, not a developer-facing document explaining the project layout, aside from the license and the one section explaining how to build the project. Assume that the developer is capable of finding the full list of features and where things are without needing it written down somewhere.
+
+## Code style
+
+In addition to the automated checks that will run with `./gradlew check`, there are some rules that can't be checked automatically:
+
+- All spelling should be US English, including in comments.
+- You may assume that the reader of the code is already an expert in Java and decently familiar with Minecraft modding.
+- Comments, including doc comments, should describe the "why", not the "what". If a comment adds nothing to the question of why the code is the way it is, it's better to have no comment at all. A descriptive class, field, method, or variable name is better than an undescriptive name with a comment describing it (as long as the name isn't massively long). A rule of thumb is that if an experienced developer could work out what the comment says in around 15 seconds or less of skimming the code, then it's not worth a comment.
+- Static imports should broadly not be used. The one exception is if they make writing in what is effectively a DSL cleaner, such as Brigadier and JUnit.
+- Code that will be run on the client should go in the client source set only, aside from what is minimally needed to bridge to the client. Don't put code in the common source set for reasons such as making it easier to run a server-side gametest.

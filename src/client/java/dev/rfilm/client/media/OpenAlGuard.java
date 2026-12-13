@@ -18,24 +18,20 @@ public final class OpenAlGuard {
     private OpenAlGuard() {
     }
 
-    /// Thrown by [#call] when the context the caller was created for is gone.
     public static final class ContextLost extends RuntimeException {
         ContextLost() {
             super("OpenAL context lost", null, false, false);
         }
     }
 
-    /// The current context's generation; a stream remembers it when it is created.
     public static int generation() {
         return generation;
     }
 
-    /// Whether there is a context to create audio sources in.
     public static boolean available() {
         return available;
     }
 
-    /// Runs OpenAL calls if the context of `expectedGeneration` is still alive.
     public static <T> T call(int expectedGeneration, Supplier<T> calls) {
         LOCK.readLock().lock();
         try {
@@ -55,7 +51,6 @@ public final class OpenAlGuard {
         });
     }
 
-    /// Called by the game right before it destroys the context: waits for running calls, then blocks new ones.
     public static void contextClosing() {
         LOCK.writeLock().lock();
         try {
@@ -66,7 +61,6 @@ public final class OpenAlGuard {
         }
     }
 
-    /// Called by the game once a new context is current.
     public static void contextOpened() {
         available = true;
     }

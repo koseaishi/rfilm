@@ -19,18 +19,10 @@ import java.util.Map;
 import java.util.function.BooleanSupplier;
 import java.util.function.LongSupplier;
 
-/// Plays the audio of a media input: an ffmpeg process decodes it to 48 kHz stereo PCM, which is streamed through an
-/// OpenAL source. The source is listener-relative so the stereo image is kept as is; distance falloff is applied
-/// through the gain.
+/// The source is listener-relative so the stereo image is kept as is; distance falloff is applied through the gain.
 ///
-/// The stream follows the synced clock (`targetMs`):
-///
-/// - Start (and recovery after an underrun) is sample accurate: audio before the target is discarded, a few
-///   buffers are queued, and the source starts exactly when the target reaches the first queued sample.
-/// - While playing, the played position is compared with the target and small differences (sound card clock drift,
-///   clock estimate adjustments) are corrected smoothly by playing very slightly faster or slower. Only large
-///   differences cause a hard resync. Samples are never cut or padded mid-stream, which would be audible.
-/// - While `frozen` (singleplayer game paused) the source is paused.
+/// Small differences from the synced clock (sound card clock drift, clock estimate adjustments) are corrected by
+/// playing very slightly faster or slower, because cutting or padding samples mid-stream would be audible.
 ///
 /// All OpenAL calls go through [OpenAlGuard], so the game can destroy its context at any time.
 public final class AudioStream implements AutoCloseable {
@@ -42,9 +34,7 @@ public final class AudioStream implements AutoCloseable {
     private static final int BUFFER_COUNT = 8;
     /// Head start given to pre-rolling, so the buffers are filled before the target reaches them.
     private static final long PREROLL_MS = 120;
-    /// Differences below this are left alone.
     private static final double DEAD_ZONE_MS = 12;
-    /// Differences above this are fixed by a hard resync instead of a speed change.
     private static final double HARD_RESYNC_MS = 300;
     /// Maximum speed change for smooth correction (2 %: inaudible for speech and music).
     private static final double MAX_PITCH_DEVIATION = 0.02;
@@ -105,27 +95,22 @@ public final class AudioStream implements AutoCloseable {
         this.gain = gain;
     }
 
-    /// RMS level (0..1, before gain) of the audio being played right now.
     public float loudness() {
         return loudness;
     }
 
-    /// Whether the stream stopped for good (OpenAL context lost or an error); a new stream is needed for sound.
     public boolean isDead() {
         return dead;
     }
 
-    /// Whether ffmpeg delivered everything it is going to and all of it has been played.
     public boolean isExhausted() {
         return exhausted;
     }
 
-    /// Whether ffmpeg reported a refused HTTP request (such as an expired or limited stream URL).
     public boolean failedOnHttp() {
         return stderr.showsHttpError();
     }
 
-    /// ffmpeg's last error output, for the log.
     public String errorOutput() {
         return stderr.text();
     }
@@ -204,7 +189,6 @@ public final class AudioStream implements AutoCloseable {
                         Thread.sleep(20);
                         continue;
                     }
-                    // Underrun: start again in sync.
                     al(this::resetQueue);
                     preroll(in, chunk, pcm);
                     continue;
@@ -250,7 +234,6 @@ public final class AudioStream implements AutoCloseable {
         }
     }
 
-    /// Played media position compared to the target, smoothed; adjusts the playback speed or resyncs.
     private void correctDrift() throws InterruptedException {
         int sampleOffset = al(() -> AL10.alGetSourcei(source, AL11.AL_SAMPLE_OFFSET));
         long played = startMs + framesToMs(queueHeadFrame + sampleOffset);
@@ -266,7 +249,6 @@ public final class AudioStream implements AutoCloseable {
                 }
                 al(() -> AL10.alSourcePlay(source));
             } else {
-                // Behind: drop the queue and pre-roll at the target again (discarding what is skipped).
                 al(() -> {
                     AL10.alSourceStop(source);
                     unqueueProcessed();
@@ -279,15 +261,12 @@ public final class AudioStream implements AutoCloseable {
         }
         double pitch = 1.0;
         if (Math.abs(smoothedDrift) > DEAD_ZONE_MS) {
-            // Remove the difference over roughly two seconds.
             pitch = 1.0 - Math.clamp(smoothedDrift / 2000.0, -MAX_PITCH_DEVIATION, MAX_PITCH_DEVIATION);
         }
         float p = (float) pitch;
         al(() -> AL10.alSourcef(source, AL10.AL_PITCH, p));
     }
 
-    /// Fills the (stopped, empty) source so that playback starts exactly at the target: audio before the start point is
-    /// discarded, the buffers are queued, and the source is started when the target reaches the first queued sample.
     private void preroll(InputStream in, byte[] chunk, ByteBuffer pcm) throws IOException, InterruptedException {
         while (!closed) {
             long startPoint = targetMs.getAsLong() + PREROLL_MS;
@@ -334,7 +313,7 @@ public final class AudioStream implements AutoCloseable {
         }
     }
 
-    /// Reads one chunk from ffmpeg (without holding the OpenAL lock) and queues it.
+    /// Reads from ffmpeg outside [#al], so a stalled stream never holds up the game destroying the OpenAL context.
     private void queueChunk(InputStream in, byte[] chunk, ByteBuffer pcm) throws IOException {
         int bytes = in.readNBytes(chunk, 0, chunk.length);
         int frames = bytes / BYTES_PER_FRAME;
@@ -379,7 +358,7 @@ public final class AudioStream implements AutoCloseable {
         }
     }
 
-    /// Stops the source and returns every buffer (OpenAL calls: only from inside [#al]); the next queued audio continues from what ffmpeg delivers next.
+    /// OpenAL calls: only from inside [#al].
     private void resetQueue() {
         AL10.alSourceStop(source);
         unqueueProcessed();

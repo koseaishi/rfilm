@@ -8,15 +8,8 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/// Chooses where projection raycasts run, matching the game's renderer:
-///
-/// - OpenGL renderer with compute shaders (GL 4.3): a compute shader in the game's context.
-/// - Vulkan renderer (or OpenGL without compute): a compute shader on a small Vulkan device of our own.
-/// - Otherwise, or after any GPU failure: the same raycast on the CPU.
-///
 /// Client thread only, except for work handed to [#WORKER].
 public final class ProjectionCompute {
-    /// The thread for CPU raycasts and for everything Vulkan.
     static final ExecutorService WORKER = Executors.newSingleThreadExecutor(r -> {
         Thread thread = new Thread(r, "rfilm-projection");
         thread.setDaemon(true);
@@ -30,7 +23,7 @@ public final class ProjectionCompute {
     private ProjectionCompute() {
     }
 
-    /// The raycaster to use now. While a GPU one is starting, the CPU one fills in.
+    /// While a GPU raycaster is starting, the CPU one fills in.
     public static ProjectionRaycaster get() {
         if (active != null) {
             return active;
@@ -73,7 +66,6 @@ public final class ProjectionCompute {
         return raycaster;
     }
 
-    /// A GPU raycast failed: use the CPU from now on.
     public static void failed(ProjectionRaycaster raycaster, Throwable error) {
         if (raycaster == CPU) {
             return;
@@ -85,7 +77,6 @@ public final class ProjectionCompute {
         }
     }
 
-    /// Releases the GPU raycaster (game shutdown). Waits briefly for the worker to finish with it.
     public static void shutdown() {
         if (active != null) {
             active.close();
@@ -106,7 +97,6 @@ public final class ProjectionCompute {
         return CPU;
     }
 
-    /// Name of the raycaster in use, or null before the first projection.
     public static @Nullable String activeName() {
         return active == null ? null : active.name();
     }

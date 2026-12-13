@@ -2,7 +2,7 @@ package dev.rfilm.util;
 
 /// The authoritative clock playback anchors are expressed in: the server's wall clock, minus any time a singleplayer
 /// game spent paused. Excluding paused time makes every playing screen stand still while the integrated server is
-/// paused and continue where it was afterwards, without having to re-anchor (and re-send) each screen's state.
+/// paused and continue where it was afterward, without having to re-anchor (and re-send) each screen's state.
 public final class ServerClock {
     private static long pausedTotalMs;
     private static long pausedSinceMs = -1L;
@@ -20,7 +20,6 @@ public final class ServerClock {
         return pausedSinceMs >= 0;
     }
 
-    /// Called by the client of a singleplayer game whenever its pause state is known.
     public static synchronized void setPaused(boolean paused) {
         long wall = System.currentTimeMillis();
         if (paused && pausedSinceMs < 0) {

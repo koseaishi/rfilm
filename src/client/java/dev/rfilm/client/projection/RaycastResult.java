@@ -1,4 +1,4 @@
-package dev.rfilm.projection;
+package dev.rfilm.client.projection;
 
 /// Output of a projection raycast, per face of the job: `masks[f]` has bit `j * SUBDIVISIONS + i` set when
 /// part (i, j) of face f is lit, and `uvs[(f * UV_PER_FACE + j * GRID_POINTS + i) * 2]` (then v) is where corner

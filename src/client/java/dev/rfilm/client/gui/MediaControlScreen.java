@@ -18,7 +18,6 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.Objects;
 
-/// Timeline and settings of a screen block (or the phone): opened by sneak + right click or the settings button.
 public class MediaControlScreen extends Screen {
     private static final int PANEL_WIDTH = 320;
 
@@ -39,7 +38,6 @@ public class MediaControlScreen extends Screen {
         this.target = target;
     }
 
-    /// Area where the video preview is drawn: x0, y0, x1, y1.
     protected int[] videoArea() {
         int w = Math.min(PANEL_WIDTH, width - 20);
         int h = Math.min(w * 9 / 16, height - 150);
@@ -115,8 +113,6 @@ public class MediaControlScreen extends Screen {
         return Component.translatable(on ? "options.on" : "options.off");
     }
 
-    /// Picks a local file. If the target plays a local file, the pick must be that file (same SHA-256) and provides it
-    /// to this player; otherwise the picked file becomes the target's new media.
     private void selectLocalFile() {
         if (hashing) {
             return;
@@ -192,7 +188,6 @@ public class MediaControlScreen extends Screen {
         }
     }
 
-    /// Draws the current frame (letterboxed), or a status message, inside the given box.
     protected void drawVideo(GuiGraphicsExtractor graphics, int x0, int y0, int x1, int y1) {
         graphics.fill(x0, y0, x1, y1, 0xFF000000);
         PlaybackState state = target.state();

@@ -1,8 +1,5 @@
 package dev.rfilm.client.projection;
 
-import dev.rfilm.projection.ProjectionMath;
-import dev.rfilm.projection.RaycastJob;
-import dev.rfilm.projection.RaycastResult;
 import org.jspecify.annotations.Nullable;
 import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL15;
@@ -16,8 +13,7 @@ import org.lwjgl.opengl.GLCapabilities;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
-/// The raycast as an OpenGL 4.3 compute shader, used when the game renders with OpenGL. Runs on the render thread in
-/// the game's context, between frames: it saves and restores the GL state it touches (program and storage buffer
+/// Runs on the render thread in the game's context, between frames: it saves and restores the GL state it touches (program and storage buffer
 /// bindings), and never waits for the GPU (a fence is polled on later ticks).
 final class GlProjectionRaycaster implements ProjectionRaycaster {
     private final int program;
@@ -26,7 +22,6 @@ final class GlProjectionRaycaster implements ProjectionRaycaster {
         this.program = program;
     }
 
-    /// Whether the current context can run compute shaders with storage buffers. Render thread only.
     static boolean supported() {
         GLCapabilities caps = GL.getCapabilities();
         return caps.OpenGL43 || (caps.GL_ARB_compute_shader && caps.GL_ARB_shader_storage_buffer_object && caps.GL_ARB_shading_language_420pack);

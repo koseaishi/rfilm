@@ -3,9 +3,7 @@ package dev.rfilm.multiblock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 
-/// The orientation of a flat screen made of block cells.
-///
-/// `normal` points from the screen towards the viewer, `right` and `up` are the viewer's right and
+/// `normal` points from the screen toward the viewer, `right` and `up` are the viewer's right and
 /// up directions while looking at the screen. Cell (x, y) is `anchor + right * x + up * y`, so the anchor is the
 /// bottom-left cell as seen by the viewer. The frame always satisfies `right x up = normal`.
 public record ScreenFrame(Direction normal, Direction right, Direction up) {
@@ -25,7 +23,6 @@ public record ScreenFrame(Direction normal, Direction right, Direction up) {
         return cell.relative(right, -x).relative(up, -y);
     }
 
-    /// Coordinates (x, y) of `cell` relative to `anchor` along right/up.
     public int[] coordsOf(BlockPos anchor, BlockPos cell) {
         BlockPos d = cell.subtract(anchor);
         int x = d.getX() * right.getStepX() + d.getY() * right.getStepY() + d.getZ() * right.getStepZ();
@@ -33,7 +30,6 @@ public record ScreenFrame(Direction normal, Direction right, Direction up) {
         return new int[]{x, y};
     }
 
-    /// Whether `cell` lies in the same screen plane as `anchor`.
     public boolean isCoplanar(BlockPos anchor, BlockPos cell) {
         BlockPos d = cell.subtract(anchor);
         return d.getX() * normal.getStepX() + d.getY() * normal.getStepY() + d.getZ() * normal.getStepZ() == 0;

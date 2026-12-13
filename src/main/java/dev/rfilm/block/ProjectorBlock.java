@@ -30,7 +30,6 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jspecify.annotations.Nullable;
 
-/// Projects media onto the wall in front of it (5-15 blocks away).
 public class ProjectorBlock extends BaseEntityBlock {
     public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     private static final VoxelShape SHAPE = Block.box(2, 0, 2, 14, 7, 14);
@@ -47,7 +46,6 @@ public class ProjectorBlock extends BaseEntityBlock {
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        // Like other directional blocks, the front (lens) faces the player placing it.
         return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
     }
 

@@ -13,7 +13,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import org.jspecify.annotations.Nullable;
 
-/// Block entity of a screen panel. In a formed screen the bottom-left panel is the master (it owns the playback state
+/// In a formed screen the bottom-left panel is the master (it owns the playback state
 /// and the size); every other panel stores the offset to its master.
 public class PanelBlockEntity extends ScreenBlockEntity {
     private int width;

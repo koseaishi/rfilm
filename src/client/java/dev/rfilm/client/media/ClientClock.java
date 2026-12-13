@@ -5,9 +5,7 @@ import dev.rfilm.util.ServerClock;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 
-/// The client's estimate of the server wall clock.
-///
-/// Several ping/pong round trips are made on join (and occasionally afterwards). The sample with the lowest round
+/// Several ping/pong round trips are made on join (and occasionally afterward). The sample with the lowest round
 /// trip time gives the offset `serverWall + rtt / 2 - clientMonotonic`. Between samples the estimate advances on
 /// [System#nanoTime()], so changes to the client's own wall clock do not matter.
 public final class ClientClock {
@@ -29,7 +27,6 @@ public final class ClientClock {
         return estimator.serverNowMs(System.nanoTime());
     }
 
-    /// Whether the server clock currently stands still (singleplayer game paused).
     public static boolean isFrozen() {
         return Minecraft.getInstance().hasSingleplayerServer() && ServerClock.isPaused();
     }
@@ -82,7 +79,6 @@ public final class ClientClock {
             bestRttNanos = Long.MAX_VALUE;
         }
 
-        /// A new round keeps the current offset but lets fresher samples replace it.
         public void startRound() {
             bestRttNanos = Long.MAX_VALUE;
         }

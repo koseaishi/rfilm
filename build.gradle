@@ -63,7 +63,6 @@ test {
     useJUnitPlatform()
 }
 
-// Write a JUnit-style report of the server gametests.
 // Screenshot templates missing from src/gametest/resources/templates are written there on the first run.
 loom.runs.matching { it.name == "clientGameTest" }.configureEach {
     vmArg "-Dfabric.client.gametest.testModResourcesPath=${file("src/gametest/resources")}"
@@ -76,6 +75,7 @@ if (project.hasProperty("graphicsBackend")) {
     }
 }
 
+// Write a JUnit-style report of the server gametests.
 loom.runs.matching { it.name == "gameTest" }.configureEach {
     vmArg "-Dfabric-api.gametest.report-file=${layout.buildDirectory.file("gametest/report.xml").get().asFile}"
 }

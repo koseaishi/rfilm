@@ -11,7 +11,6 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import org.jspecify.annotations.Nullable;
 
-/// Works out where a projector's image lands.
 public final class ProjectorGeometry {
     private ProjectorGeometry() {
     }
@@ -19,10 +18,6 @@ public final class ProjectorGeometry {
     public record Projection(double distance, ScreenRect rect) {
     }
 
-    /// Casts the projector's beam forward. The image is shown on the first wall between
-    /// [RfilmConstants#PROJECTOR_MIN_DISTANCE] and [RfilmConstants#PROJECTOR_MAX_DISTANCE] blocks away
-    /// (measured from the projector to the wall block) and grows linearly with the distance. Returns null if the wall
-    /// is too close, too far, or missing.
     public static @Nullable Projection compute(BlockGetter level, BlockPos pos, Direction facing) {
         Vec3 dir = facing.getUnitVec3();
         Vec3 center = Vec3.atCenterOf(pos);
@@ -32,7 +27,7 @@ public final class ProjectorGeometry {
         if (hit.getType() != HitResult.Type.BLOCK || hit.getDirection() != facing.getOpposite()) {
             return null;
         }
-        // A full block k blocks away has its near face at k - 0.5 from the projector's centre.
+        // A full block k blocks away has its near face at k - 0.5 from the projector's center.
         double distance = hit.getLocation().subtract(center).dot(dir) + 0.5;
         if (distance < RfilmConstants.PROJECTOR_MIN_DISTANCE - 1.0E-4 || distance > RfilmConstants.PROJECTOR_MAX_DISTANCE + 1.0E-4) {
             return null;
@@ -43,7 +38,6 @@ public final class ProjectorGeometry {
         Vec3 right = frame.right().getUnitVec3();
         Vec3 up = frame.up().getUnitVec3();
         Vec3 normal = frame.normal().getUnitVec3();
-        // Centred on the beam: keep the projector's coordinates except along the throw axis.
         Vec3 imageCenter = facing.getAxis() == Direction.Axis.X
             ? new Vec3(hit.getLocation().x, center.y, center.z)
             : new Vec3(center.x, center.y, hit.getLocation().z);

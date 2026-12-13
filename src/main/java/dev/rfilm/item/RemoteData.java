@@ -9,10 +9,6 @@ import net.minecraft.network.codec.StreamCodec;
 
 import java.util.Optional;
 
-/// State stored on a remote.
-///
-/// @param boundScreen    the screen the remote controls
-/// @param pendingSpeaker a speaker selected for linking; the next screen clicked gets linked to it
 public record RemoteData(Optional<GlobalPos> boundScreen, Optional<GlobalPos> pendingSpeaker) {
     public static final RemoteData EMPTY = new RemoteData(Optional.empty(), Optional.empty());
 

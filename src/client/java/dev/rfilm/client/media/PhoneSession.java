@@ -4,7 +4,6 @@ import dev.rfilm.media.MediaSource;
 import dev.rfilm.media.PlaybackState;
 import org.jspecify.annotations.Nullable;
 
-/// The phone's personal, unsynchronised playback. Audio is not positional and plays only while the phone is open.
 public final class PhoneSession {
     private static PlaybackState state = PlaybackState.EMPTY;
     private static @Nullable MediaPlayer player;
@@ -57,7 +56,6 @@ public final class PhoneSession {
         player.update(state, open, open, open ? masterVolume * state.volume() : 0.0F);
     }
 
-    /// Uploads the due frame; called while the phone screen renders.
     public static void render() {
         if (player != null) {
             player.uploadFrame();

@@ -19,9 +19,6 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.LongSupplier;
 
-/// Plays one [MediaSource] following a [PlaybackState]. Decoders are (re)started whenever the state's
-/// anchor changes; while playing, the shown frame and the audio follow `state.positionAt(clock)`.
-///
 /// All methods must be called on the client (render) thread.
 public final class MediaPlayer implements AutoCloseable {
     public enum Status {
@@ -67,8 +64,6 @@ public final class MediaPlayer implements AutoCloseable {
     private static final long REFRESH_INTERVAL_NANOS = 10_000_000_000L;
     private static final long AUDIO_RETRY_NANOS = 1_000_000_000L;
 
-    /// @param clock  the clock the playback state is anchored to
-    /// @param frozen whether that clock currently stands still (the audio pauses then)
     public MediaPlayer(MediaSource source, LongSupplier clock, java.util.function.BooleanSupplier frozen) {
         this.source = source;
         this.clock = clock;
@@ -96,7 +91,6 @@ public final class MediaPlayer implements AutoCloseable {
         return prepared == null ? Subtitles.EMPTY : prepared.subtitles();
     }
 
-    /// Video aspect ratio (width / height), 16:9 until known.
     public double aspect() {
         if (prepared != null && prepared.probe().width() > 0 && prepared.probe().height() > 0) {
             return prepared.probe().width() / (double) prepared.probe().height();
@@ -208,11 +202,6 @@ public final class MediaPlayer implements AutoCloseable {
         }
     }
 
-    /// Brings decoding in line with the playback state.
-    ///
-    /// @param wantVideo whether a screen showing this media is being rendered
-    /// @param wantAudio whether the listener can hear it
-    /// @param gain      audio gain (falloff and volume already applied)
     public void update(PlaybackState state, boolean wantVideo, boolean wantAudio, float gain) {
         pollPreparation();
         this.gain = gain;
@@ -301,7 +290,6 @@ public final class MediaPlayer implements AutoCloseable {
         }
     }
 
-    /// Resolves the source again for new stream URLs; the decoders restart once they arrive.
     private void refreshStreams() {
         if (refreshing != null || System.nanoTime() - lastRefreshNanos < REFRESH_INTERVAL_NANOS) {
             return;
@@ -329,7 +317,6 @@ public final class MediaPlayer implements AutoCloseable {
         refreshing = null;
     }
 
-    /// Tolerance within which two anchors are considered the same timeline (e.g. a prediction and its confirmation).
     private static final long SAME_TIMELINE_TOLERANCE_MS = 150;
 
     /// Whether switching from `a` to `b` can keep the running decoders: same status and looping, and the
@@ -347,7 +334,6 @@ public final class MediaPlayer implements AutoCloseable {
         return Math.abs(difference) < SAME_TIMELINE_TOLERANCE_MS;
     }
 
-    /// RMS loudness (0..1) of the sound playing right now, before distance and volume.
     public float loudness() {
         return audio == null ? 0.0F : audio.loudness();
     }
@@ -396,7 +382,6 @@ public final class MediaPlayer implements AutoCloseable {
         }
     }
 
-    /// Output resolution: the source size, scaled down (aspect kept) to the configured maximum height and 3840 px width.
     static int[] outputSize(MediaProbe probe) {
         int w = probe.width() > 0 ? probe.width() : 1280;
         int h = probe.height() > 0 ? probe.height() : 720;
@@ -407,7 +392,6 @@ public final class MediaPlayer implements AutoCloseable {
         return new int[]{w, h};
     }
 
-    /// Uploads the frame due now (render thread).
     public void uploadFrame() {
         if (video == null || activeState == null || prepared == null) {
             return;

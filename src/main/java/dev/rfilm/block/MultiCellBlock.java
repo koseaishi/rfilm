@@ -26,11 +26,6 @@ import org.jspecify.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
-/// A rectangular, upright multi-block structure (RTV screens and speakers). Every cell is the same block; the
-/// `px`/`py` properties store the cell's position in the structure and cell (0, 0) is the controller that
-/// owns the block entity. The item places the bottom-centre cell and [#setPlacedBy] fills in the rest on both
-/// the client and the server. Breaking
-/// any cell removes the whole structure; only the controller has loot, so exactly one item drops.
 public abstract class MultiCellBlock extends BaseEntityBlock {
     public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final IntegerProperty PX = IntegerProperty.create("px", 0, 5);
@@ -47,7 +42,6 @@ public abstract class MultiCellBlock extends BaseEntityBlock {
 
     public abstract int height(BlockState state);
 
-    /// Thickness of the cells in pixels.
     protected abstract int depthPixels();
 
     @Override
@@ -78,7 +72,6 @@ public abstract class MultiCellBlock extends BaseEntityBlock {
         return list;
     }
 
-    /// The cell the item places directly: bottom row, horizontally centred.
     protected int placedCellX(BlockState state) {
         return (width(state) - 1) / 2;
     }
@@ -145,7 +138,6 @@ public abstract class MultiCellBlock extends BaseEntityBlock {
         removeStructure(level, state, anchorOf(state, pos));
     }
 
-    /// Removes every remaining cell of the structure without drops.
     protected void removeStructure(Level level, BlockState anyCellState, BlockPos anchor) {
         for (BlockPos cell : cells(anyCellState, anchor)) {
             BlockState cellState = level.getBlockState(cell);
@@ -155,8 +147,6 @@ public abstract class MultiCellBlock extends BaseEntityBlock {
         }
     }
 
-    /// Replaces the structure's cells with a new layout given by `newControllerState`, keeping the controller
-    /// (and its block entity) in place. Returns false, changing nothing, if the new layout does not fit.
     protected boolean relayout(Level level, BlockPos anchor, BlockState oldControllerState, BlockState newControllerState) {
         List<BlockPos> oldCells = cells(oldControllerState, anchor);
         List<BlockPos> newCells = cells(newControllerState, anchor);
@@ -196,7 +186,6 @@ public abstract class MultiCellBlock extends BaseEntityBlock {
         return slabShape(state.getValue(FACING), depthPixels());
     }
 
-    /// A slab of the given thickness against the back of the cell (opposite the facing direction).
     public static VoxelShape slabShape(Direction facing, int d) {
         return switch (facing) {
             case NORTH -> Block.box(0, 0, 16 - d, 16, 16, 16);

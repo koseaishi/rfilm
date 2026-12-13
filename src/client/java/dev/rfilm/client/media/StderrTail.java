@@ -6,7 +6,6 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
 
-/// Drains a process's error output on a daemon thread, keeping its last few lines for diagnostics.
 final class StderrTail {
     private static final int LINES = 6;
     private final ArrayDeque<String> lines = new ArrayDeque<>();
@@ -42,7 +41,6 @@ final class StderrTail {
         return String.join("\n", lines);
     }
 
-    /// Whether the output says an HTTP request was refused (such as an expired or limited stream URL).
     synchronized boolean showsHttpError() {
         for (String line : lines) {
             if (line.contains("Server returned") || line.contains("HTTP error")) {

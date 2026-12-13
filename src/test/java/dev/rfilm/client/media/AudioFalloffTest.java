@@ -1,4 +1,4 @@
-package dev.rfilm.util;
+package dev.rfilm.client.media;
 
 import org.junit.jupiter.api.Test;
 

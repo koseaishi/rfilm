@@ -21,7 +21,6 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jspecify.annotations.Nullable;
 
-/// Redstone TV: a 3x2 or 6x4 screen that can be switched between landscape and portrait.
 public class RtvBlock extends MultiCellBlock implements LitScreen {
     public static final BooleanProperty PORTRAIT = BooleanProperty.create("portrait");
 
@@ -86,9 +85,6 @@ public class RtvBlock extends MultiCellBlock implements LitScreen {
         return 4;
     }
 
-    /// Switches between landscape and portrait around the bottom-left cell.
-    ///
-    /// @return false if there is no room for the rotated screen (nothing changes then)
     public boolean toggleOrientation(Level level, BlockPos controllerPos) {
         BlockState state = level.getBlockState(controllerPos);
         if (!state.is(this) || !isController(state)) {

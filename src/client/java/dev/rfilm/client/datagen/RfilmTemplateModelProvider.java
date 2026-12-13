@@ -13,16 +13,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
-/// Generates the parent "template" block models that carry rfilm's custom geometry (thin slabs and the projector
-/// body). The concrete block models created by [RfilmModelProvider] only fill in their textures.
-///
 /// All templates face north: the front face is the north face and slabs sit against the south side of the cell.
 public class RfilmTemplateModelProvider implements DataProvider {
     public static final String SLAB_RTV = "template_slab_4";
     public static final String SLAB_PANEL = "template_slab_2";
     public static final String SLAB_SPEAKER = "template_slab_8";
     public static final String PROJECTOR = "template_projector";
-    /// Bezel strips drawn over a panel's front edge where it does not join another panel of the same screen.
     public static final String PANEL_EDGE_UP = "template_panel_edge_up";
     public static final String PANEL_EDGE_DOWN = "template_panel_edge_down";
     public static final String PANEL_EDGE_LEFT = "template_panel_edge_left";
@@ -72,7 +68,6 @@ public class RfilmTemplateModelProvider implements DataProvider {
         return model;
     }
 
-    /// A 1 pixel bezel strip lying just in front of the panel's front face (x/y in model pixels).
     private static JsonObject panelEdge(double x0, double y0, double x1, double y1) {
         JsonObject model = new JsonObject();
         JsonObject textures = new JsonObject();

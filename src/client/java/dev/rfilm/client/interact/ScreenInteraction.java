@@ -20,13 +20,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.OptionalDouble;
 
-/// In-world interaction with screens.
-///
-/// Right clicking the picture pauses or resumes it and shows the overlay (timeline, play button and settings button)
-/// for a few seconds; right clicking a control while it is visible activates it. Right clicking the timeline and
-/// holding starts a drag: the playhead follows where the player looks until the button is released, and the seek is
-/// sent then. Sneak + right click opens the control GUI instead, as does any click on a projector (its picture is on
-/// a wall and cannot be clicked).
+/// Any click on a projector opens the control GUI, because its picture is on a wall and cannot be clicked.
 public final class ScreenInteraction {
     private static final long OVERLAY_MS = 5000;
 
@@ -49,12 +43,10 @@ public final class ScreenInteraction {
         return until != null && until > overlayClockMs();
     }
 
-    /// The playhead preview (0..1) while the player drags this screen's timeline.
     public static OptionalDouble dragPreview(BlockPos pos) {
         return Objects.equals(pos, dragPos) ? OptionalDouble.of(dragFraction) : OptionalDouble.empty();
     }
 
-    /// Shows the control overlay on a screen for a few seconds.
     public static void showOverlay(BlockPos pos) {
         OVERLAY_UNTIL.put(pos.immutable(), overlayClockMs() + OVERLAY_MS);
     }
@@ -129,7 +121,6 @@ public final class ScreenInteraction {
         }
     }
 
-    /// Current playback position (ms) of a screen as the client sees it.
     public static long position(ScreenBlockEntity screen) {
         return screen.playback().positionAt(ClientClock.serverNowMs());
     }

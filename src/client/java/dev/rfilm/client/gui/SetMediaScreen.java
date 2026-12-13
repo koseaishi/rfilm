@@ -9,7 +9,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 
-/// Choose what a screen plays: an online URL (resolved with yt-dlp for its title and length) or a local file.
 public class SetMediaScreen extends Screen {
     private final Screen parent;
     private final MediaTarget target;

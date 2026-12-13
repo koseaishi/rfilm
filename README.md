@@ -1,7 +1,7 @@
 # Redstone Film (rfilm)
 
 A Fabric mod for Minecraft 26.4 that adds TVs, billboard screens, a projector, a phone, a remote and speakers that play
-online videos (YouTube and anything else yt-dlp supports) and local video files. Playback is synchronised for every
+online videos (YouTube and anything else yt-dlp supports) and local video files. Playback is synchronized for every
 player on the server.
 
 ## Content
@@ -27,6 +27,8 @@ player on the server.
   - media selection, landscape/portrait and speaker unlinking
 
 Audio is stereo and fades with distance, and is silent 16 blocks from the screen. Linked speakers have their own range.
+Beyond the block entity render distance, screens show a plain black picture, but their audio keeps playing while you
+are within range of the screen or one of its speakers.
 
 Media can be a video, an audio file or an **image** (PNG, JPEG, WebP, GIF...), either a local file or a URL. URLs go
 through yt-dlp; direct links to media files are opened by ffmpeg, so they also work without yt-dlp.
@@ -42,7 +44,7 @@ its front and sides, not its back.
   blocks in front of the projector change (at most every 3 seconds) by a compute shader: on the Vulkan renderer it
   runs on a small Vulkan device of its own, on the OpenGL renderer it uses OpenGL 4.3 compute shaders. Without either,
   the same computation runs on the CPU.
-- **Fast**: only faces turned straight towards the projector, on the first block along each line of the beam.
+- **Fast**: only faces turned straight toward the projector, on the first block along each line of the beam.
 
 **Subtitles** are a per-player setting. For online videos they come from the video itself. For local files, put a
 `.srt`, `.vtt` or `.ass` file next to the video with the same name, for example `movie.en.srt` next to `movie.mkv`.
@@ -61,28 +63,13 @@ select a matching file.
     tool it cannot find.
 - Only clients need ffmpeg and yt-dlp. Servers just keep track of what is playing.
 
-## How it works
-
-- **Sync.** Each screen stores an anchor: "the video was at offset X at server time T", plus a state (playing, paused,
-  ended or stopped). The anchor is sent to clients only when the block entity is first sent and whenever the state
-  changes.
-  - Clients estimate the server clock with a few ping/pong round trips, keep the lowest-latency sample, and advance it
-    on a monotonic clock. Every client works out the same position from the same anchor, so they cannot drift apart.
-  - Audio starts sample-accurately at the clock's position and then follows it by playing up to 2 % faster or
-    slower, so corrections are inaudible.
-- **Decoding.** ffmpeg runs as a separate process with `-hwaccel auto`, so it decodes on the GPU when it can. The
-  frames go into a texture created through Minecraft's render device, which works on both the Vulkan and OpenGL
-  backends. Video is drawn at its source resolution, up to a configurable limit (1080p by default).
-- **Range.** Beyond the block entity render distance, screens stop decoding and show the plain black block model.
-  Audio keeps playing only while you are within range of the screen or one of its speakers.
-- **Online streams.** Stream URLs from yt-dlp are checked before use (YouTube sometimes hands out URLs that stop after
-  the first megabyte) and resolved again if they fail during playback.
+## Configuration
 
 The client options are in `config/rfilm-client.json`:
 
 - `subtitles`
 - `subtitleLanguage`
-- `maxVideoHeight`
+- `maxVideoHeight` (1080 by default)
 - `hardwareDecoding`
 - `screenViewDistance`
 - `projection` (`FANCY` or `FAST`, also in the video settings)

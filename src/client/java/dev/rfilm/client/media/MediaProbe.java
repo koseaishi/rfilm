@@ -9,7 +9,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/// Reads basic stream information by parsing the banner `ffmpeg -i <input>` prints.
 public record MediaProbe(long durationMs, int width, int height, double fps, boolean hasVideo, boolean hasAudio) {
     private static final Pattern DURATION = Pattern.compile("Duration:\\s*(\\d+):(\\d{2}):(\\d{2}(?:\\.\\d+)?)");
     private static final Pattern VIDEO = Pattern.compile("Stream #\\d+:\\d+.*?: Video: .*?(\\d{2,5})x(\\d{2,5})");
@@ -18,7 +17,6 @@ public record MediaProbe(long durationMs, int width, int height, double fps, boo
 
     public static final MediaProbe UNKNOWN = new MediaProbe(0L, 0, 0, 30.0, true, true);
 
-    /// A still image: one picture without sound or duration. It is decoded once and shown for as long as it plays.
     public boolean isStill() {
         return hasVideo && !hasAudio && durationMs <= 0L;
     }
@@ -57,7 +55,6 @@ public record MediaProbe(long durationMs, int width, int height, double fps, boo
         return new MediaProbe(duration, width, height, fps, hasVideo, hasAudio);
     }
 
-    /// Runs ffmpeg on an input (file path or URL, with optional request headers) and parses its banner.
     public static MediaProbe probe(Path ffmpeg, String input, String headers) throws IOException, InterruptedException {
         List<String> cmd = new ArrayList<>(List.of(ffmpeg.toString(), "-hide_banner"));
         if (!headers.isEmpty()) {

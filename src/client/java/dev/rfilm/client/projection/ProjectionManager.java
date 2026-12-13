@@ -2,9 +2,6 @@ package dev.rfilm.client.projection;
 
 import dev.rfilm.client.ClientConfig;
 import dev.rfilm.multiblock.ScreenFrame;
-import dev.rfilm.projection.ProjectionMath;
-import dev.rfilm.projection.RaycastJob;
-import dev.rfilm.projection.RaycastResult;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
@@ -16,10 +13,7 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 
-/// Keeps each visible projector's projection up to date (client thread). The blocks in front of a projector are
-/// checked every second; when they change, the projection is recomputed: right away in fast mode, and at most every
-/// [#FANCY_INTERVAL_TICKS] in fancy mode (the raycast). The light-dependent transparency is refreshed twice a
-/// second.
+/// Client thread only.
 public final class ProjectionManager {
     private static final int SCAN_INTERVAL_TICKS = 20;
     private static final int FANCY_INTERVAL_TICKS = 60;
@@ -55,8 +49,6 @@ public final class ProjectionManager {
         }
     }
 
-    /// Called while rendering a projector that shows a picture. Returns its baked geometry (see
-    /// [ProjectionMesh#bake]), or null until it is first computed.
     public static float @Nullable [] request(BlockPos pos, Direction facing, double aspect) {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) {

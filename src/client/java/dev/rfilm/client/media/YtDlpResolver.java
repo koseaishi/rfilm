@@ -21,7 +21,6 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
-/// Resolves online media (YouTube and anything else yt-dlp supports) into direct stream URLs ffmpeg can read.
 public final class YtDlpResolver {
     private static final long CACHE_MS = TimeUnit.MINUTES.toMillis(60);
     private static final Map<String, CompletableFuture<Resolved>> CACHE = new ConcurrentHashMap<>();
@@ -29,10 +28,6 @@ public final class YtDlpResolver {
     private YtDlpResolver() {
     }
 
-    /// @param videoUrl  direct URL of the video stream (or of the combined stream)
-    /// @param audioUrl  direct URL of a separate audio stream, or null when `videoUrl` carries audio too
-    /// @param headers   HTTP headers ffmpeg must send, formatted for `-headers`
-    /// @param subtitles subtitle track URLs (WebVTT) by language, manual tracks before automatic ones
     public record Resolved(String title, long durationMs, String videoUrl, @Nullable String audioUrl, String headers,
         int width, int height, double fps, Map<String, String> subtitles, long resolvedAtMs) {
         public boolean isFresh() {
@@ -67,7 +62,6 @@ public final class YtDlpResolver {
         CACHE.remove(url);
     }
 
-    /// Thrown when yt-dlp would be needed but is not installed.
     public static final class MissingYtDlpException extends ResolveException {
         public MissingYtDlpException() {
             super("yt-dlp unavailable");
@@ -77,7 +71,6 @@ public final class YtDlpResolver {
     private static final java.util.regex.Pattern DIRECT_MEDIA = java.util.regex.Pattern.compile(
         "(?i)\\.(png|jpe?g|gif|webp|bmp|tiff?|avif|mp4|m4v|webm|mkv|mov|avi|mp3|m4a|ogg|oga|opus|wav|flac|aac)$");
 
-    /// Whether a URL points straight at a media file (by its extension), which ffmpeg can open without yt-dlp.
     public static boolean looksDirect(String url) {
         try {
             String path = java.net.URI.create(url).getPath();
@@ -105,7 +98,6 @@ public final class YtDlpResolver {
         }
     }
 
-    /// Opens a URL directly with ffmpeg (images and plain media files).
     private static Resolved direct(String url) throws IOException, InterruptedException, ResolveException {
         Optional<Path> ffmpeg = BinaryLocator.find(BinaryLocator.Tool.FFMPEG);
         if (ffmpeg.isEmpty()) {
@@ -121,7 +113,6 @@ public final class YtDlpResolver {
             Map.of(), System.currentTimeMillis());
     }
 
-    /// Resolution attempts when the stream URLs YouTube hands out turn out to be unusable.
     private static final int URL_ATTEMPTS = 3;
     private static final java.util.regex.Pattern CONTENT_LENGTH = java.util.regex.Pattern.compile("[?&]clen=(\\d+)");
     private static final java.net.http.HttpClient HTTP = java.net.http.HttpClient.newBuilder()
@@ -145,8 +136,6 @@ public final class YtDlpResolver {
             && (audioUrl == null || servesWholeFile(audioUrl, resolved.headers()));
     }
 
-    /// Asks for the last kilobyte of a stream whose size the URL states (`clen`). True when that works, or when
-    /// the size is unknown (nothing to check).
     static boolean servesWholeFile(String streamUrl, String headers) throws InterruptedException {
         java.util.regex.Matcher m = CONTENT_LENGTH.matcher(streamUrl);
         if (!m.find()) {
@@ -203,7 +192,6 @@ public final class YtDlpResolver {
         return resolved;
     }
 
-    /// Parses `yt-dlp -J` output.
     public static Resolved parse(JsonObject info, String preferredLanguage) throws ResolveException {
         String title = Objects.requireNonNullElse(str(info, "title", null), "");
         long durationMs = info.has("duration") && !info.get("duration").isJsonNull()
@@ -282,14 +270,12 @@ public final class YtDlpResolver {
         }
     }
 
-    /// Whether a subtitle language code belongs to the preferred language ("en" matches "en", "en-GB", "en-orig").
     public static boolean matches(String lang, String preferred) {
         String l = lang.toLowerCase(Locale.ROOT);
         String p = preferred.toLowerCase(Locale.ROOT);
         return l.equals(p) || l.startsWith(p + "-") || l.startsWith(p + "_");
     }
 
-    /// Picks the best subtitle URL for a language, if any.
     public static @Nullable String pickSubtitle(Map<String, String> subtitles, String preferred) {
         for (Map.Entry<String, String> e : subtitles.entrySet()) {
             if (matches(e.getKey(), preferred)) {

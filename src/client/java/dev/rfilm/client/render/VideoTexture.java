@@ -16,8 +16,7 @@ import net.minecraft.resources.Identifier;
 import java.nio.ByteBuffer;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/// A GPU texture holding the current video frame. It is created through the renderer's device abstraction, so the
-/// same code works whether the game runs on Vulkan or OpenGL, and it is registered with the texture manager so world
+/// It is created through the renderer's device abstraction, so the same code works whether the game runs on Vulkan or OpenGL, and it is registered with the texture manager so world
 /// render types and GUI blits can sample it by id. Must only be used on the render thread.
 public final class VideoTexture implements AutoCloseable {
     private static final AtomicInteger COUNTER = new AtomicInteger();
@@ -65,7 +64,6 @@ public final class VideoTexture implements AutoCloseable {
         return resources.sampler();
     }
 
-    /// Uploads one tightly packed RGBA frame.
     public void upload(ByteBuffer rgba) {
         RenderSystem.assertOnRenderThread();
         RenderSystem.getDevice().createCommandEncoder().writeToTexture(resources.texture(), rgba, 0, 0, 0, 0, width, height);

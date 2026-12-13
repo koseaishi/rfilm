@@ -5,7 +5,6 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/// Background threads for media work (process spawning, hashing, downloads).
 public final class MediaExecutors {
     public static final ExecutorService IO = Executors.newCachedThreadPool(daemon("rfilm-io"));
 

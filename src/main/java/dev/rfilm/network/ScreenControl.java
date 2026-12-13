@@ -22,7 +22,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
-/// Server-side handling of screen control requests (shared by the packet handlers and tests).
 public final class ScreenControl {
     private ScreenControl() {
     }
@@ -35,7 +34,6 @@ public final class ScreenControl {
         NO_ROOM
     }
 
-    /// Whether the player may control the screen: directly within reach, or with a remote bound to it.
     public static boolean canControl(ServerPlayer player, ScreenBlockEntity screen) {
         Level level = screen.getLevel();
         if (level == null || player.level() != level) {
@@ -107,8 +105,7 @@ public final class ScreenControl {
         return Result.OK;
     }
 
-    /// The playback state after a playback action. Shared by the server and by clients predicting the outcome of their
-    /// own requests; actions that do not affect playback return the state unchanged.
+    /// Shared by the server and by clients predicting the outcome of their own requests.
     public static PlaybackState transform(PlaybackState state, RfilmPayloads.Action action, long value, long now) {
         return switch (action) {
             case PLAY -> state.play(now);

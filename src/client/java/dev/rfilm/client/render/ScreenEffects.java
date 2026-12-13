@@ -12,11 +12,8 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-/// Small view effects of screens and speakers.
 public final class ScreenEffects {
-    /// Strongest shake, in degrees of roll.
     private static final float MAX_SHAKE_DEGREES = 1.4F;
-    /// Strongest vertical bounce, in blocks.
     private static final float MAX_SHAKE_BOUNCE = 0.04F;
 
     private static volatile float shake;
@@ -24,7 +21,6 @@ public final class ScreenEffects {
     private ScreenEffects() {
     }
 
-    /// Sets the current shake intensity (0..1), computed each tick from loud large speakers nearby.
     public static void setShake(float intensity) {
         shake = Math.clamp(intensity, 0.0F, 1.0F);
     }
@@ -55,7 +51,6 @@ public final class ScreenEffects {
         poseStack.rotateDegrees(Axis.XP, pitch);
     }
 
-    /// Whether the crosshair is on the front of a screen, inside the picture currently shown there.
     public static boolean isHoveringPicture() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || !(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) {

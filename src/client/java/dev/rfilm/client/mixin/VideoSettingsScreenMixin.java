@@ -15,7 +15,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import java.util.Arrays;
 import java.util.List;
 
-/// Adds the "Projections" setting (fancy/fast) to the quality section of the video settings.
 @Mixin(VideoSettingsScreen.class)
 abstract class VideoSettingsScreenMixin {
     @Inject(method = "qualityOptions", at = @At("RETURN"), cancellable = true)

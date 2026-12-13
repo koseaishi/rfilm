@@ -10,8 +10,6 @@ import net.minecraft.util.StringRepresentable;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
-/// Identifies a piece of media shared by every viewer of a screen.
-///
 /// For [Kind#ONLINE] sources `location` is the page/stream URL (resolved client side with yt-dlp).
 /// For [Kind#LOCAL] sources `location` is the lowercase hex SHA-256 of the file; every client must
 /// provide a file with a matching hash.
@@ -64,7 +62,6 @@ public record MediaSource(Kind kind, String location, String title, long duratio
         };
     }
 
-    /// A stable identity used for caching (two sources with the same key decode the same media).
     public String cacheKey() {
         return kind.getSerializedName() + ":" + location;
     }

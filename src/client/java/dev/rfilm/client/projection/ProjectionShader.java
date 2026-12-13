@@ -1,9 +1,7 @@
 package dev.rfilm.client.projection;
 
-import dev.rfilm.projection.ProjectionMath;
-
 /// The projection raycast as a GLSL compute shader, shared by the OpenGL and Vulkan paths. It mirrors
-/// [dev.rfilm.projection.CpuRaycaster] line by line; one invocation handles one face.
+/// [CpuRaycaster] line by line; one invocation handles one face.
 ///
 /// Bindings (std430 storage buffers): 0 occupancy bits, 1 packed faces, 2 parameters {tanX, tanY, faceCount},
 /// 3 masks (out), 4 corner UVs (out).

@@ -21,8 +21,6 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.Optional;
 
-/// RRemote. Right click a screen to bind the remote to it, right click in the air to open its controls. To link a
-/// speaker, right click the speaker and then the screen (at most 16 blocks apart).
 public class RemoteItem extends Item {
     public RemoteItem(Properties properties) {
         super(properties);
@@ -42,7 +40,6 @@ public class RemoteItem extends Item {
         return interact(level, context.getClickedPos(), player, context.getItemInHand());
     }
 
-    /// Server-side handling of the remote clicking a block.
     public static InteractionResult interact(Level level, BlockPos pos, Player player, ItemStack stack) {
         RemoteData data = data(stack);
         SpeakerBlockEntity speaker = ScreenResolver.findSpeaker(level, pos);
@@ -77,7 +74,6 @@ public class RemoteItem extends Item {
         return InteractionResult.SUCCESS;
     }
 
-    /// Links a speaker to a screen if they are close enough. Returns false if too far apart.
     public static boolean linkSpeaker(Level level, SpeakerBlockEntity speaker, ScreenBlockEntity screen) {
         if (distance(speaker, screen) > RfilmConstants.SPEAKER_LINK_RANGE) {
             return false;

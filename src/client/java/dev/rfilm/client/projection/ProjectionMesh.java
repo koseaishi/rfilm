@@ -1,9 +1,6 @@
 package dev.rfilm.client.projection;
 
 import dev.rfilm.multiblock.ScreenFrame;
-import dev.rfilm.projection.ProjectionMath;
-import dev.rfilm.projection.RaycastJob;
-import dev.rfilm.projection.RaycastResult;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.LevelReader;
@@ -12,8 +9,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-
-import static dev.rfilm.projection.ProjectionMath.*;
 
 /// The lit part of a projection: polygons on block faces in the projector's space (see [ProjectionMath]), each
 /// vertex carrying its picture coordinates. [#bake] turns them into world geometry whose transparency follows the
@@ -52,9 +47,9 @@ public final class ProjectionMesh {
                 continue;
             }
             int face = job.faces()[f];
-            for (int j = 0; j < SUBDIVISIONS; j++) {
-                for (int i = 0; i < SUBDIVISIONS; i++) {
-                    if ((mask & 1 << (j * SUBDIVISIONS + i)) == 0) {
+            for (int j = 0; j < ProjectionMath.SUBDIVISIONS; j++) {
+                for (int i = 0; i < ProjectionMath.SUBDIVISIONS; i++) {
+                    if ((mask & 1 << (j * ProjectionMath.SUBDIVISIONS + i)) == 0) {
                         continue;
                     }
                     float[] quad = new float[4 * STRIDE];
@@ -62,10 +57,10 @@ public final class ProjectionMesh {
                     for (int c = 0; c < 4; c++) {
                         int gi = corners[c][0];
                         int gj = corners[c][1];
-                        float s = gi / (float) SUBDIVISIONS;
-                        float t = gj / (float) SUBDIVISIONS;
+                        float s = gi / (float) ProjectionMath.SUBDIVISIONS;
+                        float t = gj / (float) ProjectionMath.SUBDIVISIONS;
                         float[] p = ProjectionMath.facePoint(face, s, t);
-                        int uv = (f * UV_PER_FACE + gj * GRID_POINTS + gi) * 2;
+                        int uv = (f * ProjectionMath.UV_PER_FACE + gj * ProjectionMath.GRID_POINTS + gi) * 2;
                         put(quad, c, p[0], p[1], p[2], result.uvs()[uv], result.uvs()[uv + 1], s, t);
                     }
                     float[] clipped = clipToPicture(quad);
@@ -78,14 +73,14 @@ public final class ProjectionMesh {
         return new ProjectionMesh(polygons);
     }
 
-    /// Fast projections: the picture on the faces turned straight towards the projector. Each line of cells along the
+    /// Fast projections: the picture on the faces turned straight toward the projector. Each line of cells along the
     /// beam shows it on its first block; the blocks behind count as hidden. The faces are perpendicular to the beam, so
     /// their picture coordinates are exact.
     public static ProjectionMesh fast(int[] occupancy, float tanX, float tanY) {
         List<Polygon> polygons = new ArrayList<>();
-        for (int b = -RANGE; b <= RANGE; b++) {
-            for (int a = -RANGE; a <= RANGE; a++) {
-                for (int k = 1; k <= RANGE; k++) {
+        for (int b = -ProjectionMath.RANGE; b <= ProjectionMath.RANGE; b++) {
+            for (int a = -ProjectionMath.RANGE; a <= ProjectionMath.RANGE; a++) {
+                for (int k = 1; k <= ProjectionMath.RANGE; k++) {
                     if (!ProjectionMath.occupied(occupancy, a, b, k)) {
                         continue;
                     }
@@ -204,7 +199,6 @@ public final class ProjectionMesh {
         return out;
     }
 
-    /// Opacity at the face's corners (s, t) = (0, 0), (1, 0), (0, 1), (1, 1).
     private static float[] cornerAlphas(LevelReader level, BlockPos origin, Direction facing, Direction right, Direction up, int face,
         boolean smoothLighting) {
         int d = ProjectionMath.faceDirection(face);
@@ -236,7 +230,6 @@ public final class ProjectionMesh {
         return alphas;
     }
 
-    /// Opacity for a light level (0..15): [#DARK_ALPHA] in the dark, [#BRIGHT_ALPHA] in full light.
     public static float alphaFor(float light) {
         return DARK_ALPHA + (BRIGHT_ALPHA - DARK_ALPHA) * Math.clamp(light / 15.0F, 0.0F, 1.0F);
     }

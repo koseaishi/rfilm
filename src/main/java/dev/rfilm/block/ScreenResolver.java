@@ -8,7 +8,6 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jspecify.annotations.Nullable;
 
-/// Finds the controlling block entity of any cell of a screen or speaker.
 public final class ScreenResolver {
     private ScreenResolver() {
     }

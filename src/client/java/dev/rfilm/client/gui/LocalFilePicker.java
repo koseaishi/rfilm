@@ -19,12 +19,11 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import java.util.function.DoubleConsumer;
 
-/// Native "open file" dialog (through SDL, which the game already uses for its window) plus hashing helpers.
+/// The file dialog goes through SDL because the game already uses it for its window.
 public final class LocalFilePicker {
     private LocalFilePicker() {
     }
 
-    /// Shows the system file dialog; `onPicked` runs on the client thread if a file was chosen.
     public static void pick(Consumer<Path> onPicked) {
         Minecraft mc = Minecraft.getInstance();
         SDL_DialogFileCallback[] holder = new SDL_DialogFileCallback[1];
@@ -47,7 +46,6 @@ public final class LocalFilePicker {
         SDLDialog.SDL_ShowOpenFileDialog(holder[0], 0L, mc.getWindow().handle(), null, (CharSequence) null, false);
     }
 
-    /// Hashes and probes a file off-thread and returns a local media source for it (also indexing the file).
     public static CompletableFuture<MediaSource> describe(Path file, DoubleConsumer progress) {
         return CompletableFuture.supplyAsync(() -> {
             try {
@@ -66,7 +64,6 @@ public final class LocalFilePicker {
         }, MediaExecutors.IO);
     }
 
-    /// Hashes a file off-thread; completes with the hex SHA-256.
     public static CompletableFuture<String> hash(Path file, DoubleConsumer progress) {
         return CompletableFuture.supplyAsync(() -> {
             try {
