@@ -101,7 +101,7 @@ final class VkProjectionRaycaster implements ProjectionRaycaster {
     static VkProjectionRaycaster create() {
         try {
             VK.getFunctionProvider();
-        } catch (IllegalStateException notLoaded) {
+        } catch (IllegalStateException _) {
             VK.create();
         }
         try (MemoryStack stack = MemoryStack.stackPush()) {

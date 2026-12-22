@@ -10,6 +10,7 @@ import dev.rfilm.media.PlaybackState;
 import dev.rfilm.multiblock.PanelRectangleFinder;
 import dev.rfilm.multiblock.ScreenFrame;
 import dev.rfilm.registry.ModBlockEntities;
+import dev.rfilm.util.Vec2i;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -38,6 +39,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -135,7 +137,7 @@ public class PanelBlock extends BaseEntityBlock implements LitScreen {
         ScreenFrame frame = ScreenFrame.of(facing);
         int limit = RfilmConstants.PANEL_MAX_SIZE - 1;
 
-        Set<Long> filled = new HashSet<>();
+        Set<Vec2i> filled = new HashSet<>();
         ArrayDeque<BlockPos> queue = new ArrayDeque<>();
         queue.add(clicked);
         Set<BlockPos> visited = new HashSet<>();
@@ -146,19 +148,19 @@ public class PanelBlock extends BaseEntityBlock implements LitScreen {
         int maxY = 0;
         while (!queue.isEmpty()) {
             BlockPos cell = queue.poll();
-            int[] c = frame.coordsOf(clicked, cell);
-            filled.add(pack(c[0], c[1]));
-            minX = Math.min(minX, c[0]);
-            minY = Math.min(minY, c[1]);
-            maxX = Math.max(maxX, c[0]);
-            maxY = Math.max(maxY, c[1]);
+            Vec2i c = frame.coordsOf(clicked, cell);
+            filled.add(c);
+            minX = Math.min(minX, c.x());
+            minY = Math.min(minY, c.y());
+            maxX = Math.max(maxX, c.x());
+            maxY = Math.max(maxY, c.y());
             for (Direction d : new Direction[]{frame.right(), frame.right().getOpposite(), frame.up(), frame.up().getOpposite()}) {
                 BlockPos next = cell.relative(d);
                 if (visited.contains(next)) {
                     continue;
                 }
-                int[] n = frame.coordsOf(clicked, next);
-                if (Math.abs(n[0]) > limit || Math.abs(n[1]) > limit) {
+                Vec2i n = frame.coordsOf(clicked, next);
+                if (Math.abs(n.x()) > limit || Math.abs(n.y()) > limit) {
                     continue;
                 }
                 if (isFormable(level, next, facing, ownMaster)) {
@@ -168,7 +170,7 @@ public class PanelBlock extends BaseEntityBlock implements LitScreen {
             }
         }
 
-        PanelRectangleFinder.Rect rect = PanelRectangleFinder.find((x, y) -> filled.contains(pack(x, y)), minX, minY, maxX, maxY, 0, 0);
+        PanelRectangleFinder.Rect rect = PanelRectangleFinder.find((x, y) -> filled.contains(new Vec2i(x, y)), minX, minY, maxX, maxY, 0, 0);
         return rect == null ? null : new Plan(frame, clicked, clampToMaxSize(rect));
     }
 
@@ -195,9 +197,9 @@ public class PanelBlock extends BaseEntityBlock implements LitScreen {
         if (r.width() * r.height() <= m.width() * m.height()) {
             return null;
         }
-        int[] c = plan.frame().coordsOf(clicked, master);
-        boolean containsOld = c[0] >= r.x() && c[1] >= r.y()
-            && c[0] + m.width() <= r.x() + r.width() && c[1] + m.height() <= r.y() + r.height();
+        Vec2i c = plan.frame().coordsOf(clicked, master);
+        boolean containsOld = c.x() >= r.x() && c.y() >= r.y()
+            && c.x() + m.width() <= r.x() + r.width() && c.y() + m.height() <= r.y() + r.height();
         return containsOld ? plan : null;
     }
 
@@ -303,10 +305,6 @@ public class PanelBlock extends BaseEntityBlock implements LitScreen {
         }
     }
 
-    private static long pack(int x, int y) {
-        return ((long) x << 32) | (y & 0xFFFFFFFFL);
-    }
-
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return MultiCellBlock.slabShape(state.getValue(FACING), 2);
@@ -328,7 +326,7 @@ public class PanelBlock extends BaseEntityBlock implements LitScreen {
             return List.of(controller);
         }
         ScreenFrame frame = ScreenFrame.of(controllerState.getValue(FACING));
-        List<BlockPos> cells = new java.util.ArrayList<>();
+        List<BlockPos> cells = new ArrayList<>();
         for (int x = 0; x < master.width(); x++) {
             for (int y = 0; y < master.height(); y++) {
                 cells.add(frame.cell(controller, x, y));

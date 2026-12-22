@@ -7,6 +7,7 @@ import dev.rfilm.block.entity.ScreenBlockEntity;
 import dev.rfilm.client.media.MediaPlayer;
 import dev.rfilm.client.media.PlayerManager;
 import dev.rfilm.multiblock.ScreenRect;
+import dev.rfilm.util.Uv;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -60,7 +61,7 @@ public final class ScreenEffects {
         if (screen == null || screen.playback().source() == null) {
             return false;
         }
-        MediaPlayer player = PlayerManager.playerAt(screen.getBlockPos());
+        MediaPlayer player = PlayerManager.playerOf(screen);
         if (player == null || player.texture() == null) {
             return false;
         }
@@ -72,8 +73,8 @@ public final class ScreenEffects {
         if (face.dot(rect.normal()) < 0.99) {
             return false;
         }
-        double[] uv = rect.uvOf(hit.getLocation());
+        Uv uv = rect.uvOf(hit.getLocation());
         double[] p = ScreenRenderer.pictureBounds(rect, ScreenRenderer.insetOf(screen), player.aspect());
-        return uv[0] >= p[0] && uv[0] <= p[2] && uv[1] >= p[1] && uv[1] <= p[3];
+        return uv.u() >= p[0] && uv.u() <= p[2] && uv.v() >= p[1] && uv.v() <= p[3];
     }
 }

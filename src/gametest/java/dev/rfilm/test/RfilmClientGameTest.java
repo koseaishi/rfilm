@@ -6,6 +6,7 @@ import dev.rfilm.block.RtvBlock;
 import dev.rfilm.block.entity.ScreenBlockEntity;
 import dev.rfilm.client.ClientConfig;
 import dev.rfilm.client.gui.LocalFilePicker;
+import dev.rfilm.client.gui.LocalFileScreen;
 import dev.rfilm.client.gui.MediaControlScreen;
 import dev.rfilm.client.gui.MediaTarget;
 import dev.rfilm.client.gui.PhoneScreen;
@@ -63,6 +64,8 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 
 /// Missing templates are written on the first run (the run configuration sets the test mod resources path); check
 /// them by eye before committing.
@@ -93,7 +96,7 @@ public class RfilmClientGameTest implements FabricClientGameTest {
             singleplayer.getServer().runCommand("tp @a 0.5 -60 2.5 0 0");
             connection.waitForChunksRender();
 
-            MediaSource video = LocalFilePicker.describe(clip, p -> {
+            MediaSource video = LocalFilePicker.describe(clip, _ -> {
             }).join();
             if (!video.isValid()) {
                 throw new AssertionError("Invalid local source " + video);
@@ -102,12 +105,13 @@ public class RfilmClientGameTest implements FabricClientGameTest {
             syncThroughThePlayersGui(scene, video);
             predictionAndPause(scene);
             audioSurvivesSoundEngineRestarts(scene);
+            typedPathChoosesLocalFile(context, clip);
 
             if (BinaryLocator.find(BinaryLocator.Tool.FFMPEG).isEmpty()) {
                 System.out.println("[rfilm-test] ffmpeg not found: skipping the display tests");
                 return;
             }
-            MediaSource image = LocalFilePicker.describe(picture, p -> {
+            MediaSource image = LocalFilePicker.describe(picture, _ -> {
             }).join();
             context.runOnClient(mc -> {
                 if (!mc.gui.hud.isHidden()) {
@@ -122,8 +126,9 @@ public class RfilmClientGameTest implements FabricClientGameTest {
             projector(scene, image);
             phone(scene, image);
             controlScreen(scene);
+            breakingTheScreenReleasesItsPlayer(scene);
         } finally {
-            context.runOnClient(mc -> PhoneSession.close());
+            context.runOnClient(_ -> PhoneSession.close());
         }
     }
 
@@ -135,7 +140,7 @@ public class RfilmClientGameTest implements FabricClientGameTest {
         TestSingleplayerContext singleplayer = scene.singleplayer;
 
         scene.placeOnServer(ModItems.RTV_SMALL, SUPPORT, Direction.NORTH, 0.0F);
-        context.waitFor(mc -> connection.getClientLevel().getBlockEntity(CONTROLLER) instanceof ScreenBlockEntity);
+        context.waitFor(_ -> connection.getClientLevel().getBlockEntity(CONTROLLER) instanceof ScreenBlockEntity);
 
         context.getInput().lookAt(PLACED);
         context.getInput().holdKey(options -> options.keyShift);
@@ -144,7 +149,7 @@ public class RfilmClientGameTest implements FabricClientGameTest {
         context.waitForScreen(MediaControlScreen.class);
         context.getInput().releaseKey(options -> options.keyShift);
 
-        context.runOnClient(mc -> ClientPlayNetworking.send(new RfilmPayloads.SetMedia(CONTROLLER, source)));
+        context.runOnClient(_ -> ClientPlayNetworking.send(new RfilmPayloads.SetMedia(CONTROLLER, source)));
         connection.waitForServerboundPackets();
         connection.waitForClientboundPackets();
         PlaybackState playing = assertSynced(scene, CONTROLLER);
@@ -162,12 +167,12 @@ public class RfilmClientGameTest implements FabricClientGameTest {
 
         sendControl(scene, RfilmPayloads.Action.PLAY, 0);
         assertSynced(scene, CONTROLLER);
-        context.waitFor(mc -> ClientClock.isSynced());
+        context.waitFor(_ -> ClientClock.isSynced());
         // The client derives the same position from the anchor and its clock as the server does.
         long before = System.nanoTime();
-        long serverPos = singleplayer.getServer().computeOnServer(server ->
+        long serverPos = singleplayer.getServer().computeOnServer(_ ->
             screen(connection.getServerLevel().getBlockEntity(CONTROLLER)).playback().positionAt(ServerClock.nowMs()));
-        long clientPos = context.computeOnClient(mc ->
+        long clientPos = context.computeOnClient(_ ->
             screen(connection.getClientLevel().getBlockEntity(CONTROLLER)).playback().positionAt(ClientClock.serverNowMs()));
         long elapsedMs = (System.nanoTime() - before) / 1_000_000L;
         if (Math.abs(clientPos - serverPos) > 100 + elapsedMs) {
@@ -180,7 +185,7 @@ public class RfilmClientGameTest implements FabricClientGameTest {
         ClientGameTestContext context = scene.context;
         TestServerConnection connection = scene.connection;
         // A control request shows its result on the client at once, before the server has answered.
-        PlaybackState.Status predicted = context.computeOnClient(mc -> {
+        PlaybackState.Status predicted = context.computeOnClient(_ -> {
             new MediaTarget.Block(CONTROLLER).control(RfilmPayloads.Action.PAUSE, 0);
             return screen(connection.getClientLevel().getBlockEntity(CONTROLLER)).playback().status();
         });
@@ -203,9 +208,9 @@ public class RfilmClientGameTest implements FabricClientGameTest {
             throw new AssertionError("Playback advanced by " + (b - a) + " ms while the game was paused");
         }
         // The control overlay waits too: it is still there after more than its 5 seconds of pause.
-        context.runOnClient(mc -> ScreenInteraction.showOverlay(CONTROLLER));
+        context.runOnClient(_ -> ScreenInteraction.showOverlay(screen(connection.getClientLevel().getBlockEntity(CONTROLLER))));
         context.waitTicks(120);
-        if (!context.computeOnClient(mc -> ScreenInteraction.overlayVisible(CONTROLLER))) {
+        if (!context.computeOnClient(_ -> ScreenInteraction.overlayVisible(screen(connection.getClientLevel().getBlockEntity(CONTROLLER))))) {
             throw new AssertionError("The overlay timed out while the game was paused");
         }
         context.setScreen(() -> null);
@@ -215,7 +220,7 @@ public class RfilmClientGameTest implements FabricClientGameTest {
             throw new AssertionError("Playback did not continue after unpausing (" + (c - b) + " ms)");
         }
         // Once the game runs again, the overlay's remaining time runs out.
-        context.waitFor(mc -> !ScreenInteraction.overlayVisible(CONTROLLER), 120);
+        context.waitFor(_ -> !ScreenInteraction.overlayVisible(screen(connection.getClientLevel().getBlockEntity(CONTROLLER))), 120);
     }
 
     /// The game destroys and recreates its OpenAL context when the audio device changes (and on quit). Media audio
@@ -225,7 +230,7 @@ public class RfilmClientGameTest implements FabricClientGameTest {
         sendControl(scene, RfilmPayloads.Action.LOOP, 1);
         sendControl(scene, RfilmPayloads.Action.SEEK, 0);
         sendControl(scene, RfilmPayloads.Action.PLAY, 0);
-        context.waitFor(mc -> {
+        context.waitFor(_ -> {
             MediaPlayer player = PlayerManager.playerAt(CONTROLLER);
             return player != null && player.loudness() > 0;
         }, 200);
@@ -233,7 +238,7 @@ public class RfilmClientGameTest implements FabricClientGameTest {
             context.runOnClient(mc -> mc.getSoundManager().reload());
             context.waitTicks(5);
         }
-        context.waitFor(mc -> {
+        context.waitFor(_ -> {
             MediaPlayer player = PlayerManager.playerAt(CONTROLLER);
             return player != null && player.loudness() > 0;
         }, 200);
@@ -253,7 +258,7 @@ public class RfilmClientGameTest implements FabricClientGameTest {
         assertScreenshot(context, "rtv_small_video");
 
         // The crosshair is on the picture: no outline there.
-        if (!context.computeOnClient(mc -> ScreenEffects.isHoveringPicture())) {
+        if (!context.computeOnClient(_ -> ScreenEffects.isHoveringPicture())) {
             throw new AssertionError("Picture not detected under the crosshair");
         }
 
@@ -273,7 +278,7 @@ public class RfilmClientGameTest implements FabricClientGameTest {
 
         // From behind, the screen is an ordinary block with an outline.
         scene.stand(0.5, 8.5, 180.0F, -5.0F);
-        if (context.computeOnClient(mc -> ScreenEffects.isHoveringPicture())) {
+        if (context.computeOnClient(_ -> ScreenEffects.isHoveringPicture())) {
             throw new AssertionError("Outline hidden on the back of the screen");
         }
     }
@@ -287,7 +292,7 @@ public class RfilmClientGameTest implements FabricClientGameTest {
         scene.waitForPicture(controller);
         assertScreenshot(scene.context, "rtv_small_image");
 
-        boolean rotated = scene.singleplayer.getServer().computeOnServer(server ->
+        boolean rotated = scene.singleplayer.getServer().computeOnServer(_ ->
             ((RtvBlock) ModBlocks.RTV_SMALL).toggleOrientation(scene.connection.getServerLevel(), controller));
         if (!rotated) {
             throw new AssertionError("Could not rotate the RTV to portrait");
@@ -306,7 +311,7 @@ public class RfilmClientGameTest implements FabricClientGameTest {
         scene.placeOnServer(ModItems.RTV_LARGE, ground, Direction.UP, 0.0F);
         BlockPos placed = ground.above();
         BlockPos controller = ScreenFrame.of(Direction.NORTH).anchorFrom(placed, 2, 0);
-        BlockState state = scene.context.computeOnClient(mc -> scene.connection.getClientLevel().getBlockState(controller));
+        BlockState state = scene.context.computeOnClient(_ -> scene.connection.getClientLevel().getBlockState(controller));
         if (!state.is(ModBlocks.RTV_LARGE) || state.getValue(RtvBlock.FACING) != Direction.NORTH) {
             throw new AssertionError("Large RTV not standing north at " + controller + ": " + state);
         }
@@ -388,13 +393,13 @@ public class RfilmClientGameTest implements FabricClientGameTest {
         scene.context.waitTicks(25);
         assertScreenshot(scene.context, "projector_fancy_night");
 
-        scene.context.runOnClient(mc -> {
+        scene.context.runOnClient(_ -> {
             ClientConfig.get().projection = ProjectionQuality.FAST;
             ProjectionManager.invalidateAll();
         });
         scene.context.waitTicks(25);
         assertScreenshot(scene.context, "projector_fast_night");
-        scene.context.runOnClient(mc -> {
+        scene.context.runOnClient(_ -> {
             ClientConfig.get().projection = ProjectionQuality.FANCY;
             ProjectionManager.invalidateAll();
         });
@@ -406,11 +411,11 @@ public class RfilmClientGameTest implements FabricClientGameTest {
 
     /// The compute shader (Vulkan or OpenGL, whichever the game uses) gives the same projection as the CPU code.
     private static void gpuMatchesCpu(Scene scene, BlockPos projector) {
-        scene.context.waitFor(mc -> {
+        scene.context.waitFor(_ -> {
             ProjectionCompute.get();
             return ProjectionCompute.activeName() != null;
         }, 400);
-        String name = scene.context.computeOnClient(mc -> ProjectionCompute.activeName());
+        String name = scene.context.computeOnClient(_ -> ProjectionCompute.activeName());
         System.out.println("[rfilm-test] projections computed with " + name);
         if (!Boolean.getBoolean("rfilm.projection.cpu") && "CPU".equals(name)) {
             throw new AssertionError("Projections fell back to the CPU: the GPU compute path failed (see the log)");
@@ -420,9 +425,9 @@ public class RfilmClientGameTest implements FabricClientGameTest {
             float[] tan = ProjectionMath.tangents(16.0 / 9.0);
             return new RaycastJob(occupancy, ProjectionMath.candidateFaces(occupancy, tan[0], tan[1]), tan[0], tan[1]);
         });
-        ProjectionRaycaster.Pending pending = scene.context.computeOnClient(mc -> ProjectionCompute.get().submit(job));
+        ProjectionRaycaster.Pending pending = scene.context.computeOnClient(_ -> ProjectionCompute.get().submit(job));
         @Nullable RaycastResult[] gpu = new RaycastResult[1];
-        scene.context.waitFor(mc -> {
+        scene.context.waitFor(_ -> {
             try {
                 gpu[0] = pending.poll();
             } catch (Exception e) {
@@ -465,10 +470,31 @@ public class RfilmClientGameTest implements FabricClientGameTest {
     private static void phone(Scene scene, MediaSource image) {
         ClientGameTestContext context = scene.context;
         context.setScreen(PhoneScreen::new);
-        context.runOnClient(mc -> MediaTarget.Phone.INSTANCE.setMedia(image));
-        context.waitFor(mc -> PhoneSession.player() != null && PhoneSession.player().texture() != null, 600);
+        context.runOnClient(_ -> MediaTarget.Phone.INSTANCE.setMedia(image));
+        context.waitFor(_ -> PhoneSession.player() != null && PhoneSession.player().texture() != null, 600);
         context.waitTicks(5);
         assertScreenshot(context, "phone_image");
+        context.setScreen(() -> null);
+    }
+
+    private static void typedPathChoosesLocalFile(ClientGameTestContext context, Path clip) {
+        AtomicReference<@Nullable Path> chosen = new AtomicReference<>();
+        context.setScreen(() -> new LocalFileScreen(new PauseScreen(true), chosen::set));
+        context.getInput().typeChars("videos/clip.mp4");
+        context.clickScreenButton("gui.rfilm.local.use_path");
+        if (chosen.get() != null || !context.computeOnClient(mc -> mc.gui.screen() instanceof LocalFileScreen)) {
+            throw new AssertionError("A relative path was accepted");
+        }
+
+        context.setScreen(() -> new LocalFileScreen(new PauseScreen(true), chosen::set));
+        context.getInput().typeChars("\"" + clip.toAbsolutePath() + "\"");
+        context.clickScreenButton("gui.rfilm.local.use_path");
+        if (!clip.toAbsolutePath().equals(chosen.get())) {
+            throw new AssertionError("Typing " + clip + " chose " + chosen.get());
+        }
+        if (!context.computeOnClient(mc -> mc.gui.screen() instanceof PauseScreen)) {
+            throw new AssertionError("Choosing a file did not return to the previous screen");
+        }
         context.setScreen(() -> null);
     }
 
@@ -483,11 +509,30 @@ public class RfilmClientGameTest implements FabricClientGameTest {
         context.setScreen(() -> null);
     }
 
+    /// The decoders and the texture belong to the client block entity and must go with it.
+    private static void breakingTheScreenReleasesItsPlayer(Scene scene) {
+        ClientGameTestContext context = scene.context;
+        scene.waitForPicture(CONTROLLER);
+        ScreenBlockEntity clientScreen = context.computeOnClient(_ -> screen(scene.connection.getClientLevel().getBlockEntity(CONTROLLER)));
+        MediaPlayer player = context.computeOnClient(_ -> PlayerManager.playerOf(clientScreen));
+        scene.runOnServer(level -> level.removeBlock(CONTROLLER, false));
+        scene.connection.waitForClientboundPackets();
+        context.waitFor(_ -> clientScreen.isRemoved(), 100);
+        context.runOnClient(_ -> {
+            if (clientScreen.clientData() != null) {
+                throw new AssertionError("The removed screen kept its client data");
+            }
+            if (player == null || player.texture() != null) {
+                throw new AssertionError("The removed screen's player was not closed: " + player);
+            }
+        });
+    }
+
     // ---------------------------------------------------------------- helpers
 
     private record Scene(ClientGameTestContext context, TestSingleplayerContext singleplayer, TestServerConnection connection) {
-        void runOnServer(java.util.function.Consumer<ServerLevel> action) {
-            singleplayer.getServer().runOnServer(server -> action.accept(connection.getServerLevel()));
+        void runOnServer(Consumer<ServerLevel> action) {
+            singleplayer.getServer().runOnServer(_ -> action.accept(connection.getServerLevel()));
         }
 
         /// A camera position: the player becomes a spectator (no gravity), so any position holds.
@@ -551,7 +596,7 @@ public class RfilmClientGameTest implements FabricClientGameTest {
 
         /// Waits until the projector's projection is computed and baked with light.
         void waitForProjection(BlockPos pos) {
-            context.waitFor(mc -> {
+            context.waitFor(_ -> {
                 ProjectionMesh mesh = ProjectionManager.meshAt(pos);
                 return mesh != null && mesh.polygonCount() > 0;
             }, 400);
@@ -560,7 +605,7 @@ public class RfilmClientGameTest implements FabricClientGameTest {
 
         /// Waits until the screen shows a decoded picture, and a little longer for a new still frame to arrive.
         void waitForPicture(BlockPos pos) {
-            context.waitFor(mc -> {
+            context.waitFor(_ -> {
                 MediaPlayer player = PlayerManager.playerAt(pos);
                 return player != null && player.texture() != null;
             }, 600);
@@ -578,23 +623,23 @@ public class RfilmClientGameTest implements FabricClientGameTest {
     }
 
     private static void sendControl(Scene scene, RfilmPayloads.Action action, long value) {
-        scene.context.runOnClient(mc -> ClientPlayNetworking.send(new RfilmPayloads.Control(CONTROLLER, action, value)));
+        scene.context.runOnClient(_ -> ClientPlayNetworking.send(new RfilmPayloads.Control(CONTROLLER, action, value)));
         scene.connection.waitForServerboundPackets();
         scene.connection.waitForClientboundPackets();
     }
 
     private static PlaybackState clientState(Scene scene, BlockPos pos) {
-        return scene.context.computeOnClient(mc -> screen(scene.connection.getClientLevel().getBlockEntity(pos)).playback());
+        return scene.context.computeOnClient(_ -> screen(scene.connection.getClientLevel().getBlockEntity(pos)).playback());
     }
 
     private static long clientPosition(Scene scene, BlockPos pos) {
-        return scene.context.computeOnClient(mc ->
+        return scene.context.computeOnClient(_ ->
             screen(scene.connection.getClientLevel().getBlockEntity(pos)).playback().positionAt(ClientClock.serverNowMs()));
     }
 
     /// Asserts that the client's copy of the screen state equals the server's, and returns it.
     private static PlaybackState assertSynced(Scene scene, BlockPos pos) {
-        PlaybackState server = scene.singleplayer.getServer().computeOnServer(s -> screen(scene.connection.getServerLevel().getBlockEntity(pos)).playback());
+        PlaybackState server = scene.singleplayer.getServer().computeOnServer(_ -> screen(scene.connection.getServerLevel().getBlockEntity(pos)).playback());
         PlaybackState client = clientState(scene, pos);
         assertEquals(server, client, "client playback state");
         return server;
@@ -608,7 +653,7 @@ public class RfilmClientGameTest implements FabricClientGameTest {
     }
 
     private static void assertEquals(@Nullable Object expected, @Nullable Object actual, String what) {
-        if (!java.util.Objects.equals(expected, actual)) {
+        if (!Objects.equals(expected, actual)) {
             throw new AssertionError(what + ": expected " + expected + " but was " + actual);
         }
     }

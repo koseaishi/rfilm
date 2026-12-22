@@ -55,7 +55,7 @@ public final class ProjectionManager {
             return null;
         }
         float[] tangents = ProjectionMath.tangents(aspect);
-        Entry entry = ENTRIES.computeIfAbsent(pos.immutable(), p -> new Entry(facing, tangents));
+        Entry entry = ENTRIES.computeIfAbsent(pos.immutable(), _ -> new Entry(facing, tangents));
         if (entry.facing != facing || !Arrays.equals(entry.tangents, tangents)) {
             entry.facing = facing;
             entry.tangents = tangents;

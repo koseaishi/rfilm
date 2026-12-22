@@ -60,7 +60,8 @@ public interface MediaTarget {
 
         @Override
         public @Nullable MediaPlayer player() {
-            return PlayerManager.playerAt(pos);
+            ScreenBlockEntity s = screen();
+            return s == null ? null : PlayerManager.playerOf(s);
         }
 
         @Override

@@ -12,8 +12,7 @@
             "type": "minecraft:match_block",
             "blocks": "rfilm:speaker_large",
             "state": {
-              "px": "0",
-              "py": "0"
+              "controller": "true"
             }
           },
           "name": "rfilm:speaker_large"

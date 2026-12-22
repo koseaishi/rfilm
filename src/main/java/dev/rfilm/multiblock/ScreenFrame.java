@@ -1,5 +1,6 @@
 package dev.rfilm.multiblock;
 
+import dev.rfilm.util.Vec2i;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 
@@ -23,11 +24,11 @@ public record ScreenFrame(Direction normal, Direction right, Direction up) {
         return cell.relative(right, -x).relative(up, -y);
     }
 
-    public int[] coordsOf(BlockPos anchor, BlockPos cell) {
+    public Vec2i coordsOf(BlockPos anchor, BlockPos cell) {
         BlockPos d = cell.subtract(anchor);
         int x = d.getX() * right.getStepX() + d.getY() * right.getStepY() + d.getZ() * right.getStepZ();
         int y = d.getX() * up.getStepX() + d.getY() * up.getStepY() + d.getZ() * up.getStepZ();
-        return new int[]{x, y};
+        return new Vec2i(x, y);
     }
 
     public boolean isCoplanar(BlockPos anchor, BlockPos cell) {

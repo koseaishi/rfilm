@@ -15,7 +15,8 @@ public final class ScreenResolver {
     public static @Nullable ScreenBlockEntity findScreen(BlockGetter level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
         if (state.getBlock() instanceof RtvBlock rtv) {
-            return level.getBlockEntity(rtv.anchorOf(state, pos)) instanceof ScreenBlockEntity be ? be : null;
+            BlockPos controller = rtv.controllerOf(level, state, pos);
+            return controller != null && level.getBlockEntity(controller) instanceof ScreenBlockEntity be ? be : null;
         }
         if (state.getBlock() instanceof PanelBlock) {
             if (!(level.getBlockEntity(pos) instanceof PanelBlockEntity panel) || !panel.isFormed()) {
@@ -32,7 +33,8 @@ public final class ScreenResolver {
     public static @Nullable SpeakerBlockEntity findSpeaker(BlockGetter level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
         if (state.getBlock() instanceof SpeakerBlock speaker) {
-            return level.getBlockEntity(speaker.anchorOf(state, pos)) instanceof SpeakerBlockEntity be ? be : null;
+            BlockPos controller = speaker.controllerOf(level, state, pos);
+            return controller != null && level.getBlockEntity(controller) instanceof SpeakerBlockEntity be ? be : null;
         }
         return null;
     }

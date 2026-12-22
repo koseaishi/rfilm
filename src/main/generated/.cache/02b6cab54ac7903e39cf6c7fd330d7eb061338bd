@@ -1,8 +1,8 @@
 // 26.4	-999999999-01-01T00:00:00	rfilm/Block Loot Tables
 4ac6d0d98795cd8c48751f39acdd6c4647eb0b9d data/rfilm/loot_table/blocks/projector.json
-4a28a3af30d7d3d293e71efa294e74f3329fbf54 data/rfilm/loot_table/blocks/rtv_large.json
-4d27e576f7f4280121738fa271a1229edad74a5c data/rfilm/loot_table/blocks/rtv_small.json
+e6cc0633ea569a201e1f5a61327c21c717d31fde data/rfilm/loot_table/blocks/rtv_large.json
+f3ce682da00c51a3177dd3c304f77a1297f389e8 data/rfilm/loot_table/blocks/rtv_small.json
 077ad0c290724c570fa2d288ae85dfd0d78b3c7d data/rfilm/loot_table/blocks/screen_panel.json
-a9078866752b27a8578d552e8ba6d60bbaee19f9 data/rfilm/loot_table/blocks/speaker_large.json
-0ff09fd5a3e9a99fa46dd62ae59046687171ce63 data/rfilm/loot_table/blocks/speaker_medium.json
-96234c7ddd9c4a15809cd2382960d71266cb3e03 data/rfilm/loot_table/blocks/speaker_small.json
+ad62d8f552d1fa1b7ceb37ba60faba4c7839785d data/rfilm/loot_table/blocks/speaker_large.json
+806871a8c8d778a59eecd24338997c7e6cf6ac1c data/rfilm/loot_table/blocks/speaker_medium.json
+f17682d5d3093f24c44e36cfe09918b7fffd6e6d data/rfilm/loot_table/blocks/speaker_small.json

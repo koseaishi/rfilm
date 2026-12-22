@@ -6,9 +6,11 @@ import dev.rfilm.client.gui.MediaControlScreen;
 import dev.rfilm.client.gui.MediaTarget;
 import dev.rfilm.client.gui.PhoneScreen;
 import dev.rfilm.client.interact.ScreenInteraction;
-import dev.rfilm.client.media.BinaryLocator;
 import dev.rfilm.client.media.ClientClock;
 import dev.rfilm.client.media.PlayerManager;
+import dev.rfilm.client.media.UserWarnings;
+import dev.rfilm.client.projection.ProjectionCompute;
+import dev.rfilm.client.projection.ProjectionManager;
 import dev.rfilm.client.render.ScreenRenderer;
 import dev.rfilm.item.RemoteData;
 import dev.rfilm.network.RfilmPayloads;
@@ -43,19 +45,19 @@ public class RfilmClient implements ClientModInitializer {
         BlockEntityRenderers.register(registry, ModBlockEntities.PANEL, ScreenRenderer::new);
         BlockEntityRenderers.register(registry, ModBlockEntities.PROJECTOR, ScreenRenderer::new);
 
-        ClientPlayNetworking.registerGlobalReceiver(RfilmPayloads.ClockPong.TYPE, (payload, context) -> ClientClock.onPong(payload));
-        ClientPlayConnectionEvents.JOIN.register((listener, sender, mc) -> ClientClock.onJoin());
-        ClientPlayConnectionEvents.DISCONNECT.register((listener, mc) -> {
+        ClientPlayNetworking.registerGlobalReceiver(RfilmPayloads.ClockPong.TYPE, (payload, _) -> ClientClock.onPong(payload));
+        ClientPlayConnectionEvents.JOIN.register((_, _, _) -> ClientClock.onJoin());
+        ClientPlayConnectionEvents.DISCONNECT.register((_, mc) -> {
             ClientClock.onDisconnect();
             ServerClock.setPaused(false);
             mc.execute(PlayerManager::onDisconnect);
-            mc.execute(dev.rfilm.client.projection.ProjectionManager::clear);
+            mc.execute(ProjectionManager::clear);
         });
         // Stop decoders, audio threads and the projection device before the game tears down OpenAL and the renderer.
-        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> {
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING.register(_ -> {
             PlayerManager.onDisconnect();
-            dev.rfilm.client.projection.ProjectionManager.clear();
-            dev.rfilm.client.projection.ProjectionCompute.shutdown();
+            ProjectionManager.clear();
+            ProjectionCompute.shutdown();
         });
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             // A paused singleplayer game also pauses every screen (the shared clock stops).
@@ -64,29 +66,29 @@ public class RfilmClient implements ClientModInitializer {
             ScreenInteraction.tick(mc);
             PlayerManager.tick(mc);
             if (mc.level != null) {
-                dev.rfilm.client.projection.ProjectionManager.tick(mc.level);
+                ProjectionManager.tick(mc.level);
             }
         });
-        ClientBlockEntityEvents.BLOCK_ENTITY_LOAD.register((be, level) -> {
+        ClientBlockEntityEvents.BLOCK_ENTITY_LOAD.register((be, _) -> {
             if (be instanceof ScreenBlockEntity screen) {
                 PlayerManager.onLoad(screen);
             }
         });
-        ClientBlockEntityEvents.BLOCK_ENTITY_UNLOAD.register((be, level) -> {
+        ClientBlockEntityEvents.BLOCK_ENTITY_UNLOAD.register((be, _) -> {
             if (be instanceof ScreenBlockEntity screen) {
                 PlayerManager.onUnload(screen);
             }
         });
 
-        BinaryLocator.setWarningSink(message -> Minecraft.getInstance().execute(
+        UserWarnings.setSink(message -> Minecraft.getInstance().execute(
             () -> Minecraft.getInstance().gui.hud.getChat().addClientSystemMessage(message)));
     }
 
     private static final class ClientHooks implements RfilmHooks.Client {
         @Override
-        public void useScreen(BlockPos controllerPos, BlockHitResult hit, Player player) {
+        public void useScreen(BlockPos clickedPos, BlockHitResult hit, Player player) {
             if (player == Minecraft.getInstance().player) {
-                ScreenInteraction.use(controllerPos, hit, player);
+                ScreenInteraction.use(clickedPos, hit, player);
             }
         }
 

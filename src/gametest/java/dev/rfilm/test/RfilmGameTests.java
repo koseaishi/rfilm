@@ -1,7 +1,9 @@
 package dev.rfilm.test;
 
+import dev.rfilm.block.LitScreen;
 import dev.rfilm.block.MultiCellBlock;
 import dev.rfilm.block.PanelBlock;
+import dev.rfilm.block.ProjectorBlock;
 import dev.rfilm.block.RtvBlock;
 import dev.rfilm.block.entity.PanelBlockEntity;
 import dev.rfilm.block.entity.RtvBlockEntity;
@@ -19,6 +21,7 @@ import dev.rfilm.network.ScreenControl;
 import dev.rfilm.registry.ModBlocks;
 import dev.rfilm.registry.ModDataComponents;
 import dev.rfilm.registry.ModItems;
+import dev.rfilm.util.ServerClock;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -26,17 +29,20 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -54,6 +60,13 @@ public class RfilmGameTests {
     }
 
     private static void assertCells(GameTestHelper h, Block block, BlockPos anchorRel, Direction facing, int width, int height) {
+        assertCellsResolveTo(h, block, anchorRel, facing, width, height);
+        ScreenFrame frame = ScreenFrame.of(facing);
+        h.assertFalse(h.getBlockState(frame.cell(anchorRel, width, 0)).is(block), "structure too wide");
+        h.assertFalse(h.getBlockState(frame.cell(anchorRel, 0, height)).is(block), "structure too tall");
+    }
+
+    private static void assertCellsResolveTo(GameTestHelper h, Block block, BlockPos anchorRel, Direction facing, int width, int height) {
         ScreenFrame frame = ScreenFrame.of(facing);
         for (int x = 0; x < width; x++) {
             for (int y = 0; y < height; y++) {
@@ -61,11 +74,11 @@ public class RfilmGameTests {
                 BlockState state = h.getBlockState(cell);
                 h.assertTrue(state.is(block), "expected " + block + " at " + cell + " but found " + state);
                 h.assertTrue(state.getValue(MultiCellBlock.FACING) == facing, "wrong facing at " + cell + ": " + state);
-                h.assertTrue(state.getValue(MultiCellBlock.PX) == x && state.getValue(MultiCellBlock.PY) == y, "wrong cell index at " + cell + ": " + state);
+                h.assertTrue(state.getValue(MultiCellBlock.CONTROLLER) == (x == 0 && y == 0), "wrong controller flag at " + cell + ": " + state);
+                BlockPos controller = ((MultiCellBlock) block).controllerOf(h.getLevel(), state, h.absolutePos(cell));
+                h.assertTrue(Objects.equals(h.absolutePos(anchorRel), controller), "cell " + cell + " resolves to controller " + controller);
             }
         }
-        h.assertFalse(h.getBlockState(frame.cell(anchorRel, width, 0)).is(block), "structure too wide");
-        h.assertFalse(h.getBlockState(frame.cell(anchorRel, 0, height)).is(block), "structure too tall");
     }
 
     private static void assertCellsGone(GameTestHelper h, Block block, BlockPos anchorRel, Direction facing, int width, int height) {
@@ -112,19 +125,19 @@ public class RfilmGameTests {
         Direction facing = Direction.SOUTH;
         BlockPos anchor = h.absolutePos(anchorFor(floor.above(), facing, 3));
         BlockState controller = h.getLevel().getBlockState(anchor);
-        dev.rfilm.block.RtvBlock rtv = (dev.rfilm.block.RtvBlock) controller.getBlock();
-        java.util.List<BlockPos> cells = rtv.cells(controller, anchor);
+        RtvBlock rtv = (RtvBlock) controller.getBlock();
+        List<BlockPos> cells = rtv.cells(controller, anchor);
         BlockPos middle = rtv.frame(controller).cell(anchor, 1, 0);
-        h.assertFalse(controller.getValue(dev.rfilm.block.LitScreen.LIT), "dark before any media");
+        h.assertFalse(controller.getValue(LitScreen.LIT), "dark before any media");
 
         ScreenBlockEntity screen = (ScreenBlockEntity) Objects.requireNonNull(h.getLevel().getBlockEntity(anchor));
         screen.setMedia(MediaSource.online("https://example.com/video", "Video", 60_000L));
         for (BlockPos cell : cells) {
-            h.assertTrue(h.getLevel().getBlockState(cell).getValue(dev.rfilm.block.LitScreen.LIT), "cell " + cell + " lit");
+            h.assertTrue(h.getLevel().getBlockState(cell).getValue(LitScreen.LIT), "cell " + cell + " lit");
         }
         h.succeedWhen(() -> {
-            int front = h.getLevel().getBrightness(net.minecraft.world.level.LightLayer.BLOCK, middle.relative(facing));
-            int behind = h.getLevel().getBrightness(net.minecraft.world.level.LightLayer.BLOCK, middle.relative(facing.getOpposite()));
+            int front = h.getLevel().getBrightness(LightLayer.BLOCK, middle.relative(facing));
+            int behind = h.getLevel().getBrightness(LightLayer.BLOCK, middle.relative(facing.getOpposite()));
             h.assertValueEqual(front, 14, "block light in front of the screen");
             // The back slab stops the light: it only reaches behind by going round the screen's edges.
             h.assertTrue(behind <= 12, "block light behind the screen is " + behind);
@@ -140,11 +153,11 @@ public class RfilmGameTests {
         BlockPos anchor = h.absolutePos(anchorFor(floor.above(), Direction.SOUTH, 3));
         ScreenBlockEntity screen = (ScreenBlockEntity) Objects.requireNonNull(h.getLevel().getBlockEntity(anchor));
         screen.setMedia(MediaSource.online("https://example.com/video", "Video", 60_000L));
-        long now = dev.rfilm.util.ServerClock.nowMs();
+        long now = ServerClock.nowMs();
         screen.setPlayback(screen.playback().pause(now));
-        h.assertTrue(h.getLevel().getBlockState(anchor).getValue(dev.rfilm.block.LitScreen.LIT), "a paused video still glows");
+        h.assertTrue(h.getLevel().getBlockState(anchor).getValue(LitScreen.LIT), "a paused video still glows");
         screen.setPlayback(ScreenControl.transform(screen.playback(), RfilmPayloads.Action.STOP, 0, now));
-        h.assertFalse(h.getLevel().getBlockState(anchor).getValue(dev.rfilm.block.LitScreen.LIT), "a stopped screen is dark");
+        h.assertFalse(h.getLevel().getBlockState(anchor).getValue(LitScreen.LIT), "a stopped screen is dark");
         h.succeed();
     }
 
@@ -183,6 +196,26 @@ public class RfilmGameTests {
         place(h, player, ModItems.RTV_SMALL, support, Direction.NORTH);
         h.assertTrue(h.getBlockState(placed).isAir(), "RTV was placed despite an obstruction");
         h.succeed();
+    }
+
+    /// Cells don't store their position in the structure, so touching structures must still resolve apart.
+    @GameTest(structure = ARENA)
+    public void touchingRtvsStaySeparate(GameTestHelper h) {
+        Player player = h.makeMockPlayer(GameType.CREATIVE);
+        Direction facing = Direction.NORTH;
+        Direction right = ScreenFrame.of(facing).right();
+        BlockPos supportA = new BlockPos(10, 2, 6);
+        BlockPos anchorA = wallRtv(h, player, supportA, facing);
+        BlockPos anchorB = wallRtv(h, player, supportA.relative(right, 3), facing);
+        h.assertTrue(anchorB.equals(anchorA.relative(right, 3)), "the second RTV is not right next to the first");
+        assertCellsResolveTo(h, ModBlocks.RTV_SMALL, anchorA, facing, 3, 2);
+        assertCellsResolveTo(h, ModBlocks.RTV_SMALL, anchorB, facing, 3, 2);
+
+        h.getLevel().removeBlock(h.absolutePos(ScreenFrame.of(facing).cell(anchorA, 2, 1)), false);
+        h.succeedWhen(() -> {
+            assertCellsGone(h, ModBlocks.RTV_SMALL, anchorA, facing, 3, 2);
+            assertCellsResolveTo(h, ModBlocks.RTV_SMALL, anchorB, facing, 3, 2);
+        });
     }
 
     @GameTest(structure = ARENA)
@@ -276,14 +309,14 @@ public class RfilmGameTests {
         });
     }
 
-    private static net.minecraft.world.InteractionResult clickPanel(GameTestHelper h, Player player, BlockPos rel) {
+    private static InteractionResult clickPanel(GameTestHelper h, Player player, BlockPos rel) {
         BlockPos abs = h.absolutePos(rel);
         BlockState state = h.getBlockState(rel);
         Direction facing = state.getValue(PanelBlock.FACING);
         BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(abs), facing, abs, false);
         ItemStack held = player.getMainHandItem();
-        net.minecraft.world.InteractionResult result = state.useItemOn(held, h.getLevel(), player, InteractionHand.MAIN_HAND, hit);
-        if (result instanceof net.minecraft.world.InteractionResult.TryEmptyHandInteraction) {
+        InteractionResult result = state.useItemOn(held, h.getLevel(), player, InteractionHand.MAIN_HAND, hit);
+        if (result instanceof InteractionResult.TryEmptyHandInteraction) {
             result = state.useWithoutItem(h.getLevel(), player, hit);
         }
         return result;
@@ -410,7 +443,7 @@ public class RfilmGameTests {
         place(h, player, ModItems.PROJECTOR, floor, Direction.UP);
         BlockState state = h.getBlockState(floor.above());
         h.assertTrue(state.is(ModBlocks.PROJECTOR), "projector not placed: " + state);
-        h.assertValueEqual(state.getValue(dev.rfilm.block.ProjectorBlock.FACING), Direction.SOUTH, "projector facing");
+        h.assertValueEqual(state.getValue(ProjectorBlock.FACING), Direction.SOUTH, "projector facing");
         h.succeed();
     }
 
@@ -420,7 +453,7 @@ public class RfilmGameTests {
         for (int i = 0; i < distances.length; i++) {
             int z = 3 + i * 4;
             BlockPos projector = new BlockPos(1, 2, z);
-            h.setBlock(projector, ModBlocks.PROJECTOR.defaultBlockState().setValue(dev.rfilm.block.ProjectorBlock.FACING, Direction.EAST));
+            h.setBlock(projector, ModBlocks.PROJECTOR.defaultBlockState().setValue(ProjectorBlock.FACING, Direction.EAST));
             h.setBlock(new BlockPos(1 + distances[i], 2, z), Blocks.STONE);
         }
         BlockPos lonely = new BlockPos(1, 5, 20);

@@ -35,7 +35,7 @@ public class SpeakerBlock extends MultiCellBlock {
     public SpeakerBlock(Size size, Properties properties) {
         super(properties);
         this.size = size;
-        registerDefaultState(stateDefinition.any().setValue(PX, 0).setValue(PY, 0));
+        registerDefaultState(stateDefinition.any().setValue(CONTROLLER, true));
     }
 
     public Size size() {
@@ -49,6 +49,16 @@ public class SpeakerBlock extends MultiCellBlock {
 
     @Override
     public int height(BlockState state) {
+        return size.height;
+    }
+
+    @Override
+    protected int maxWidth() {
+        return size.width;
+    }
+
+    @Override
+    protected int maxHeight() {
         return size.height;
     }
 

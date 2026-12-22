@@ -34,7 +34,6 @@ public class RfilmBlockLootProvider extends FabricBlockLootSubProvider {
         add(block, LootTable.lootTable().withPool(applyExplosionCondition(block, LootPool.lootPool()
             .add(LootItem.lootTableItem(block)
                 .when(MatchBlock.blockMatches(blocks, block, StatePropertiesPredicate.Builder.properties()
-                    .hasProperty(MultiCellBlock.PX, 0)
-                    .hasProperty(MultiCellBlock.PY, 0)))))));
+                    .hasProperty(MultiCellBlock.CONTROLLER, true)))))));
     }
 }

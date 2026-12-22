@@ -14,7 +14,7 @@ public final class FileHasher {
     }
 
     public static String sha256(Path file) throws IOException {
-        return sha256(file, p -> {
+        return sha256(file, _ -> {
         });
     }
 

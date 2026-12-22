@@ -1,14 +1,15 @@
 package dev.rfilm.client.projection;
 
 import dev.rfilm.multiblock.ScreenFrame;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.LevelReader;
 
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 
 /// The lit part of a projection: polygons on block faces in the projector's space (see [ProjectionMath]), each
 /// vertex carrying its picture coordinates. [#bake] turns them into world geometry whose transparency follows the
@@ -155,7 +156,7 @@ public final class ProjectionMesh {
                 count++;
             }
         }
-        return java.util.Arrays.copyOf(out, count * STRIDE);
+        return Arrays.copyOf(out, count * STRIDE);
     }
 
     /// World geometry for the projector at `origin` facing `facing`: quads (convex polygons split into
@@ -165,7 +166,7 @@ public final class ProjectionMesh {
         ScreenFrame frame = ScreenFrame.of(facing.getOpposite());
         Direction right = frame.right();
         Direction up = frame.up();
-        Map<Integer, float[]> faceAlphas = new HashMap<>();
+        Int2ObjectMap<float[]> faceAlphas = new Int2ObjectOpenHashMap<>();
         int quads = 0;
         for (Polygon p : polygons) {
             quads += (p.vertices().length / STRIDE - 1) / 2;
@@ -207,7 +208,7 @@ public final class ProjectionMesh {
         float own = level.getMaxLocalRawBrightness(front);
         float[] alphas = new float[4];
         if (!smoothLighting) {
-            java.util.Arrays.fill(alphas, alphaFor(own));
+            Arrays.fill(alphas, alphaFor(own));
             return alphas;
         }
         BlockPos t1 = toWorldStep(facing, right, up, ProjectionMath.TANGENT_1[d]);

@@ -1,5 +1,7 @@
 package dev.rfilm.client.projection;
 
+import org.intellij.lang.annotations.Language;
+
 /// The projection raycast as a GLSL compute shader, shared by the OpenGL and Vulkan paths. It mirrors
 /// [CpuRaycaster] line by line; one invocation handles one face.
 ///
@@ -24,6 +26,7 @@ final class ProjectionShader {
             .replace("$APEX_Z", Float.toString(ProjectionMath.APEX_Z));
     }
 
+    @Language("GLSL")
     private static final String BODY = """
         layout(local_size_x = $LOCAL_SIZE) in;
 

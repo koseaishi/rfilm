@@ -2,8 +2,6 @@ package dev.rfilm.multiblock;
 
 import org.jspecify.annotations.Nullable;
 
-import java.util.function.BiPredicate;
-
 public final class PanelRectangleFinder {
     private PanelRectangleFinder() {
     }
@@ -18,8 +16,13 @@ public final class PanelRectangleFinder {
         }
     }
 
+    @FunctionalInterface
+    public interface CellPredicate {
+        boolean test(int x, int y);
+    }
+
     /// Ties are broken in favor of the wider, then the lower-left, rectangle so the result is deterministic.
-    public static @Nullable Rect find(BiPredicate<Integer, Integer> filled, int minX, int minY, int maxX, int maxY, int clickX, int clickY) {
+    public static @Nullable Rect find(CellPredicate filled, int minX, int minY, int maxX, int maxY, int clickX, int clickY) {
         if (!filled.test(clickX, clickY)) {
             return null;
         }

@@ -25,8 +25,8 @@ public record MediaProbe(long durationMs, int width, int height, double fps, boo
         long duration = 0L;
         Matcher d = DURATION.matcher(banner);
         if (d.find()) {
-            duration = (long) ((Integer.parseInt(d.group(1)) * 3600 + Integer.parseInt(d.group(2)) * 60
-                + Double.parseDouble(d.group(3))) * 1000.0);
+            duration = (Long.parseLong(d.group(1)) * 3600 + Long.parseLong(d.group(2)) * 60) * 1000
+                + (long) (Double.parseDouble(d.group(3)) * 1000.0);
         }
         int width = 0;
         int height = 0;
@@ -42,7 +42,7 @@ public record MediaProbe(long durationMs, int width, int height, double fps, boo
                 if (f.find()) {
                     try {
                         fps = Double.parseDouble(f.group(1));
-                    } catch (NumberFormatException ignored) {
+                    } catch (NumberFormatException _) {
                         // keep default
                     }
                 }

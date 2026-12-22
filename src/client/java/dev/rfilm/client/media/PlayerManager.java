@@ -15,12 +15,13 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
-import java.util.HashMap;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Iterator;
-import java.util.Map;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.WeakHashMap;
 
 /// A screen decodes video only while its block entity is being rendered (within the block entity view distance and
 /// on screen), and decodes audio only while the listener is within range of the screen or of one of its linked
@@ -34,21 +35,11 @@ public final class PlayerManager {
 
     private static float shake;
 
-    private static final Set<ScreenBlockEntity> LOADED = ConcurrentHashMap.newKeySet();
-    private static final Map<BlockPos, Session> SESSIONS = new HashMap<>();
-    private static final Set<BlockPos> RENDERED_WITHOUT_SESSION = new java.util.HashSet<>();
+    /// Only a failsafe: block entities are removed from here when they unload and when the client leaves their level.
+    private static final Set<ScreenBlockEntity> LOADED = Collections.newSetFromMap(new WeakHashMap<>());
     private static long tickCounter;
 
     private PlayerManager() {
-    }
-
-    private static final class Session {
-        final MediaPlayer player;
-        long lastRenderedTick = Long.MIN_VALUE / 2;
-
-        Session(MediaPlayer player) {
-            this.player = player;
-        }
     }
 
     public static void onLoad(ScreenBlockEntity be) {
@@ -60,20 +51,25 @@ public final class PlayerManager {
     }
 
     public static @Nullable MediaPlayer onRendered(ScreenBlockEntity be) {
-        Session session = SESSIONS.get(be.getBlockPos());
-        if (session == null) {
-            // Make sure the next tick starts decoding for this screen.
-            RENDERED_WITHOUT_SESSION.add(be.getBlockPos().immutable());
+        ScreenClientState state = ScreenClientState.getOrCreate(be);
+        MediaPlayer player = state.player();
+        if (player == null) {
+            state.renderRequested = true;
             return null;
         }
-        session.lastRenderedTick = tickCounter;
-        session.player.uploadFrame();
-        return session.player;
+        state.lastRenderedTick = tickCounter;
+        player.uploadFrame();
+        return player;
+    }
+
+    public static @Nullable MediaPlayer playerOf(ScreenBlockEntity be) {
+        ScreenClientState state = ScreenClientState.get(be);
+        return state == null ? null : state.player();
     }
 
     public static @Nullable MediaPlayer playerAt(BlockPos pos) {
-        Session s = SESSIONS.get(pos);
-        return s == null ? null : s.player;
+        ClientLevel level = Minecraft.getInstance().level;
+        return level != null && level.getBlockEntity(pos) instanceof ScreenBlockEntity be ? playerOf(be) : null;
     }
 
     public static void tick(Minecraft mc) {
@@ -85,75 +81,75 @@ public final class PlayerManager {
         }
         Vec3 listener = mc.player.getEyePosition();
         float volume = mc.options.getFinalSoundSourceVolume(SoundSource.RECORDS);
-        long now = ClientClock.serverNowMs();
 
-        Map<BlockPos, ScreenBlockEntity> active = new HashMap<>();
-        for (ScreenBlockEntity be : LOADED) {
-            if (be.isRemoved() || be.getLevel() != level) {
-                continue;
-            }
-            if (!be.isActiveScreen() || be.playback().source() == null || be.playback().status() == PlaybackState.Status.STOPPED) {
-                continue;
-            }
-            active.put(be.getBlockPos(), be);
-        }
-
-        Iterator<Map.Entry<BlockPos, Session>> it = SESSIONS.entrySet().iterator();
+        List<ScreenBlockEntity> active = new ArrayList<>();
+        Iterator<ScreenBlockEntity> it = LOADED.iterator();
         while (it.hasNext()) {
-            Map.Entry<BlockPos, Session> e = it.next();
-            ScreenBlockEntity be = active.get(e.getKey());
-            Session s = e.getValue();
-            if (be == null || !s.player.source().equals(be.playback().source())) {
-                s.player.close();
+            ScreenBlockEntity be = it.next();
+            if (be.isRemoved() || be.getLevel() != level) {
+                be.discardClientData();
                 it.remove();
+                continue;
             }
-        }
-
-        for (ScreenBlockEntity be : active.values()) {
-            PlaybackState state = be.playback();
-            float gain = gainFor(level, be, listener) * volume * state.volume();
-            Session s = SESSIONS.get(be.getBlockPos());
-            boolean rendered = RENDERED_WITHOUT_SESSION.contains(be.getBlockPos())
-                || (s != null && tickCounter - s.lastRenderedTick <= RENDER_GRACE_TICKS);
-            boolean audible = gain > 0.0F;
-            if (!rendered && !audible) {
-                if (s != null) {
-                    s.player.close();
-                    SESSIONS.remove(be.getBlockPos());
+            ScreenClientState state = ScreenClientState.get(be);
+            if (!be.isActiveScreen() || be.playback().source() == null || be.playback().status() == PlaybackState.Status.STOPPED) {
+                if (state != null) {
+                    state.stopPlayer();
+                    state.renderRequested = false;
                 }
                 continue;
             }
-            if (s == null) {
-                // Screens without a source were left out of the active ones above.
-                MediaSource source = Objects.requireNonNull(state.source());
-                s = new Session(new MediaPlayer(source, ClientClock::serverNowMs, ClientClock::isFrozen));
-                s.lastRenderedTick = rendered ? tickCounter : Long.MIN_VALUE / 2;
-                SESSIONS.put(be.getBlockPos().immutable(), s);
+            MediaPlayer player = state == null ? null : state.player();
+            if (state != null && player != null && !player.source().equals(be.playback().source())) {
+                state.stopPlayer();
             }
-            s.player.update(state, rendered, audible, gain);
+            active.add(be);
         }
-        RENDERED_WITHOUT_SESSION.clear();
+
+        for (ScreenBlockEntity be : active) {
+            PlaybackState playback = be.playback();
+            float gain = gainFor(level, be, listener) * volume * playback.volume();
+            ScreenClientState state = ScreenClientState.getOrCreate(be);
+            boolean rendered = state.renderRequested || tickCounter - state.lastRenderedTick <= RENDER_GRACE_TICKS;
+            state.renderRequested = false;
+            boolean audible = gain > 0.0F;
+            if (!rendered && !audible) {
+                state.stopPlayer();
+                continue;
+            }
+            MediaPlayer player = state.player();
+            if (player == null) {
+                // Screens without a source were left out of the active ones above.
+                MediaSource source = Objects.requireNonNull(playback.source());
+                player = new MediaPlayer(source, ClientClock::serverNowMs, ClientClock::isFrozen);
+                state.setPlayer(player);
+                if (rendered) {
+                    state.lastRenderedTick = tickCounter;
+                }
+            }
+            player.update(playback, rendered, audible, gain);
+        }
         updateShake(level, listener, active, volume);
         PhoneSession.tick(volume);
     }
 
     /// Large speakers make the view shake while the player stands on the ground near them and they play loud sound: the
     /// intensity follows the loudness of the audio actually playing, so quiet passages stay calm and beats are felt.
-    private static void updateShake(ClientLevel level, Vec3 listener, Map<BlockPos, ScreenBlockEntity> active, float volume) {
+    private static void updateShake(ClientLevel level, Vec3 listener, List<ScreenBlockEntity> active, float volume) {
         float target = 0.0F;
         // The sound shakes the ground: only felt while standing on it.
-        var player = net.minecraft.client.Minecraft.getInstance().player;
-        boolean grounded = player != null && player.onGround();
-        for (ScreenBlockEntity be : grounded ? active.values() : java.util.List.<ScreenBlockEntity>of()) {
-            Session s = SESSIONS.get(be.getBlockPos());
-            if (s == null) {
+        var localPlayer = Minecraft.getInstance().player;
+        boolean grounded = localPlayer != null && localPlayer.onGround();
+        for (ScreenBlockEntity be : grounded ? active : List.<ScreenBlockEntity>of()) {
+            MediaPlayer player = playerOf(be);
+            if (player == null) {
                 continue;
             }
             double proximity = largeSpeakerProximity(level, be, listener);
             if (proximity <= 0.0) {
                 continue;
             }
-            float loud = s.player.loudness() * be.playback().volume() * volume;
+            float loud = player.loudness() * be.playback().volume() * volume;
             float strength = Math.clamp((loud - SHAKE_START) / (SHAKE_FULL - SHAKE_START), 0.0F, 1.0F);
             target = Math.max(target, (float) proximity * strength);
         }
@@ -200,9 +196,7 @@ public final class PlayerManager {
     public static void clear() {
         shake = 0.0F;
         ScreenEffects.setShake(0.0F);
-        SESSIONS.values().forEach(s -> s.player.close());
-        SESSIONS.clear();
-        RENDERED_WITHOUT_SESSION.clear();
+        LOADED.forEach(ScreenBlockEntity::discardClientData);
     }
 
     public static void onDisconnect() {

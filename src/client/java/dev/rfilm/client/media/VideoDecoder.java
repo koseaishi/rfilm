@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.BlockingQueue;
-import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.LinkedBlockingQueue;
 
 /// Frames are resampled to a constant rate so frame `i` is shown at `startMs + i * 1000 / fps`. A
 /// bounded queue applies back-pressure on the pipe so ffmpeg runs only slightly ahead of playback.
@@ -35,7 +35,7 @@ public final class VideoDecoder implements AutoCloseable {
     private final long startMs;
     private final int frameBytes;
     private final BlockingQueue<Frame> ready = new ArrayBlockingQueue<>(QUEUE_SIZE);
-    private final ConcurrentLinkedQueue<Frame> pool = new ConcurrentLinkedQueue<>();
+    private final BlockingQueue<Frame> pool = new LinkedBlockingQueue<>();
     private final List<ByteBuffer> allocated = new ArrayList<>();
     private final Process process;
     private final Thread reader;
@@ -101,14 +101,8 @@ public final class VideoDecoder implements AutoCloseable {
         long index = 0;
         try (InputStream in = process.getInputStream()) {
             while (!closed) {
-                Frame frame = pool.poll();
-                while (frame == null && !closed) {
-                    Thread.sleep(2);
-                    frame = pool.poll();
-                }
-                if (closed) {
-                    break;
-                }
+                // close() interrupts this.
+                Frame frame = pool.take();
                 ByteBuffer buf = frame.pixels;
                 buf.clear();
                 int remaining = frameBytes;
@@ -127,7 +121,7 @@ public final class VideoDecoder implements AutoCloseable {
                 index++;
                 ready.put(frame);
             }
-        } catch (InterruptedException e) {
+        } catch (InterruptedException _) {
             Thread.currentThread().interrupt();
         } catch (IOException e) {
             if (!closed) {
@@ -192,7 +186,7 @@ public final class VideoDecoder implements AutoCloseable {
         reader.interrupt();
         try {
             reader.join(1000);
-        } catch (InterruptedException e) {
+        } catch (InterruptedException _) {
             Thread.currentThread().interrupt();
         }
         ready.clear();

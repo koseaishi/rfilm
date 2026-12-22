@@ -1,6 +1,7 @@
 package dev.rfilm.registry;
 
 import dev.rfilm.Rfilm;
+import dev.rfilm.block.LitScreen;
 import dev.rfilm.block.PanelBlock;
 import dev.rfilm.block.ProjectorBlock;
 import dev.rfilm.block.RtvBlock;
@@ -31,7 +32,7 @@ public final class ModBlocks {
     /// Screens occlude with the slab against their back (see [dev.rfilm.block.LitScreen]), and glow while showing a picture.
     private static BlockBehaviour.Properties screenProperties() {
         return BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(1.5F).sound(BlockSoundSets.METAL)
-            .lightLevel(dev.rfilm.block.LitScreen::lightOf);
+            .lightLevel(LitScreen::lightOf);
     }
 
     private static BlockBehaviour.Properties speakerProperties() {

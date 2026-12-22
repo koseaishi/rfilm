@@ -8,14 +8,18 @@ import dev.rfilm.client.media.MediaExecutors;
 import dev.rfilm.client.media.MediaProbe;
 import dev.rfilm.media.MediaSource;
 import net.minecraft.client.Minecraft;
+import org.jspecify.annotations.Nullable;
 import org.lwjgl.sdl.SDLDialog;
 import org.lwjgl.sdl.SDL_DialogFileCallback;
 import org.lwjgl.system.MemoryUtil;
 
+import java.net.URI;
+import java.nio.file.FileSystemNotFoundException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.function.Consumer;
 import java.util.function.DoubleConsumer;
 
@@ -27,7 +31,7 @@ public final class LocalFilePicker {
     public static void pick(Consumer<Path> onPicked) {
         Minecraft mc = Minecraft.getInstance();
         SDL_DialogFileCallback[] holder = new SDL_DialogFileCallback[1];
-        holder[0] = SDL_DialogFileCallback.create((userdata, fileList, filter) -> {
+        holder[0] = SDL_DialogFileCallback.create((_, fileList, _) -> {
             String path = null;
             if (fileList != 0L) {
                 long first = MemoryUtil.memGetAddress(fileList);
@@ -46,6 +50,30 @@ public final class LocalFilePicker {
         SDLDialog.SDL_ShowOpenFileDialog(holder[0], 0L, mc.getWindow().handle(), null, (CharSequence) null, false);
     }
 
+    /// Accepts what file managers put on the clipboard: a quoted path, or a `file:` URI. Relative paths are refused,
+    /// since nothing tells the player what they would be relative to.
+    static @Nullable Path parsePath(String input) {
+        String text = input.strip();
+        if (text.length() >= 2 && (text.startsWith("\"") && text.endsWith("\"") || text.startsWith("'") && text.endsWith("'"))) {
+            text = text.substring(1, text.length() - 1);
+        }
+        if (text.isEmpty()) {
+            return null;
+        }
+        try {
+            if (text.startsWith("file:")) {
+                return Path.of(URI.create(text));
+            }
+            if (text.equals("~") || text.startsWith("~/")) {
+                text = System.getProperty("user.home") + text.substring(1);
+            }
+            Path path = Path.of(text);
+            return path.isAbsolute() ? path : null;
+        } catch (IllegalArgumentException | FileSystemNotFoundException _) {
+            return null;
+        }
+    }
+
     public static CompletableFuture<MediaSource> describe(Path file, DoubleConsumer progress) {
         return CompletableFuture.supplyAsync(() -> {
             try {
@@ -59,7 +87,7 @@ public final class LocalFilePicker {
                 return MediaSource.local(sha, file.getFileName().toString(), Files.size(file), duration);
             } catch (Exception e) {
                 Rfilm.LOGGER.warn("Could not read {}", file, e);
-                throw new java.util.concurrent.CompletionException(e);
+                throw new CompletionException(e);
             }
         }, MediaExecutors.IO);
     }
@@ -69,7 +97,7 @@ public final class LocalFilePicker {
             try {
                 return FileHasher.sha256(file, progress);
             } catch (Exception e) {
-                throw new java.util.concurrent.CompletionException(e);
+                throw new CompletionException(e);
             }
         }, MediaExecutors.IO);
     }

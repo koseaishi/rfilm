@@ -57,6 +57,22 @@ class SubtitlesTest {
     }
 
     @Test
+    void assTimesBeyondIntMilliseconds() {
+        Subtitles s = Subtitles.parse("""
+            [Events]
+            Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+            Dialogue: 0,600000:00:00.00,600000:00:02.00,Default,,0,0,0,,Late
+            """, "ass");
+        assertEquals("Late", s.textAt(600_000L * 3_600_000L + 1_000));
+    }
+
+    @Test
+    void byteOrderMarkIsIgnored() {
+        Subtitles s = Subtitles.parse("\uFEFF1\n00:00:01,000 --> 00:00:02,000\nHello\n", "srt");
+        assertEquals("Hello", s.textAt(1_500));
+    }
+
+    @Test
     void sidecarLookup(@TempDir Path dir) throws IOException {
         Path video = Files.writeString(dir.resolve("movie.mkv"), "");
         assertNull(Subtitles.findSidecar(video, "en"));

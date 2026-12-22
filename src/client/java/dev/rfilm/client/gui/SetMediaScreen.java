@@ -1,13 +1,18 @@
 package dev.rfilm.client.gui;
 
+import dev.rfilm.client.RfilmColors;
 import dev.rfilm.client.media.YtDlpResolver;
 import dev.rfilm.media.MediaSource;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.CommonColors;
 import org.jspecify.annotations.Nullable;
+
+import java.util.concurrent.CompletionException;
 
 public class SetMediaScreen extends Screen {
     private final Screen parent;
@@ -34,12 +39,12 @@ public class SetMediaScreen extends Screen {
         urlBox.setHint(Component.translatable("gui.rfilm.set_media.url_hint"));
         y += 26;
         int half = (w - 4) / 2;
-        playButton = addRenderableWidget(Button.builder(Component.translatable("gui.rfilm.set_media.play_url"), b -> submitUrl())
+        playButton = addRenderableWidget(Button.builder(Component.translatable("gui.rfilm.set_media.play_url"), _ -> submitUrl())
             .bounds(left, y, half, 20).build());
-        fileButton = addRenderableWidget(Button.builder(Component.translatable("gui.rfilm.set_media.choose_file"), b -> chooseFile())
+        fileButton = addRenderableWidget(Button.builder(Component.translatable("gui.rfilm.set_media.choose_file"), _ -> chooseFile())
             .bounds(left + half + 4, y, half, 20).build());
         y += 30;
-        addRenderableWidget(Button.builder(Component.translatable("gui.back"), b -> onClose()).bounds(left, y, w, 20).build());
+        addRenderableWidget(Button.builder(CommonComponents.GUI_BACK, _ -> onClose()).bounds(left, y, w, 20).build());
         setInitialFocus(urlBox);
     }
 
@@ -54,10 +59,10 @@ public class SetMediaScreen extends Screen {
         }
         busy = true;
         status = Component.translatable("gui.rfilm.set_media.resolving");
-        YtDlpResolver.resolve(url).whenComplete((resolved, error) -> minecraft.execute(() -> {
+        YtDlpResolver.resolve(url).whenCompleteAsync((resolved, error) -> {
             busy = false;
             if (error != null || resolved == null) {
-                Throwable cause = error instanceof java.util.concurrent.CompletionException && error.getCause() != null ? error.getCause() : error;
+                Throwable cause = error instanceof CompletionException && error.getCause() != null ? error.getCause() : error;
                 status = cause instanceof YtDlpResolver.MissingYtDlpException
                     ? Component.translatable("screen.rfilm.status.missing_binary", "yt-dlp")
                     : Component.translatable("gui.rfilm.set_media.resolve_failed");
@@ -67,17 +72,17 @@ public class SetMediaScreen extends Screen {
             MediaSource source = MediaSource.online(url, title, resolved.durationMs());
             target.setMedia(source);
             minecraft.gui.setScreen(parent);
-        }));
+        }, minecraft);
     }
 
     private void chooseFile() {
         if (busy) {
             return;
         }
-        LocalFilePicker.pick(path -> {
+        minecraft.gui.setScreen(new LocalFileScreen(this, path -> {
             busy = true;
             status = Component.translatable("gui.rfilm.local.hashing");
-            LocalFilePicker.describe(path, p -> {}).whenComplete((source, error) -> minecraft.execute(() -> {
+            LocalFilePicker.describe(path, _ -> {}).whenCompleteAsync((source, error) -> {
                 busy = false;
                 if (error != null || source == null) {
                     status = Component.translatable("gui.rfilm.local.read_error");
@@ -85,8 +90,8 @@ public class SetMediaScreen extends Screen {
                 }
                 target.setMedia(source);
                 minecraft.gui.setScreen(parent);
-            }));
-        });
+            }, minecraft);
+        }));
     }
 
     @Override
@@ -102,9 +107,9 @@ public class SetMediaScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics) {
         super.extractRenderState(graphics);
-        graphics.centeredText(font, title, width / 2, height / 2 - 64, 0xFFFFFFFF);
+        graphics.centeredText(font, title, width / 2, height / 2 - 64, CommonColors.WHITE);
         if (status != null) {
-            graphics.centeredText(font, status, width / 2, height / 2 + 50, 0xFFFFD080);
+            graphics.centeredText(font, status, width / 2, height / 2 + 50, RfilmColors.NOTICE);
         }
     }
 

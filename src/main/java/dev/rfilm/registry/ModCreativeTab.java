@@ -15,7 +15,7 @@ public final class ModCreativeTab {
         FabricCreativeModeTab.builder()
             .title(Component.translatable("itemGroup.rfilm"))
             .icon(() -> new ItemStack(ModItems.RTV_SMALL))
-            .displayItems((params, output) -> {
+            .displayItems((_, output) -> {
                 output.accept(ModItems.RTV_SMALL);
                 output.accept(ModItems.RTV_LARGE);
                 output.accept(ModItems.SCREEN_PANEL);

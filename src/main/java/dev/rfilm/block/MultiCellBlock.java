@@ -12,13 +12,14 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
-import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jspecify.annotations.Nullable;
@@ -28,8 +29,9 @@ import java.util.List;
 
 public abstract class MultiCellBlock extends BaseEntityBlock {
     public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
-    public static final IntegerProperty PX = IntegerProperty.create("px", 0, 5);
-    public static final IntegerProperty PY = IntegerProperty.create("py", 0, 5);
+    /// Only the controller (the anchor cell) has a block entity, and the game creates block entities from the block
+    /// state alone, so this has to be part of the state. The other cells find the controller by looking for it.
+    public static final BooleanProperty CONTROLLER = BooleanProperty.create("controller");
 
     /// Set while the structure itself rearranges its cells, to stop the removal cascade.
     private static boolean rearranging = false;
@@ -42,23 +44,48 @@ public abstract class MultiCellBlock extends BaseEntityBlock {
 
     public abstract int height(BlockState state);
 
+    /// The largest width and height in any orientation, which bound how far a cell can be from its controller.
+    protected abstract int maxWidth();
+
+    protected abstract int maxHeight();
+
     protected abstract int depthPixels();
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, PX, PY);
+        builder.add(FACING, CONTROLLER);
     }
 
     public static boolean isController(BlockState state) {
-        return state.getValue(PX) == 0 && state.getValue(PY) == 0;
+        return state.getValue(CONTROLLER);
     }
 
     public ScreenFrame frame(BlockState state) {
         return ScreenFrame.of(state.getValue(FACING));
     }
 
-    public BlockPos anchorOf(BlockState state, BlockPos pos) {
-        return frame(state).anchorFrom(pos, state.getValue(PX), state.getValue(PY));
+    /// Structures never overlap, so the first controller whose area contains `pos` is the one.
+    public @Nullable BlockPos controllerOf(BlockGetter level, BlockState state, BlockPos pos) {
+        if (isController(state)) {
+            return pos;
+        }
+        ScreenFrame frame = frame(state);
+        Direction facing = state.getValue(FACING);
+        for (int x = 0; x < maxWidth(); x++) {
+            for (int y = 0; y < maxHeight(); y++) {
+                BlockPos candidate = frame.anchorFrom(pos, x, y);
+                BlockState candidateState = level.getBlockState(candidate);
+                if (candidateState.is(this) && isController(candidateState) && candidateState.getValue(FACING) == facing
+                    && x < width(candidateState) && y < height(candidateState)) {
+                    return candidate;
+                }
+            }
+        }
+        return null;
+    }
+
+    private BlockPos anchorFromPlaced(BlockState state, BlockPos placed) {
+        return frame(state).anchorFrom(placed, placedCellX(state), 0);
     }
 
     public List<BlockPos> cells(BlockState state, BlockPos anchor) {
@@ -80,10 +107,10 @@ public abstract class MultiCellBlock extends BaseEntityBlock {
     public @Nullable BlockState getStateForPlacement(BlockPlaceContext context) {
         Direction clicked = context.getClickedFace();
         Direction facing = clicked.getAxis().isHorizontal() ? clicked : context.getHorizontalDirection().getOpposite();
-        BlockState state = this.defaultBlockState().setValue(FACING, facing).setValue(PY, 0);
-        state = state.setValue(PX, placedCellX(state));
+        BlockState state = this.defaultBlockState().setValue(FACING, facing);
+        state = state.setValue(CONTROLLER, placedCellX(state) == 0);
         BlockPos placed = context.getClickedPos();
-        BlockPos anchor = anchorOf(state, placed);
+        BlockPos anchor = anchorFromPlaced(state, placed);
         Level level = context.getLevel();
         for (BlockPos cell : cells(state, anchor)) {
             if (!level.isInsideBuildHeight(cell)) {
@@ -104,7 +131,7 @@ public abstract class MultiCellBlock extends BaseEntityBlock {
         super.setPlacedBy(level, pos, state, by, itemStack);
         // Runs on both sides (like doors), so the client shows the whole structure immediately instead of waiting
         // for the server to send the other cells.
-        BlockPos anchor = anchorOf(state, pos);
+        BlockPos anchor = anchorFromPlaced(state, pos);
         ScreenFrame frame = frame(state);
         for (int x = 0; x < width(state); x++) {
             for (int y = 0; y < height(state); y++) {
@@ -112,7 +139,7 @@ public abstract class MultiCellBlock extends BaseEntityBlock {
                 if (cell.equals(pos)) {
                     continue;
                 }
-                level.setBlock(cell, state.setValue(PX, x).setValue(PY, y), Block.UPDATE_ALL);
+                level.setBlock(cell, state.setValue(CONTROLLER, x == 0 && y == 0), Block.UPDATE_ALL);
             }
         }
     }
@@ -121,8 +148,7 @@ public abstract class MultiCellBlock extends BaseEntityBlock {
     public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
         // Only the controller has loot. When another cell is broken in survival, drop the item here instead.
         if (!level.isClientSide() && !player.isCreative() && !isController(state)) {
-            BlockPos controller = anchorOf(state, pos);
-            if (level.getBlockState(controller).is(this)) {
+            if (controllerOf(level, state, pos) != null) {
                 Block.popResource(level, pos, new ItemStack(this));
             }
         }
@@ -135,14 +161,20 @@ public abstract class MultiCellBlock extends BaseEntityBlock {
         if (rearranging) {
             return;
         }
-        removeStructure(level, state, anchorOf(state, pos));
+        // The removed cell's state still tells whether it was the controller. Otherwise the controller is still there.
+        BlockPos controller = controllerOf(level, state, pos);
+        if (controller != null) {
+            removeStructure(level, state, controller);
+        }
     }
 
+    /// Doesn't use [#controllerOf] for the cells, since removing the controller first is what triggers this.
     protected void removeStructure(Level level, BlockState anyCellState, BlockPos anchor) {
+        Direction facing = anyCellState.getValue(FACING);
         for (BlockPos cell : cells(anyCellState, anchor)) {
             BlockState cellState = level.getBlockState(cell);
-            if (cellState.is(this) && anchorOf(cellState, cell).equals(anchor)) {
-                level.setBlock(cell, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS);
+            if (cellState.is(this) && cellState.getValue(FACING) == facing && (cell.equals(anchor) || !isController(cellState))) {
+                level.setBlock(cell, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS);
             }
         }
     }
@@ -162,7 +194,7 @@ public abstract class MultiCellBlock extends BaseEntityBlock {
         try {
             for (BlockPos cell : oldCells) {
                 if (!cell.equals(anchor) && !newCells.contains(cell)) {
-                    level.setBlock(cell, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS);
+                    level.setBlock(cell, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS);
                 }
             }
             level.setBlock(anchor, newControllerState, Block.UPDATE_ALL);
@@ -172,7 +204,7 @@ public abstract class MultiCellBlock extends BaseEntityBlock {
                     if (x == 0 && y == 0) {
                         continue;
                     }
-                    level.setBlock(frame.cell(anchor, x, y), newControllerState.setValue(PX, x).setValue(PY, y), Block.UPDATE_ALL);
+                    level.setBlock(frame.cell(anchor, x, y), newControllerState.setValue(CONTROLLER, false), Block.UPDATE_ALL);
                 }
             }
         } finally {

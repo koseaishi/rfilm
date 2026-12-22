@@ -19,7 +19,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jspecify.annotations.Nullable;
+
+import java.util.List;
 
 public class RtvBlock extends MultiCellBlock implements LitScreen {
     public static final BooleanProperty PORTRAIT = BooleanProperty.create("portrait");
@@ -42,7 +45,7 @@ public class RtvBlock extends MultiCellBlock implements LitScreen {
     public RtvBlock(Size size, Properties properties) {
         super(properties);
         this.size = size;
-        registerDefaultState(stateDefinition.any().setValue(PORTRAIT, false).setValue(PX, 0).setValue(PY, 0).setValue(LIT, false));
+        registerDefaultState(stateDefinition.any().setValue(PORTRAIT, false).setValue(CONTROLLER, true).setValue(LIT, false));
     }
 
     public Size size() {
@@ -56,8 +59,8 @@ public class RtvBlock extends MultiCellBlock implements LitScreen {
     }
 
     @Override
-    public java.util.List<BlockPos> screenCells(Level level, BlockPos controller, BlockState controllerState) {
-        return cells(controllerState, anchorOf(controllerState, controller));
+    public List<BlockPos> screenCells(Level level, BlockPos controller, BlockState controllerState) {
+        return cells(controllerState, controller);
     }
 
     @Override
@@ -66,7 +69,7 @@ public class RtvBlock extends MultiCellBlock implements LitScreen {
     }
 
     @Override
-    protected net.minecraft.world.phys.shapes.VoxelShape getOcclusionShape(BlockState state) {
+    protected VoxelShape getOcclusionShape(BlockState state) {
         return slabShape(state.getValue(FACING), 1);
     }
 
@@ -78,6 +81,16 @@ public class RtvBlock extends MultiCellBlock implements LitScreen {
     @Override
     public int height(BlockState state) {
         return state.getValue(PORTRAIT) ? size.longSide : size.shortSide;
+    }
+
+    @Override
+    protected int maxWidth() {
+        return size.longSide;
+    }
+
+    @Override
+    protected int maxHeight() {
+        return size.longSide;
     }
 
     @Override
@@ -97,7 +110,7 @@ public class RtvBlock extends MultiCellBlock implements LitScreen {
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (level.isClientSide()) {
-            RfilmHooks.client().useScreen(anchorOf(state, pos), hit, player);
+            RfilmHooks.client().useScreen(pos, hit, player);
         }
         return InteractionResult.SUCCESS;
     }

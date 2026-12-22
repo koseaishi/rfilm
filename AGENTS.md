@@ -6,6 +6,7 @@
 - When adding a feature, always make a test for it, be it a unit test, server gametest, or client gametest. Pick the test suite that best suits the testability of the feature, don't make any significant test harness if a client gametest would do.
 - To test your changes, use `./gradlew check runGametest runClientGametest`. As you're iterating, feel free to use a subset of these tasks.
 - Don't add stuff to the `README.md` about what you did unless asked. The `README.md` should be a user-facing document explaining what the project is, not a developer-facing document explaining the project layout, aside from the license and the one section explaining how to build the project. Assume that the developer is capable of finding the full list of features and where things are without needing it written down somewhere.
+- All json asset and data files should be data-generated, aside from language files.
 
 ## Code style
 
@@ -16,3 +17,6 @@ In addition to the automated checks that will run with `./gradlew check`, there 
 - Comments, including doc comments, should describe the "why", not the "what". If a comment adds nothing to the question of why the code is the way it is, it's better to have no comment at all. A descriptive class, field, method, or variable name is better than an undescriptive name with a comment describing it (as long as the name isn't massively long). A rule of thumb is that if an experienced developer could work out what the comment says in around 15 seconds or less of skimming the code, then it's not worth a comment.
 - Static imports should broadly not be used. The one exception is if they make writing in what is effectively a DSL cleaner, such as Brigadier and JUnit.
 - Code that will be run on the client should go in the client source set only, aside from what is minimally needed to bridge to the client. Don't put code in the common source set for reasons such as making it easier to run a server-side gametest.
+- Colors should use the constants in `CommonColors` if they exist in there, and should declare a constant in an appropriate place (in the same class if it's only used in there, in a common constants class otherwise) otherwise.
+- Busy-waiting by using `Thread.sleep` in a loop should be avoided if possible. Instead, use threading primitives. If the busy-waiting is better than the alternative, then it's fine.
+- Whenever you want to put boxed primitives in a map or collection, consider the fastutil alternative instead.

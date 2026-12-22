@@ -9,7 +9,7 @@ import net.minecraft.world.phys.BlockHitResult;
 /// implementation; on a dedicated server the no-op default is used.
 public final class RfilmHooks {
     public interface Client {
-        void useScreen(BlockPos controllerPos, BlockHitResult hit, Player player);
+        void useScreen(BlockPos clickedPos, BlockHitResult hit, Player player);
 
         void openPhone();
 
@@ -18,7 +18,7 @@ public final class RfilmHooks {
 
     private static Client client = new Client() {
         @Override
-        public void useScreen(BlockPos controllerPos, BlockHitResult hit, Player player) {
+        public void useScreen(BlockPos clickedPos, BlockHitResult hit, Player player) {
         }
 
         @Override

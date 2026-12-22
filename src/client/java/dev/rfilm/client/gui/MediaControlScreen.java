@@ -1,6 +1,7 @@
 package dev.rfilm.client.gui;
 
 import dev.rfilm.client.ClientConfig;
+import dev.rfilm.client.RfilmColors;
 import dev.rfilm.client.media.LocalFileIndex;
 import dev.rfilm.client.media.MediaPlayer;
 import dev.rfilm.client.render.StatusMessages;
@@ -13,7 +14,10 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.renderer.Rect2i;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.CommonColors;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Objects;
@@ -38,57 +42,56 @@ public class MediaControlScreen extends Screen {
         this.target = target;
     }
 
-    protected int[] videoArea() {
+    protected Rect2i videoArea() {
         int w = Math.min(PANEL_WIDTH, width - 20);
         int h = Math.min(w * 9 / 16, height - 150);
-        int x0 = (width - w) / 2;
-        return new int[]{x0, 24, x0 + w, 24 + Math.max(h, 40)};
+        return new Rect2i((width - w) / 2, 24, w, Math.max(h, 40));
     }
 
     @Override
     protected void init() {
-        int[] video = videoArea();
-        int left = video[0];
-        int w = video[2] - video[0];
-        int y = video[3] + 6;
+        Rect2i video = videoArea();
+        int left = video.getX();
+        int w = video.getWidth();
+        int y = video.getY() + video.getHeight() + 6;
 
         addRenderableWidget(new TimelineWidget(target, left, y, w, 10));
         y += 16;
 
         int b = (w - 4 * 4) / 5;
-        playButton = addRenderableWidget(Button.builder(playLabel(), btn -> togglePlay()).bounds(left, y, b, 20).build());
+        playButton = addRenderableWidget(Button.builder(playLabel(), _ -> togglePlay()).bounds(left, y, b, 20).build());
         addRenderableWidget(Button.builder(Component.translatable("gui.rfilm.control.back10"),
-            btn -> target.control(RfilmPayloads.Action.SEEK, Math.max(0, target.position() - 10_000))).bounds(left + (b + 4), y, b, 20).build());
+            _ -> target.control(RfilmPayloads.Action.SEEK, Math.max(0, target.position() - 10_000))).bounds(left + (b + 4), y, b, 20).build());
         addRenderableWidget(Button.builder(Component.translatable("gui.rfilm.control.forward10"),
-            btn -> target.control(RfilmPayloads.Action.SEEK, target.position() + 10_000)).bounds(left + 2 * (b + 4), y, b, 20).build());
+            _ -> target.control(RfilmPayloads.Action.SEEK, target.position() + 10_000)).bounds(left + 2 * (b + 4), y, b, 20).build());
         addRenderableWidget(Button.builder(Component.translatable("gui.rfilm.control.stop"),
-            btn -> target.control(RfilmPayloads.Action.STOP, 0)).bounds(left + 3 * (b + 4), y, b, 20).build());
+            _ -> target.control(RfilmPayloads.Action.STOP, 0)).bounds(left + 3 * (b + 4), y, b, 20).build());
         addRenderableWidget(Button.builder(Component.translatable("gui.rfilm.control.set_media"),
-            btn -> minecraft.gui.setScreen(new SetMediaScreen(this, target))).bounds(left + 4 * (b + 4), y, b, 20).build());
+            _ -> minecraft.gui.setScreen(new SetMediaScreen(this, target))).bounds(left + 4 * (b + 4), y, b, 20).build());
         y += 24;
 
         int half = (w - 4) / 2;
         addRenderableWidget(new VolumeSlider(left, y, half, 20));
         loopButton = addRenderableWidget(Button.builder(loopLabel(),
-            btn -> target.control(RfilmPayloads.Action.LOOP, target.state().loop() ? 0 : 1)).bounds(left + half + 4, y, half, 20).build());
+            _ -> target.control(RfilmPayloads.Action.LOOP, target.state().loop() ? 0 : 1)).bounds(left + half + 4, y, half, 20).build());
         y += 24;
 
-        subtitlesButton = addRenderableWidget(Button.builder(subtitlesLabel(), btn -> {
+        subtitlesButton = addRenderableWidget(Button.builder(subtitlesLabel(), _ -> {
             ClientConfig config = ClientConfig.get();
             config.subtitles = !config.subtitles;
             config.save();
         }).bounds(left, y, half, 20).build());
         localFileButton = addRenderableWidget(Button.builder(Component.translatable("gui.rfilm.control.select_local"),
-            btn -> selectLocalFile()).bounds(left + half + 4, y, half, 20).build());
+            _ -> selectLocalFile()).bounds(left + half + 4, y, half, 20).build());
         y += 24;
 
         if (target.supportsOrientation()) {
             addRenderableWidget(Button.builder(Component.translatable("gui.rfilm.control.orientation"),
-                btn -> target.control(RfilmPayloads.Action.TOGGLE_ORIENTATION, 0)).bounds(left, y, half, 20).build());
+                _ -> target.control(RfilmPayloads.Action.TOGGLE_ORIENTATION, 0)).bounds(left, y, half, 20).build());
         }
         if (target.isBlock()) {
             addRenderableWidget(Button.builder(Component.translatable("gui.rfilm.control.unlink_speakers"),
-                btn -> target.control(RfilmPayloads.Action.UNLINK_SPEAKERS, 0)).bounds(left + half + 4, y, half, 20).build());
+                _ -> target.control(RfilmPayloads.Action.UNLINK_SPEAKERS, 0)).bounds(left + half + 4, y, half, 20).build());
         }
     }
 
@@ -102,15 +105,11 @@ public class MediaControlScreen extends Screen {
     }
 
     private Component loopLabel() {
-        return Component.translatable("gui.rfilm.control.loop", onOff(target.state().loop()));
+        return CommonComponents.optionStatus(Component.translatable("gui.rfilm.control.loop"), target.state().loop());
     }
 
     private Component subtitlesLabel() {
-        return Component.translatable("gui.rfilm.control.subtitles", onOff(ClientConfig.get().subtitles));
-    }
-
-    private static Component onOff(boolean on) {
-        return Component.translatable(on ? "options.on" : "options.off");
+        return CommonComponents.optionStatus(Component.translatable("gui.rfilm.control.subtitles"), ClientConfig.get().subtitles);
     }
 
     private void selectLocalFile() {
@@ -119,11 +118,11 @@ public class MediaControlScreen extends Screen {
         }
         MediaSource source = target.state().source();
         boolean provide = source != null && source.kind() == MediaSource.Kind.LOCAL;
-        LocalFilePicker.pick(path -> {
+        minecraft.gui.setScreen(new LocalFileScreen(this, path -> {
             hashing = true;
             notice = Component.translatable("gui.rfilm.local.hashing");
             if (!provide) {
-                LocalFilePicker.describe(path, p -> {}).whenComplete((picked, error) -> minecraft.execute(() -> {
+                LocalFilePicker.describe(path, _ -> {}).whenCompleteAsync((picked, error) -> {
                     hashing = false;
                     if (error != null || picked == null) {
                         notice = Component.translatable("gui.rfilm.local.read_error");
@@ -131,11 +130,11 @@ public class MediaControlScreen extends Screen {
                         notice = null;
                         target.setMedia(picked);
                     }
-                }));
+                }, minecraft);
                 return;
             }
             MediaSource expected = Objects.requireNonNull(source);
-            LocalFilePicker.hash(path, p -> {}).whenComplete((sha, error) -> minecraft.execute(() -> {
+            LocalFilePicker.hash(path, _ -> {}).whenCompleteAsync((sha, error) -> {
                 hashing = false;
                 if (error != null) {
                     notice = Component.translatable("gui.rfilm.local.read_error");
@@ -149,8 +148,8 @@ public class MediaControlScreen extends Screen {
                         player.retry();
                     }
                 }
-            }));
-        });
+            }, minecraft);
+        }));
     }
 
     @Override
@@ -176,24 +175,25 @@ public class MediaControlScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics) {
         super.extractRenderState(graphics);
-        graphics.centeredText(font, title, width / 2, 8, 0xFFFFFFFF);
-        int[] v = videoArea();
-        drawVideo(graphics, v[0], v[1], v[2], v[3]);
+        graphics.centeredText(font, title, width / 2, 8, CommonColors.WHITE);
+        Rect2i v = videoArea();
+        int right = v.getX() + v.getWidth();
+        int bottom = v.getY() + v.getHeight();
+        drawVideo(graphics, v.getX(), v.getY(), right, bottom);
         PlaybackState state = target.state();
         String time = TimeFormat.format(target.position()) + " / " + TimeFormat.format(state.durationMs());
-        int timeY = v[3] - 10;
-        graphics.text(font, time, v[2] - font.width(time) - 3, timeY, 0xFFE0E0E0);
+        graphics.text(font, time, right - font.width(time) - 3, bottom - 10, CommonColors.TEXT_GRAY);
         if (notice != null) {
-            graphics.centeredText(font, notice, width / 2, height - 12, 0xFFFFD080);
+            graphics.centeredText(font, notice, width / 2, height - 12, RfilmColors.NOTICE);
         }
     }
 
     protected void drawVideo(GuiGraphicsExtractor graphics, int x0, int y0, int x1, int y1) {
-        graphics.fill(x0, y0, x1, y1, 0xFF000000);
+        graphics.fill(x0, y0, x1, y1, CommonColors.BLACK);
         PlaybackState state = target.state();
         MediaSource source = state.source();
         if (source == null) {
-            graphics.centeredText(font, Component.translatable("screen.rfilm.status.no_media"), (x0 + x1) / 2, (y0 + y1) / 2 - 4, 0xFFA0A0A0);
+            graphics.centeredText(font, Component.translatable("screen.rfilm.status.no_media"), (x0 + x1) / 2, (y0 + y1) / 2 - 4, CommonColors.LIGHT_GRAY);
             return;
         }
         MediaPlayer player = target.player();
@@ -219,8 +219,8 @@ public class MediaControlScreen extends Screen {
                     int ly = dy + dh - 4 - lines.size() * 10;
                     for (var line : lines) {
                         int lw = font.width(line);
-                        graphics.fill((x0 + x1) / 2 - lw / 2 - 2, ly - 1, (x0 + x1) / 2 + lw / 2 + 2, ly + 9, 0xB0000000);
-                        graphics.centeredText(font, line, (x0 + x1) / 2, ly, 0xFFFFFFFF);
+                        graphics.fill((x0 + x1) / 2 - lw / 2 - 2, ly - 1, (x0 + x1) / 2 + lw / 2 + 2, ly + 9, RfilmColors.SUBTITLE_BACKGROUND);
+                        graphics.centeredText(font, line, (x0 + x1) / 2, ly, CommonColors.WHITE);
                         ly += 10;
                     }
                 }
@@ -233,11 +233,11 @@ public class MediaControlScreen extends Screen {
             var lines = font.split(message, x1 - x0 - 10);
             int ly = (y0 + y1) / 2 - lines.size() * 5;
             for (var line : lines) {
-                graphics.centeredText(font, line, (x0 + x1) / 2, ly, 0xFFE0E0E0);
+                graphics.centeredText(font, line, (x0 + x1) / 2, ly, CommonColors.TEXT_GRAY);
                 ly += 10;
             }
         }
-        graphics.text(font, source.title(), x0 + 3, y0 + 3, 0xFFFFFFFF);
+        graphics.text(font, source.title(), x0 + 3, y0 + 3, CommonColors.WHITE);
     }
 
     @Override
@@ -253,7 +253,7 @@ public class MediaControlScreen extends Screen {
 
         @Override
         protected void updateMessage() {
-            setMessage(Component.translatable("gui.rfilm.control.volume", (int) Math.round(value * 100)));
+            setMessage(Component.translatable("options.percent_value", Component.translatable("gui.rfilm.control.volume"), (int) Math.round(value * 100)));
         }
 
         @Override

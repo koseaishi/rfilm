@@ -9,8 +9,13 @@ import dev.rfilm.client.ClientConfig;
 import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -18,8 +23,11 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public final class YtDlpResolver {
     private static final long CACHE_MS = TimeUnit.MINUTES.toMillis(60);
@@ -50,7 +58,7 @@ public final class YtDlpResolver {
             try {
                 return run(url);
             } catch (Exception e) {
-                throw new java.util.concurrent.CompletionException(e);
+                throw new CompletionException(e);
             }
         }, MediaExecutors.IO);
         CACHE.put(url, future);
@@ -68,14 +76,14 @@ public final class YtDlpResolver {
         }
     }
 
-    private static final java.util.regex.Pattern DIRECT_MEDIA = java.util.regex.Pattern.compile(
+    private static final Pattern DIRECT_MEDIA = Pattern.compile(
         "(?i)\\.(png|jpe?g|gif|webp|bmp|tiff?|avif|mp4|m4v|webm|mkv|mov|avi|mp3|m4a|ogg|oga|opus|wav|flac|aac)$");
 
     public static boolean looksDirect(String url) {
         try {
-            String path = java.net.URI.create(url).getPath();
+            String path = URI.create(url).getPath();
             return path != null && DIRECT_MEDIA.matcher(path).find();
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException _) {
             return false;
         }
     }
@@ -92,7 +100,7 @@ public final class YtDlpResolver {
             // Not a site yt-dlp knows: it may still be a plain media file (e.g. an image without a file extension).
             try {
                 return direct(url);
-            } catch (ResolveException ignored) {
+            } catch (ResolveException _) {
                 throw e;
             }
         }
@@ -107,16 +115,16 @@ public final class YtDlpResolver {
         if (!probe.hasVideo() && !probe.hasAudio()) {
             throw new ResolveException("not a media file: " + url);
         }
-        String path = java.net.URI.create(url).getPath();
+        String path = URI.create(url).getPath();
         String title = path == null || path.isEmpty() ? url : path.substring(path.lastIndexOf('/') + 1);
         return new Resolved(title.isEmpty() ? url : title, probe.durationMs(), url, null, "", probe.width(), probe.height(), probe.fps(),
             Map.of(), System.currentTimeMillis());
     }
 
     private static final int URL_ATTEMPTS = 3;
-    private static final java.util.regex.Pattern CONTENT_LENGTH = java.util.regex.Pattern.compile("[?&]clen=(\\d+)");
-    private static final java.net.http.HttpClient HTTP = java.net.http.HttpClient.newBuilder()
-        .connectTimeout(java.time.Duration.ofSeconds(10)).followRedirects(java.net.http.HttpClient.Redirect.NORMAL).build();
+    private static final Pattern CONTENT_LENGTH = Pattern.compile("[?&]clen=(\\d+)");
+    private static final HttpClient HTTP = HttpClient.newBuilder()
+        .connectTimeout(Duration.ofSeconds(10)).followRedirects(HttpClient.Redirect.NORMAL).build();
 
     /// Runs yt-dlp, checking that the stream URLs it returns really serve the whole file. YouTube sometimes hands out
     /// URLs that only serve their first megabyte and refuse everything after it (403); ffmpeg then fails or stops early.
@@ -137,7 +145,7 @@ public final class YtDlpResolver {
     }
 
     static boolean servesWholeFile(String streamUrl, String headers) throws InterruptedException {
-        java.util.regex.Matcher m = CONTENT_LENGTH.matcher(streamUrl);
+        Matcher m = CONTENT_LENGTH.matcher(streamUrl);
         if (!m.find()) {
             return true;
         }
@@ -146,8 +154,8 @@ public final class YtDlpResolver {
             return true;
         }
         try {
-            java.net.http.HttpRequest.Builder request = java.net.http.HttpRequest.newBuilder(java.net.URI.create(streamUrl))
-                .timeout(java.time.Duration.ofSeconds(10))
+            HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(streamUrl))
+                .timeout(Duration.ofSeconds(10))
                 .header("Range", "bytes=" + Math.max(0, length - 1024) + "-" + (length - 1));
             for (String line : headers.split("\r\n")) {
                 int colon = line.indexOf(':');
@@ -156,13 +164,13 @@ public final class YtDlpResolver {
                 }
                 try {
                     request.header(line.substring(0, colon).trim(), line.substring(colon + 1).trim());
-                } catch (IllegalArgumentException restricted) {
+                } catch (IllegalArgumentException _) {
                     // Headers the client sets itself.
                 }
             }
-            int status = HTTP.send(request.build(), java.net.http.HttpResponse.BodyHandlers.discarding()).statusCode();
+            int status = HTTP.send(request.build(), HttpResponse.BodyHandlers.discarding()).statusCode();
             return status == 200 || status == 206;
-        } catch (IOException | IllegalArgumentException e) {
+        } catch (IOException | IllegalArgumentException _) {
             // Network trouble: let ffmpeg try (and report) rather than failing here.
             return true;
         }

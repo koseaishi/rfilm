@@ -7,6 +7,7 @@ import dev.rfilm.block.entity.PanelBlockEntity;
 import dev.rfilm.block.entity.ProjectorBlockEntity;
 import dev.rfilm.block.entity.ScreenBlockEntity;
 import dev.rfilm.client.ClientConfig;
+import dev.rfilm.client.RfilmColors;
 import dev.rfilm.client.interact.OverlayLayout;
 import dev.rfilm.client.interact.ScreenInteraction;
 import dev.rfilm.client.media.ClientClock;
@@ -27,6 +28,8 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
+import net.minecraft.util.CommonColors;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.level.block.state.BlockState;
@@ -42,6 +45,8 @@ import java.util.OptionalDouble;
 public class ScreenRenderer implements BlockEntityRenderer<ScreenBlockEntity, ScreenRenderer.State> {
     private static final float UNITS_HIGH = 120.0F;
     private static final int LIGHT = LightCoordsUtil.FULL_BRIGHT;
+    private static final int OVERLAY_BACKGROUND_COLOR = 0xA0000000;
+    private static final int TIMELINE_TRACK_COLOR = 0xFF505050;
 
     public static class State extends BlockEntityRenderState {
         boolean visible;
@@ -106,7 +111,7 @@ public class ScreenRenderer implements BlockEntityRenderer<ScreenBlockEntity, Sc
             state.message = Component.translatable("screen.rfilm.status.loading");
         }
 
-        state.overlay = ScreenInteraction.overlayVisible(be.getBlockPos());
+        state.overlay = ScreenInteraction.overlayVisible(be);
         if (state.overlay) {
             long duration = playback.durationMs();
             long position = playback.positionAt(ClientClock.serverNowMs());
@@ -212,7 +217,7 @@ public class ScreenRenderer implements BlockEntityRenderer<ScreenBlockEntity, Sc
         Font font = Minecraft.getInstance().font;
 
         if (state.message != null && state.texture == null) {
-            drawCentered(poseStack, collector, font, state.message, unitsWide / 2, UNITS_HIGH / 2 - 8, unitsWide * 0.9F, 1.5F, 0xFFE0E0E0);
+            drawCentered(poseStack, collector, font, state.message, unitsWide / 2, UNITS_HIGH / 2 - 8, unitsWide * 0.9F, 1.5F, CommonColors.TEXT_GRAY);
         }
         if (state.subtitle != null) {
             float subScale = 1.25F;
@@ -221,7 +226,7 @@ public class ScreenRenderer implements BlockEntityRenderer<ScreenBlockEntity, Sc
             float bottom = state.overlay ? UNITS_HIGH * (float) (1 - OverlayLayout.STRIP_TOP) - 4 : UNITS_HIGH - 6;
             float yTop = bottom - lines.size() * lineHeight;
             for (int i = 0; i < lines.size(); i++) {
-                drawLine(poseStack, collector, font, lines.get(i), unitsWide / 2, yTop + i * lineHeight, subScale, 0xFFFFFFFF, 0xB0000000);
+                drawLine(poseStack, collector, font, lines.get(i), unitsWide / 2, yTop + i * lineHeight, subScale, CommonColors.WHITE, RfilmColors.SUBTITLE_BACKGROUND);
             }
         }
         if (state.overlay) {
@@ -238,14 +243,14 @@ public class ScreenRenderer implements BlockEntityRenderer<ScreenBlockEntity, Sc
             for (int o = 0; o < vertices.length; o += ProjectionMesh.BAKED_STRIDE) {
                 int alpha = Math.clamp(Math.round(vertices[o + 5] * 255.0F), 0, 255);
                 buffer.addVertex(pose, vertices[o], vertices[o + 1], vertices[o + 2]).setUv(vertices[o + 3], vertices[o + 4])
-                    .setLight(LIGHT).setColor(alpha << 24 | 0xFFFFFF);
+                    .setLight(LIGHT).setColor(ARGB.white(alpha));
             }
         });
     }
 
     private static void drawOverlay(State state, PoseStack poseStack, SubmitNodeCollector collector, Font font, float unitsWide) {
         float stripTop = UNITS_HIGH * (float) (1 - OverlayLayout.STRIP_TOP);
-        collector.submitTextBackground(poseStack, 0, stripTop, unitsWide, UNITS_HIGH, 0xA0000000, Font.DisplayMode.POLYGON_OFFSET, LIGHT);
+        collector.submitTextBackground(poseStack, 0, stripTop, unitsWide, UNITS_HIGH, OVERLAY_BACKGROUND_COLOR, Font.DisplayMode.POLYGON_OFFSET, LIGHT);
 
         float barTop = UNITS_HIGH * (float) (1 - OverlayLayout.TIMELINE_TOP);
         float barBottom = UNITS_HIGH * (float) (1 - OverlayLayout.TIMELINE_BOTTOM);
@@ -254,21 +259,21 @@ public class ScreenRenderer implements BlockEntityRenderer<ScreenBlockEntity, Sc
         float playhead = barLeft + (float) state.progress * (barRight - barLeft);
         poseStack.pushPose();
         poseStack.translate(0, 0, 0.3F);
-        collector.submitTextBackground(poseStack, barLeft, barTop, barRight, barBottom, 0xFF505050, Font.DisplayMode.POLYGON_OFFSET, LIGHT);
+        collector.submitTextBackground(poseStack, barLeft, barTop, barRight, barBottom, TIMELINE_TRACK_COLOR, Font.DisplayMode.POLYGON_OFFSET, LIGHT);
         poseStack.translate(0, 0, 0.3F);
-        collector.submitTextBackground(poseStack, barLeft, barTop, playhead, barBottom, 0xFFE03030, Font.DisplayMode.POLYGON_OFFSET, LIGHT);
+        collector.submitTextBackground(poseStack, barLeft, barTop, playhead, barBottom, RfilmColors.TIMELINE_PROGRESS, Font.DisplayMode.POLYGON_OFFSET, LIGHT);
         poseStack.translate(0, 0, 0.3F);
         float knob = (barBottom - barTop) * 1.2F;
         collector.submitTextBackground(poseStack, playhead - knob / 2, barTop - knob * 0.35F, playhead + knob / 2, barBottom + knob * 0.35F,
-            0xFFFFFFFF, Font.DisplayMode.POLYGON_OFFSET, LIGHT);
+            CommonColors.WHITE, Font.DisplayMode.POLYGON_OFFSET, LIGHT);
         poseStack.popPose();
 
         float iconY = (stripTop + UNITS_HIGH) / 2 - 7;
         float playX = unitsWide * (float) OverlayLayout.PLAY_RIGHT / 2;
         float settingsX = unitsWide * (float) (1 + OverlayLayout.SETTINGS_LEFT) / 2;
-        drawCentered(poseStack, collector, font, Component.literal(state.playing ? "⏸" : "▶"), playX, iconY, unitsWide * 0.1F, 1.6F, 0xFFFFFFFF);
-        drawCentered(poseStack, collector, font, Component.literal("⚙"), settingsX, iconY, unitsWide * 0.1F, 1.6F, 0xFFFFFFFF);
-        drawCentered(poseStack, collector, font, Component.literal(state.timeText), unitsWide / 2, stripTop + 1.5F, unitsWide * 0.6F, 0.8F, 0xFFD0D0D0);
+        drawCentered(poseStack, collector, font, Component.literal(state.playing ? "⏸" : "▶"), playX, iconY, unitsWide * 0.1F, 1.6F, CommonColors.WHITE);
+        drawCentered(poseStack, collector, font, Component.literal("⚙"), settingsX, iconY, unitsWide * 0.1F, 1.6F, CommonColors.WHITE);
+        drawCentered(poseStack, collector, font, Component.literal(state.timeText), unitsWide / 2, stripTop + 1.5F, unitsWide * 0.6F, 0.8F, RfilmColors.TIMELINE_PLAYHEAD);
     }
 
     private static void drawCentered(PoseStack poseStack, SubmitNodeCollector collector, Font font, Component text, float cx, float y,
@@ -290,7 +295,7 @@ public class ScreenRenderer implements BlockEntityRenderer<ScreenBlockEntity, Sc
     }
 
     private static void vertex(VertexConsumer buffer, PoseStack.Pose pose, Vec3 p, float u, float v) {
-        buffer.addVertex(pose, (float) p.x, (float) p.y, (float) p.z).setUv(u, v).setLight(LIGHT).setColor(0xFFFFFFFF);
+        buffer.addVertex(pose, (float) p.x, (float) p.y, (float) p.z).setUv(u, v).setLight(LIGHT).setColor(CommonColors.WHITE);
     }
 
     @Override

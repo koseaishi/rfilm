@@ -7,6 +7,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 /// Client thread only, except for work handed to [#WORKER].
 public final class ProjectionCompute {
@@ -84,10 +85,10 @@ public final class ProjectionCompute {
         active = null;
         WORKER.shutdown();
         try {
-            if (!WORKER.awaitTermination(2, java.util.concurrent.TimeUnit.SECONDS)) {
+            if (!WORKER.awaitTermination(2, TimeUnit.SECONDS)) {
                 Rfilm.LOGGER.warn("Projection worker did not stop");
             }
-        } catch (InterruptedException e) {
+        } catch (InterruptedException _) {
             Thread.currentThread().interrupt();
         }
     }

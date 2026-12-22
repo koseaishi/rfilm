@@ -60,7 +60,7 @@ public final class Subtitles {
 
     public static Subtitles parse(String content, String extension) {
         String ext = extension.toLowerCase(Locale.ROOT);
-        if (content.startsWith("﻿")) {
+        if (content.startsWith("\uFEFF")) {
             content = content.substring(1);
         }
         return ext.equals("ass") || ext.equals("ssa") ? parseAss(content) : parseSrtOrVtt(content);
@@ -169,8 +169,8 @@ public final class Subtitles {
             return -1;
         }
         try {
-            return (long) ((Integer.parseInt(p[0]) * 3600 + Integer.parseInt(p[1]) * 60 + Double.parseDouble(p[2])) * 1000);
-        } catch (NumberFormatException e) {
+            return (Long.parseLong(p[0]) * 3600 + Long.parseLong(p[1]) * 60) * 1000 + (long) (Double.parseDouble(p[2]) * 1000);
+        } catch (NumberFormatException _) {
             return -1;
         }
     }
@@ -218,7 +218,7 @@ public final class Subtitles {
                 }
                 return false;
             }).sorted().findFirst().orElse(null);
-        } catch (IOException e) {
+        } catch (IOException _) {
             return null;
         }
     }

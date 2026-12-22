@@ -1,5 +1,6 @@
 package dev.rfilm.multiblock;
 
+import dev.rfilm.util.Uv;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -24,12 +25,12 @@ public record ScreenRect(Vec3 origin, Vec3 right, Vec3 up, Vec3 normal, double w
         return origin.add(right.scale(u * width)).add(up.scale(v * height));
     }
 
-    public double[] uvOf(Vec3 point) {
+    public Uv uvOf(Vec3 point) {
         Vec3 d = point.subtract(origin);
-        return new double[]{d.dot(right) / width, d.dot(up) / height};
+        return new Uv(d.dot(right) / width, d.dot(up) / height);
     }
 
-    public double @Nullable [] intersect(Vec3 from, Vec3 direction) {
+    public @Nullable Uv intersect(Vec3 from, Vec3 direction) {
         double denom = direction.dot(normal);
         if (Math.abs(denom) < 1.0E-6) {
             return null;
@@ -46,9 +47,9 @@ public record ScreenRect(Vec3 origin, Vec3 right, Vec3 up, Vec3 normal, double w
     }
 
     public double distanceTo(Vec3 point) {
-        double[] uv = uvOf(point);
-        double u = Math.max(0, Math.min(1, uv[0]));
-        double v = Math.max(0, Math.min(1, uv[1]));
+        Uv uv = uvOf(point);
+        double u = Math.clamp(uv.u(), 0.0, 1.0);
+        double v = Math.clamp(uv.v(), 0.0, 1.0);
         return at(u, v).distanceTo(point);
     }
 }

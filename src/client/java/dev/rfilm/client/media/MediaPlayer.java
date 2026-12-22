@@ -6,6 +6,7 @@ import dev.rfilm.client.render.VideoTexture;
 import dev.rfilm.media.MediaSource;
 import dev.rfilm.media.PlaybackState;
 import net.minecraft.network.chat.Component;
+import org.joml.Vector2i;
 import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
@@ -15,8 +16,11 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.function.BooleanSupplier;
 import java.util.function.LongSupplier;
 
 /// All methods must be called on the client (render) thread.
@@ -38,7 +42,7 @@ public final class MediaPlayer implements AutoCloseable {
 
     private final MediaSource source;
     private final LongSupplier clock;
-    private final java.util.function.BooleanSupplier frozen;
+    private final BooleanSupplier frozen;
     private CompletableFuture<Prepared> preparing;
     private @Nullable Prepared prepared;
     private Status status = Status.RESOLVING;
@@ -64,7 +68,7 @@ public final class MediaPlayer implements AutoCloseable {
     private static final long REFRESH_INTERVAL_NANOS = 10_000_000_000L;
     private static final long AUDIO_RETRY_NANOS = 1_000_000_000L;
 
-    public MediaPlayer(MediaSource source, LongSupplier clock, java.util.function.BooleanSupplier frozen) {
+    public MediaPlayer(MediaSource source, LongSupplier clock, BooleanSupplier frozen) {
         this.source = source;
         this.clock = clock;
         this.frozen = frozen;
@@ -112,7 +116,7 @@ public final class MediaPlayer implements AutoCloseable {
             try {
                 return doPrepare();
             } catch (Exception e) {
-                throw new java.util.concurrent.CompletionException(e);
+                throw new CompletionException(e);
             }
         }, MediaExecutors.IO);
     }
@@ -153,7 +157,7 @@ public final class MediaPlayer implements AutoCloseable {
         YtDlpResolver.Resolved r;
         try {
             r = YtDlpResolver.resolve(source.location()).join();
-        } catch (java.util.concurrent.CompletionException e) {
+        } catch (CompletionException e) {
             if (e.getCause() instanceof YtDlpResolver.MissingYtDlpException) {
                 throw new StatusException(Status.MISSING_YTDLP);
             }
@@ -323,7 +327,7 @@ public final class MediaPlayer implements AutoCloseable {
     /// position they describe differs by less than [#SAME_TIMELINE_TOLERANCE_MS]. The clock-driven frame
     /// selection and audio drift correction absorb such small differences without restarting (which is audible).
     static boolean sameTimeline(PlaybackState a, PlaybackState b) {
-        if (a.status() != b.status() || a.loop() != b.loop() || !java.util.Objects.equals(a.source(), b.source())) {
+        if (a.status() != b.status() || a.loop() != b.loop() || !Objects.equals(a.source(), b.source())) {
             return false;
         }
         long difference = switch (a.status()) {
@@ -347,8 +351,8 @@ public final class MediaPlayer implements AutoCloseable {
         MediaProbe probe = prepared.probe();
         try {
             if (wantVideo && probe.hasVideo()) {
-                int[] size = outputSize(probe);
-                video = new VideoDecoder(ffmpeg, prepared.input(), positionMs, size[0], size[1], Math.min(probe.fps(), 60.0),
+                Vector2i size = outputSize(probe);
+                video = new VideoDecoder(ffmpeg, prepared.input(), positionMs, size.x, size.y, Math.min(probe.fps(), 60.0),
                     ClientConfig.get().hardwareDecoding, stillFrame ? 1 : 0);
             }
             if (!stillFrame && wantAudio && probe.hasAudio()) {
@@ -382,14 +386,14 @@ public final class MediaPlayer implements AutoCloseable {
         }
     }
 
-    static int[] outputSize(MediaProbe probe) {
+    static Vector2i outputSize(MediaProbe probe) {
         int w = probe.width() > 0 ? probe.width() : 1280;
         int h = probe.height() > 0 ? probe.height() : 720;
         int maxH = ClientConfig.get().maxVideoHeight;
         double scale = Math.min(1.0, Math.min(maxH / (double) h, 3840.0 / w));
         w = Math.max(2, (int) Math.round(w * scale) & ~1);
         h = Math.max(2, (int) Math.round(h * scale) & ~1);
-        return new int[]{w, h};
+        return new Vector2i(w, h);
     }
 
     public void uploadFrame() {

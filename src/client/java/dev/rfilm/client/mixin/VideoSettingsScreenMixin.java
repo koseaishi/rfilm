@@ -24,7 +24,7 @@ abstract class VideoSettingsScreenMixin {
         withOurs[vanilla.length] = new OptionInstance<>(
             "options.rfilm.projection",
             OptionInstance.cachedConstantTooltip(Component.translatable("options.rfilm.projection.tooltip")),
-            (caption, value) -> value.caption(),
+            (_, value) -> value.caption(),
             new OptionInstance.Enum<>(List.of(ProjectionQuality.values()), ProjectionQuality.CODEC),
             ClientConfig.get().projection,
             value -> {

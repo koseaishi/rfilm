@@ -1,6 +1,8 @@
 package dev.rfilm.client.media;
 
 import dev.rfilm.Rfilm;
+import it.unimi.dsi.fastutil.ints.Int2FloatOpenHashMap;
+import it.unimi.dsi.fastutil.ints.IntArrayList;
 import org.lwjgl.openal.AL10;
 import org.lwjgl.openal.AL11;
 import org.lwjgl.system.MemoryUtil;
@@ -12,12 +14,12 @@ import java.nio.ByteOrder;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
+import java.util.concurrent.CountDownLatch;
 import java.util.function.BooleanSupplier;
 import java.util.function.LongSupplier;
+import java.util.function.Supplier;
 
 /// The source is listener-relative so the stereo image is kept as is; distance falloff is applied through the gain.
 ///
@@ -32,6 +34,7 @@ public final class AudioStream implements AutoCloseable {
     private static final int BUFFER_MS = 40;
     private static final int BUFFER_FRAMES = SAMPLE_RATE * BUFFER_MS / 1000;
     private static final int BUFFER_COUNT = 8;
+    private static final long FROZEN_POLL_MS = 10;
     /// Head start given to pre-rolling, so the buffers are filled before the target reaches them.
     private static final long PREROLL_MS = 120;
     private static final double DEAD_ZONE_MS = 12;
@@ -57,9 +60,10 @@ public final class AudioStream implements AutoCloseable {
     // Feeder thread state.
     private int source;
     private final int[] buffers = new int[BUFFER_COUNT];
-    private final List<Integer> free = new ArrayList<>();
-    private final ArrayDeque<int[]> queued = new ArrayDeque<>(); // {buffer, frames}
-    private final Map<Integer, Float> bufferLoudness = new HashMap<>();
+    private final IntArrayList free = new IntArrayList();
+    private final ArrayDeque<QueuedBuffer> queued = new ArrayDeque<>();
+    private final Int2FloatOpenHashMap bufferLoudness = new Int2FloatOpenHashMap();
+    private final CountDownLatch closedLatch = new CountDownLatch(1);
     private long readFrames;      // frames consumed from ffmpeg (queued or discarded)
     private long queueHeadFrame;  // media frame of the first sample in the OpenAL queue
     private boolean eof;
@@ -123,7 +127,7 @@ public final class AudioStream implements AutoCloseable {
         return ms * SAMPLE_RATE / 1000L;
     }
 
-    private <T> T al(java.util.function.Supplier<T> calls) {
+    private <T> T al(Supplier<T> calls) {
         return OpenAlGuard.call(alGeneration, calls);
     }
 
@@ -169,7 +173,7 @@ public final class AudioStream implements AutoCloseable {
                         pausedForFreeze = true;
                     }
                     loudness = 0;
-                    Thread.sleep(10);
+                    Thread.sleep(FROZEN_POLL_MS);
                     continue;
                 }
                 if (pausedForFreeze) {
@@ -186,7 +190,8 @@ public final class AudioStream implements AutoCloseable {
                     if (eof && queued.isEmpty()) {
                         loudness = 0;
                         exhausted = true;
-                        Thread.sleep(20);
+                        // Nothing is left to play; a seek or restart replaces this stream.
+                        closedLatch.await();
                         continue;
                     }
                     al(this::resetQueue);
@@ -195,19 +200,20 @@ public final class AudioStream implements AutoCloseable {
                 }
 
                 correctDrift();
-                Integer current = al(() -> AL10.alGetSourcei(source, AL10.AL_BUFFER));
+                int current = al(() -> AL10.alGetSourcei(source, AL10.AL_BUFFER));
                 loudness = bufferLoudness.getOrDefault(current, 0.0F);
 
                 if (!free.isEmpty() && !eof) {
                     queueChunk(in, chunk, pcm);
                 } else {
+                    // OpenAL has no notification for processed buffers.
                     Thread.sleep(5);
                 }
             }
-        } catch (OpenAlGuard.ContextLost e) {
+        } catch (OpenAlGuard.ContextLost _) {
             // The game destroyed the context (quit or audio device change); its sources went with it.
             contextLost = true;
-        } catch (InterruptedException e) {
+        } catch (InterruptedException _) {
             Thread.currentThread().interrupt();
         } catch (IOException e) {
             if (!closed) {
@@ -226,7 +232,7 @@ public final class AudioStream implements AutoCloseable {
                         AL10.alDeleteSources(source);
                         AL10.alDeleteBuffers(buffers);
                     });
-                } catch (OpenAlGuard.ContextLost ignored) {
+                } catch (OpenAlGuard.ContextLost _) {
                     // Already gone with the context.
                 }
             }
@@ -243,10 +249,7 @@ public final class AudioStream implements AutoCloseable {
             if (drift > 0) {
                 // Ahead (the clock estimate moved back): hold until the target catches up.
                 al(() -> AL10.alSourcePause(source));
-                long until = System.nanoTime() + (long) (drift * 1_000_000L);
-                while (!closed && System.nanoTime() < until) {
-                    Thread.sleep(2);
-                }
+                Thread.sleep((long) drift);
                 al(() -> AL10.alSourcePlay(source));
             } else {
                 al(() -> {
@@ -288,13 +291,22 @@ public final class AudioStream implements AutoCloseable {
             }
 
             long headMs = startMs + framesToMs(queueHeadFrame);
-            while (!closed && (frozen.getAsBoolean() || targetMs.getAsLong() < headMs)) {
-                Thread.sleep(1);
+            // The target clock has no change notification, and while frozen it may jump when it resumes.
+            while (!closed) {
+                if (frozen.getAsBoolean()) {
+                    Thread.sleep(FROZEN_POLL_MS);
+                    continue;
+                }
+                long ahead = headMs - targetMs.getAsLong();
+                if (ahead <= 0) {
+                    break;
+                }
+                Thread.sleep(ahead);
             }
             long late = targetMs.getAsLong() - headMs;
             long queuedFrames = 0;
-            for (int[] q : queued) {
-                queuedFrames += q[1];
+            for (QueuedBuffer q : queued) {
+                queuedFrames += q.frames();
             }
             if (msToFrames(late) >= queuedFrames - BUFFER_FRAMES && !eof) {
                 // Filling took longer than the head start: drop it all and try again from further ahead.
@@ -327,12 +339,12 @@ public final class AudioStream implements AutoCloseable {
         pcm.clear();
         pcm.put(chunk, 0, frames * BYTES_PER_FRAME);
         pcm.flip();
-        int b = free.remove(free.size() - 1);
+        int b = free.removeInt(free.size() - 1);
         al(() -> {
             AL10.alBufferData(b, AL10.AL_FORMAT_STEREO16, pcm, SAMPLE_RATE);
             AL10.alSourceQueueBuffers(source, b);
         });
-        queued.addLast(new int[]{b, frames});
+        queued.addLast(new QueuedBuffer(b, frames));
         bufferLoudness.put(b, rms(pcm, frames));
         readFrames += frames;
     }
@@ -352,8 +364,7 @@ public final class AudioStream implements AutoCloseable {
         int processed = AL10.alGetSourcei(source, AL10.AL_BUFFERS_PROCESSED);
         while (processed-- > 0 && !queued.isEmpty()) {
             int b = AL10.alSourceUnqueueBuffers(source);
-            int[] head = queued.pollFirst();
-            queueHeadFrame += head[1];
+            queueHeadFrame += queued.removeFirst().frames();
             free.add(b);
         }
     }
@@ -384,13 +395,17 @@ public final class AudioStream implements AutoCloseable {
             return;
         }
         closed = true;
+        closedLatch.countDown();
         process.destroyForcibly();
         feeder.interrupt();
         // Not waiting for long: the thread only finishes its current step and deletes its source.
         try {
             feeder.join(200);
-        } catch (InterruptedException e) {
+        } catch (InterruptedException _) {
             Thread.currentThread().interrupt();
         }
+    }
+
+    private record QueuedBuffer(int buffer, int frames) {
     }
 }

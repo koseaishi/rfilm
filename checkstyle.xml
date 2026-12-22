@@ -172,6 +172,13 @@
             <message key="matchxpath.match" value="String#toLowerCase/toUpperCase calls must specify a locale, Locale.ROOT recommended."/>
         </module>
 
+        <module name="UnusedLambdaParameterShouldBeUnnamed"/>
+        <module name="UnusedCatchParameterShouldBeUnnamed"/>
+
+        <module name="UnnecessaryFullyQualifiedType">
+            <message key="unnecessary.fully.qualified.type" value="Unnecessary fully qualified type {0}: import it and use its simple name."/>
+        </module>
+
         <!-- ==================== Mixins (from Fabric API, except mixins having to be package-private) ==================== -->
 
         <module name="MatchXpath">

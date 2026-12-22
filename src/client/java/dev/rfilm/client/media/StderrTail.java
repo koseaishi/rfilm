@@ -21,7 +21,7 @@ final class StderrTail {
                 while ((line = reader.readLine()) != null) {
                     tail.add(line);
                 }
-            } catch (IOException ignored) {
+            } catch (IOException _) {
                 // The process is gone.
             }
         }, threadName);

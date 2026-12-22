@@ -1,5 +1,6 @@
 package dev.rfilm.client.gui;
 
+import dev.rfilm.client.RfilmColors;
 import dev.rfilm.client.render.TimeFormat;
 import dev.rfilm.network.RfilmPayloads;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -8,6 +9,7 @@ import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.CommonColors;
 
 public class TimelineWidget extends AbstractWidget {
     private final MediaTarget target;
@@ -38,10 +40,10 @@ public class TimelineWidget extends AbstractWidget {
         int y1 = y0 + getHeight();
         int barY0 = y0 + getHeight() / 2 - 2;
         int barY1 = barY0 + 4;
-        graphics.fill(x0, barY0, x1, barY1, 0xFF404040);
+        graphics.fill(x0, barY0, x1, barY1, CommonColors.DARK_GRAY);
         int head = x0 + (int) Math.round(fraction() * getWidth());
-        graphics.fill(x0, barY0, head, barY1, 0xFFE03030);
-        graphics.fill(head - 2, y0, head + 2, y1, (isHovered() || isFocused()) ? 0xFFFFFFFF : 0xFFD0D0D0);
+        graphics.fill(x0, barY0, head, barY1, RfilmColors.TIMELINE_PROGRESS);
+        graphics.fill(head - 2, y0, head + 2, y1, (isHovered() || isFocused()) ? CommonColors.WHITE : RfilmColors.TIMELINE_PLAYHEAD);
     }
 
     @Override

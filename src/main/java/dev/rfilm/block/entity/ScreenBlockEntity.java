@@ -1,5 +1,6 @@
 package dev.rfilm.block.entity;
 
+import dev.rfilm.block.LitScreen;
 import dev.rfilm.media.MediaSource;
 import dev.rfilm.media.PlaybackState;
 import dev.rfilm.multiblock.ScreenRect;
@@ -31,9 +32,41 @@ public abstract class ScreenBlockEntity extends BlockEntity {
     private @Nullable PlaybackState predicted;
     private long predictedAtNanos;
     private final List<BlockPos> speakers = new ArrayList<>();
+    private @Nullable ClientData clientData;
+
+    /// Lets the client attach decoders and other per-screen state that must be released together with the block
+    /// entity, without the common code knowing about client classes. Always null on the logical server.
+    public interface ClientData extends AutoCloseable {
+        @Override
+        void close();
+    }
 
     protected ScreenBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
+    }
+
+    public @Nullable ClientData clientData() {
+        return clientData;
+    }
+
+    public void setClientData(ClientData data) {
+        discardClientData();
+        clientData = data;
+    }
+
+    public void discardClientData() {
+        if (clientData != null) {
+            clientData.close();
+            clientData = null;
+        }
+    }
+
+    /// Vanilla calls this when the block is removed or replaced and when its chunk is unloaded or resent, but not
+    /// when the client leaves the level (disconnect or dimension change): the client cleans those up itself.
+    @Override
+    public void setRemoved() {
+        super.setRemoved();
+        discardClientData();
     }
 
     public abstract @Nullable ScreenRect screenRect();
@@ -74,14 +107,14 @@ public abstract class ScreenBlockEntity extends BlockEntity {
     }
 
     public void updateLight() {
-        if (level == null || level.isClientSide() || !(getBlockState().getBlock() instanceof dev.rfilm.block.LitScreen screen)) {
+        if (level == null || level.isClientSide() || !(getBlockState().getBlock() instanceof LitScreen screen)) {
             return;
         }
         boolean lit = showsPicture();
         for (BlockPos cell : screen.screenCells(level, worldPosition, getBlockState())) {
             BlockState state = level.getBlockState(cell);
-            if (state.hasProperty(dev.rfilm.block.LitScreen.LIT) && state.getValue(dev.rfilm.block.LitScreen.LIT) != lit) {
-                level.setBlock(cell, state.setValue(dev.rfilm.block.LitScreen.LIT, lit), Block.UPDATE_CLIENTS);
+            if (state.hasProperty(LitScreen.LIT) && state.getValue(LitScreen.LIT) != lit) {
+                level.setBlock(cell, state.setValue(LitScreen.LIT, lit), Block.UPDATE_CLIENTS);
             }
         }
     }

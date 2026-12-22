@@ -23,6 +23,12 @@ class MediaProbeTest {
     }
 
     @Test
+    void durationBeyondIntMilliseconds() {
+        MediaProbe p = MediaProbe.parse("  Duration: 600000:00:00.25, start: 0.000000, bitrate: 1 kb/s\n");
+        assertEquals(600_000L * 3_600_000L + 250, p.durationMs());
+    }
+
+    @Test
     void audioOnlyAndCoverArt() {
         MediaProbe p = MediaProbe.parse("""
               Duration: 00:03:00.00, start: 0.025057, bitrate: 320 kb/s

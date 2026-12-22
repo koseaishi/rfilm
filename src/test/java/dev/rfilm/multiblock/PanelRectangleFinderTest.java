@@ -1,5 +1,6 @@
 package dev.rfilm.multiblock;
 
+import dev.rfilm.util.Vec2i;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
@@ -10,36 +11,32 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class PanelRectangleFinderTest {
     /// Rows are listed top to bottom; '#' is a panel.
-    private static Set<Long> grid(String... rows) {
-        Set<Long> cells = new HashSet<>();
+    private static Set<Vec2i> grid(String... rows) {
+        Set<Vec2i> cells = new HashSet<>();
         for (int r = 0; r < rows.length; r++) {
             int y = rows.length - 1 - r;
             for (int x = 0; x < rows[r].length(); x++) {
                 if (rows[r].charAt(x) == '#') {
-                    cells.add(key(x, y));
+                    cells.add(new Vec2i(x, y));
                 }
             }
         }
         return cells;
     }
 
-    private static long key(int x, int y) {
-        return ((long) x << 32) | (y & 0xFFFFFFFFL);
-    }
-
-    private static PanelRectangleFinder.@Nullable Rect find(Set<Long> cells, int cx, int cy) {
-        return PanelRectangleFinder.find((x, y) -> cells.contains(key(x, y)), 0, 0, 20, 20, cx, cy);
+    private static PanelRectangleFinder.@Nullable Rect find(Set<Vec2i> cells, int cx, int cy) {
+        return PanelRectangleFinder.find((x, y) -> cells.contains(new Vec2i(x, y)), 0, 0, 20, 20, cx, cy);
     }
 
     @Test
     void fullGrid() {
-        Set<Long> cells = grid("####", "####", "####");
+        Set<Vec2i> cells = grid("####", "####", "####");
         assertEquals(new PanelRectangleFinder.Rect(0, 0, 4, 3), find(cells, 1, 1));
     }
 
     @Test
     void stragglersIgnored() {
-        Set<Long> cells = grid(
+        Set<Vec2i> cells = grid(
             "#.....",
             "####..",
             "####.#",
@@ -49,7 +46,7 @@ class PanelRectangleFinderTest {
 
     @Test
     void rectangleMustContainClick() {
-        Set<Long> cells = grid(
+        Set<Vec2i> cells = grid(
             "######",
             "######",
             "#.....");
@@ -60,7 +57,7 @@ class PanelRectangleFinderTest {
 
     @Test
     void holeSplitsGrid() {
-        Set<Long> cells = grid(
+        Set<Vec2i> cells = grid(
             "#####",
             "##.##",
             "#####");
