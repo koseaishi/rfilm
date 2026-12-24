@@ -1,5 +1,6 @@
 package dev.rfilm.test;
 
+import com.sun.net.httpserver.HttpServer;
 import dev.rfilm.block.PanelBlock;
 import dev.rfilm.block.ProjectorBlock;
 import dev.rfilm.block.RtvBlock;
@@ -53,11 +54,15 @@ import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
@@ -99,6 +104,7 @@ public class RfilmClientGameTest implements FabricClientGameTest {
             syncThroughThePlayersGui(scene, video);
             predictionAndPause(scene);
             audioSurvivesSoundEngineRestarts(scene);
+            audioStartsFromSlowStream(scene, clip, video);
             typedPathChoosesLocalFile(context, clip);
 
             if (BinaryLocator.find(BinaryLocator.Tool.FFMPEG).isEmpty()) {
@@ -238,6 +244,64 @@ public class RfilmClientGameTest implements FabricClientGameTest {
         }, 200);
         sendControl(scene, RfilmPayloads.Action.LOOP, 0);
         sendControl(scene, RfilmPayloads.Action.PAUSE, 0);
+    }
+
+    /// Network streams take a while to deliver their first samples, longer than the audio's pre-roll head start, so
+    /// the pre-roll starts over. That used to leave every OpenAL buffer stuck on the source, silencing the stream.
+    private static void audioStartsFromSlowStream(Scene scene, Path clip, MediaSource video) {
+        ClientGameTestContext context = scene.context;
+        HttpServer server = slowServer(clip);
+        try {
+            String url = "http://127.0.0.1:" + server.getAddress().getPort() + "/clip.mp4";
+            scene.setMedia(CONTROLLER, MediaSource.online(url, "clip", video.durationMs()));
+            sendControl(scene, RfilmPayloads.Action.LOOP, 1);
+            sendControl(scene, RfilmPayloads.Action.PLAY, 0);
+            context.waitFor(_ -> {
+                MediaPlayer player = PlayerManager.playerAt(CONTROLLER);
+                return player != null && player.loudness() > 0;
+            }, 400);
+        } finally {
+            server.stop(0);
+        }
+        sendControl(scene, RfilmPayloads.Action.LOOP, 0);
+        sendControl(scene, RfilmPayloads.Action.PAUSE, 0);
+        scene.setMedia(CONTROLLER, video);
+    }
+
+    private static final long SLOW_SERVER_DELAY_MS = 700;
+
+    private static HttpServer slowServer(Path file) {
+        try {
+            byte[] bytes = Files.readAllBytes(file);
+            HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+            server.setExecutor(Executors.newCachedThreadPool(Thread.ofPlatform().daemon().factory()));
+            server.createContext("/", exchange -> {
+                try (exchange) {
+                    Thread.sleep(SLOW_SERVER_DELAY_MS);
+                    int from = 0;
+                    String range = exchange.getRequestHeaders().getFirst("Range");
+                    if (range != null && range.startsWith("bytes=")) {
+                        String start = range.substring("bytes=".length(), range.indexOf('-'));
+                        from = start.isEmpty() ? 0 : Math.min(Integer.parseInt(start), bytes.length);
+                    }
+                    exchange.getResponseHeaders().set("Content-Type", "video/mp4");
+                    exchange.getResponseHeaders().set("Accept-Ranges", "bytes");
+                    if (range != null) {
+                        exchange.getResponseHeaders().set("Content-Range", "bytes " + from + "-" + (bytes.length - 1) + "/" + bytes.length);
+                    }
+                    exchange.sendResponseHeaders(range != null ? 206 : 200, bytes.length - from);
+                    exchange.getResponseBody().write(bytes, from, bytes.length - from);
+                } catch (InterruptedException _) {
+                    Thread.currentThread().interrupt();
+                } catch (IOException _) {
+                    // ffmpeg hung up (it was closed or seeked elsewhere).
+                }
+            });
+            server.start();
+            return server;
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     // ---------------------------------------------------------------- displays
