@@ -39,7 +39,7 @@ import java.util.OptionalDouble;
 /// Beyond the block entity view distance this renderer is not called, so the block model's screen face must be black
 /// on its own.
 public class ScreenRenderer implements BlockEntityRenderer<ScreenBlockEntity, ScreenRenderer.State> {
-    private static final float UNITS_HIGH = 120.0F;
+    private static final float UNITS_HIGH = SubtitleTexture.UNITS_HIGH;
     private static final int LIGHT = LightCoordsUtil.FULL_BRIGHT;
     private static final int OVERLAY_BACKGROUND_COLOR = 0xA0000000;
     private static final int TIMELINE_TRACK_COLOR = 0xFF505050;
@@ -98,7 +98,8 @@ public class ScreenRenderer implements BlockEntityRenderer<ScreenBlockEntity, Sc
             }
             state.message = StatusMessages.forPlayer(player);
             long pos = playback.positionAt(ClientClock.serverNowMs());
-            if (ClientConfig.get().subtitles) {
+            // A projector's subtitles are projected with its picture.
+            if (ClientConfig.get().subtitles && !state.projector) {
                 state.subtitle = player.subtitles().textAt(pos);
             }
         } else if (playback.source() != null) {
@@ -127,7 +128,8 @@ public class ScreenRenderer implements BlockEntityRenderer<ScreenBlockEntity, Sc
         MediaPlayer player = PlayerManager.onRendered(be);
         VideoTexture texture = player == null ? null : player.texture();
         if (player != null && texture != null) {
-            ProjectionRenderer.request(be.getBlockPos(), player.aspect(), texture);
+            String subtitle = ClientConfig.get().subtitles ? player.subtitles().textAt(playback.positionAt(ClientClock.serverNowMs())) : null;
+            ProjectionRenderer.request(be.getBlockPos(), player.aspect(), texture, subtitle);
         }
     }
 
@@ -206,10 +208,10 @@ public class ScreenRenderer implements BlockEntityRenderer<ScreenBlockEntity, Sc
             drawCentered(poseStack, collector, font, state.message, unitsWide / 2, UNITS_HIGH / 2 - 8, unitsWide * 0.9F, 1.5F, CommonColors.TEXT_GRAY);
         }
         if (state.subtitle != null) {
-            float subScale = 1.25F;
-            List<FormattedCharSequence> lines = font.split(Component.literal(state.subtitle), (int) (unitsWide * 0.9F / subScale));
-            float lineHeight = 10 * subScale;
-            float bottom = state.overlay ? UNITS_HIGH * (float) (1 - OverlayLayout.STRIP_TOP) - 4 : UNITS_HIGH - 6;
+            float subScale = SubtitleTexture.TEXT_SCALE;
+            List<FormattedCharSequence> lines = font.split(Component.literal(state.subtitle), (int) (unitsWide * SubtitleTexture.WIDTH_FRACTION / subScale));
+            float lineHeight = font.lineHeight * subScale;
+            float bottom = state.overlay ? UNITS_HIGH * (float) (1 - OverlayLayout.STRIP_TOP) - 4 : UNITS_HIGH - SubtitleTexture.BOTTOM_MARGIN;
             float yTop = bottom - lines.size() * lineHeight;
             for (int i = 0; i < lines.size(); i++) {
                 drawLine(poseStack, collector, font, lines.get(i), unitsWide / 2, yTop + i * lineHeight, subScale, CommonColors.WHITE, RfilmColors.SUBTITLE_BACKGROUND);

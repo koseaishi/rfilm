@@ -24,6 +24,7 @@ import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.api.pipeline.UniformType;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import dev.rfilm.Rfilm;
+import dev.rfilm.client.render.SubtitleTexture;
 import dev.rfilm.client.render.VideoTexture;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -72,7 +73,7 @@ public final class ProjectionRenderer {
         .withLocation(Rfilm.id("pipeline/projection"))
         .withVertexShader(Rfilm.id("core/projection"))
         .withFragmentShader(Rfilm.id("core/projection"))
-        .withBindGroupLayout(BindGroupLayouts.SAMPLER0_SAMPLER2)
+        .withBindGroupLayout(BindGroupLayouts.SAMPLER0_SAMPLER1_SAMPLER2)
         .withBindGroupLayout(BEAM)
         .withShaderDefine("RANGE", ProjectionMath.RANGE)
         .withShaderDefine("APEX_Z", ProjectionMath.APEX_Z)
@@ -92,10 +93,10 @@ public final class ProjectionRenderer {
 
     private static final int UNIFORM_SIZE = uniformSize();
 
-    private record Request(float tanX, float tanY, VideoTexture texture) {
+    private record Request(float tanX, float tanY, VideoTexture texture, SubtitleTexture subtitles) {
     }
 
-    private record Draw(BlockPos pos, GpuProjector gpu, VideoTexture texture) {
+    private record Draw(BlockPos pos, GpuProjector gpu, VideoTexture texture, SubtitleTexture subtitles) {
     }
 
     private static final class GpuProjector implements AutoCloseable {
@@ -121,6 +122,7 @@ public final class ProjectionRenderer {
     }
 
     private static final Map<BlockPos, Request> REQUESTS = new HashMap<>();
+    private static final Map<BlockPos, SubtitleTexture> SUBTITLES = new HashMap<>();
     private static final Map<ProjectorTracker.Projector, GpuProjector> GPU = new IdentityHashMap<>();
     private static final List<Draw> DRAWS = new ArrayList<>();
     private static @Nullable GpuBuffer occluders;
@@ -131,10 +133,21 @@ public final class ProjectionRenderer {
     private ProjectionRenderer() {
     }
 
-    /// Asks for the projector at `pos` to be drawn this frame, showing `texture`.
-    public static void request(BlockPos pos, double aspect, VideoTexture texture) {
+    /// Asks for the projector at `pos` to be drawn this frame, showing `texture` with `subtitle` over it. Called while
+    /// render states are extracted, which is when the subtitle layer can be drawn (see [SubtitleTexture]).
+    public static void request(BlockPos pos, double aspect, VideoTexture texture, @Nullable String subtitle) {
+        BlockPos key = pos.immutable();
+        SubtitleTexture subtitles = SUBTITLES.get(key);
+        if (subtitles == null || !subtitles.fits(aspect)) {
+            if (subtitles != null) {
+                subtitles.close();
+            }
+            subtitles = new SubtitleTexture(aspect);
+            SUBTITLES.put(key, subtitles);
+        }
+        subtitles.show(subtitle);
         float[] tangents = ProjectionMath.tangents(aspect);
-        REQUESTS.put(pos.immutable(), new Request(tangents[0], tangents[1], texture));
+        REQUESTS.put(key, new Request(tangents[0], tangents[1], texture, subtitles));
     }
 
     public static void prepare() {
@@ -182,8 +195,15 @@ public final class ProjectionRenderer {
                 writeUniform(encoder, tracker.store(), projector, gpu);
             }
             maxIndices = Math.max(maxIndices, gpu.indexCount);
-            DRAWS.add(new Draw(projector.pos, gpu, request.texture));
+            DRAWS.add(new Draw(projector.pos, gpu, request.texture, request.subtitles));
         }
+        SUBTITLES.entrySet().removeIf(entry -> {
+            if (REQUESTS.containsKey(entry.getKey())) {
+                return false;
+            }
+            entry.getValue().close();
+            return true;
+        });
         REQUESTS.clear();
         if (!DRAWS.isEmpty()) {
             RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS).getBuffer(maxIndices);
@@ -215,6 +235,7 @@ public final class ProjectionRenderer {
             pass.setUniform("DynamicTransforms", transforms);
             pass.setUniform("Projector", draw.gpu.uniform);
             pass.setUniform("Sampler0", draw.texture.view(), draw.texture.sampler());
+            pass.setUniform("Sampler1", draw.subtitles.view(), draw.subtitles.sampler());
             pass.setVertexBuffer(0, vertices.slice());
             pass.drawIndexed(draw.gpu.indexCount, 1, 0, 0, 0);
         }
@@ -312,6 +333,8 @@ public final class ProjectionRenderer {
         releaseGpu();
         mirrored = new WeakReference<>(null);
         REQUESTS.clear();
+        SUBTITLES.values().forEach(SubtitleTexture::close);
+        SUBTITLES.clear();
     }
 
     private static void releaseGpu() {

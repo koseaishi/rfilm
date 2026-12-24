@@ -123,7 +123,7 @@ public class RfilmClientGameTest implements FabricClientGameTest {
             smallRtvImageLandscapeAndPortrait(scene, image);
             largeRtvStanding(scene, video);
             panelScreens(scene, image);
-            projector(scene, image);
+            projector(scene, image, video);
             phone(scene, image);
             controlScreen(scene);
             breakingTheScreenReleasesItsPlayer(scene);
@@ -421,7 +421,7 @@ public class RfilmClientGameTest implements FabricClientGameTest {
         assertScreenshot(scene.context, "panels_floor_image");
     }
 
-    private static void projector(Scene scene, MediaSource image) {
+    private static void projector(Scene scene, MediaSource image, MediaSource video) {
         // On a block, so the picture (centered on the lens) clears the ground. A block in the beam casts a shadow on
         // the wall, and the pillars beside the beam catch the picture on their sides.
         BlockPos projector = new BlockPos(100, -59, 0);
@@ -457,6 +457,12 @@ public class RfilmClientGameTest implements FabricClientGameTest {
         projectionFollowsBlockChanges(scene, projector, shadowCaster);
         projectionFollowsChunkLoading(scene, projector);
         projectionsStayInTheirLevel(scene, projector);
+
+        // The subtitle is projected over the picture, bending around the pillars with it, rather than drawn flat.
+        scene.setMedia(projector, video);
+        scene.pauseAt(projector, 1_500);
+        scene.waitForPicture(projector);
+        assertScreenshot(scene.context, "projector_subtitles");
 
         scene.runOnServer(level -> level.removeBlock(projector, false));
         scene.connection.waitForClientboundPackets();

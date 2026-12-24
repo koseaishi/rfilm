@@ -6,6 +6,8 @@
 #include <rfilm:projector.glsl>
 
 uniform sampler2D Sampler0;
+// The subtitle layer (see SubtitleTexture): rendered, so stored bottom-up, with premultiplied colors.
+uniform sampler2D Sampler1;
 // One bit per block of each tracked section (see OccluderStore), WORDS_PER_SECTION words per slot.
 uniform usamplerBuffer Occluders;
 
@@ -83,6 +85,8 @@ void main() {
     }
     // An explicit level: implicit derivatives are undefined after the discard above.
     vec4 picture = textureLod(Sampler0, uv, 0.0);
+    vec4 subtitle = textureLod(Sampler1, vec2(uv.x, 1.0 - uv.y), 0.0);
+    picture = vec4(picture.rgb * (1.0 - subtitle.a) + subtitle.rgb, picture.a + subtitle.a * (1.0 - picture.a));
     vec4 color = vec4(picture.rgb, picture.a * mix(DARK_ALPHA, BRIGHT_ALPHA, brightness)) * vertexColor * ColorModulator;
     fragColor = apply_fog(color, sphericalVertexDistance, cylindricalVertexDistance, FogEnvironmentalStart, FogEnvironmentalEnd,
         FogRenderDistanceStart, FogRenderDistanceEnd, FogColor);
