@@ -3,7 +3,6 @@ package dev.rfilm.client;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import dev.rfilm.Rfilm;
-import dev.rfilm.client.projection.ProjectionQuality;
 import net.fabricmc.loader.api.FabricLoader;
 import org.jspecify.annotations.Nullable;
 
@@ -20,7 +19,6 @@ public final class ClientConfig {
     public int maxVideoHeight = 1080;
     public boolean hardwareDecoding = true;
     public int screenViewDistance = 96;
-    public ProjectionQuality projection = ProjectionQuality.FANCY;
 
     public static ClientConfig get() {
         if (instance == null) {
@@ -55,9 +53,6 @@ public final class ClientConfig {
         screenViewDistance = Math.clamp(screenViewDistance, 16, 512);
         if (subtitleLanguage == null || subtitleLanguage.isBlank()) {
             subtitleLanguage = "en";
-        }
-        if (projection == null) {
-            projection = ProjectionQuality.FANCY;
         }
         return this;
     }

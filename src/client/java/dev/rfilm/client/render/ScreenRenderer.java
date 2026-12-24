@@ -2,7 +2,6 @@ package dev.rfilm.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import dev.rfilm.block.ProjectorBlock;
 import dev.rfilm.block.entity.PanelBlockEntity;
 import dev.rfilm.block.entity.ProjectorBlockEntity;
 import dev.rfilm.block.entity.ScreenBlockEntity;
@@ -13,8 +12,7 @@ import dev.rfilm.client.interact.ScreenInteraction;
 import dev.rfilm.client.media.ClientClock;
 import dev.rfilm.client.media.MediaPlayer;
 import dev.rfilm.client.media.PlayerManager;
-import dev.rfilm.client.projection.ProjectionManager;
-import dev.rfilm.client.projection.ProjectionMesh;
+import dev.rfilm.client.projection.ProjectionRenderer;
 import dev.rfilm.media.PlaybackState;
 import dev.rfilm.multiblock.ScreenRect;
 import net.minecraft.client.Minecraft;
@@ -28,11 +26,9 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.ARGB;
 import net.minecraft.util.CommonColors;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.LightCoordsUtil;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.jspecify.annotations.Nullable;
@@ -60,7 +56,6 @@ public class ScreenRenderer implements BlockEntityRenderer<ScreenBlockEntity, Sc
         boolean playing;
         String timeText = "";
         @Nullable String subtitle;
-        float @Nullable [] projection;
         boolean projector;
     }
 
@@ -81,10 +76,9 @@ public class ScreenRenderer implements BlockEntityRenderer<ScreenBlockEntity, Sc
         state.message = null;
         state.subtitle = null;
         state.overlay = false;
-        state.projection = null;
         state.projector = be instanceof ProjectorBlockEntity;
         if (be instanceof ProjectorBlockEntity projector) {
-            extractProjection(projector, state);
+            extractProjection(projector);
         }
         ScreenRect rect = be.isActiveScreen() ? be.screenRect() : null;
         if (rect == null) {
@@ -125,21 +119,16 @@ public class ScreenRenderer implements BlockEntityRenderer<ScreenBlockEntity, Sc
         }
     }
 
-    private static void extractProjection(ProjectorBlockEntity be, State state) {
+    private static void extractProjection(ProjectorBlockEntity be) {
         PlaybackState playback = be.playback();
         if (playback.source() == null || playback.status() == PlaybackState.Status.STOPPED) {
             return;
         }
         MediaPlayer player = PlayerManager.onRendered(be);
-        if (player == null || player.texture() == null) {
-            return;
+        VideoTexture texture = player == null ? null : player.texture();
+        if (player != null && texture != null) {
+            ProjectionRenderer.request(be.getBlockPos(), player.aspect(), texture);
         }
-        BlockState block = be.getBlockState();
-        if (!block.hasProperty(ProjectorBlock.FACING)) {
-            return;
-        }
-        state.projection = ProjectionManager.request(be.getBlockPos(), block.getValue(ProjectorBlock.FACING), player.aspect());
-        state.texture = player.texture().id();
     }
 
     public static double insetOf(ScreenBlockEntity be) {
@@ -163,9 +152,6 @@ public class ScreenRenderer implements BlockEntityRenderer<ScreenBlockEntity, Sc
 
     @Override
     public void submit(State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
-        if (state.projection != null && state.texture != null) {
-            submitProjection(state.projection, state.texture, poseStack, collector);
-        }
         if (!state.visible || state.rect == null) {
             return;
         }
@@ -178,7 +164,7 @@ public class ScreenRenderer implements BlockEntityRenderer<ScreenBlockEntity, Sc
         Vec3 origin = r.origin().add(r.right().scale(state.inset)).add(r.up().scale(state.inset));
         ScreenRect content = new ScreenRect(origin.add(r.normal().scale(0.002)), r.right(), r.up(), r.normal(), contentW, contentH);
 
-        if (state.texture != null && state.projection == null && !state.projector) {
+        if (state.texture != null && !state.projector) {
             double w = contentW;
             double h = contentH;
             if (w / h > state.aspect) {
@@ -233,19 +219,6 @@ public class ScreenRenderer implements BlockEntityRenderer<ScreenBlockEntity, Sc
             drawOverlay(state, poseStack, collector, font, unitsWide);
         }
         poseStack.popPose();
-    }
-
-    private static void submitProjection(float[] vertices, Identifier texture, PoseStack poseStack, SubmitNodeCollector collector) {
-        if (vertices.length == 0) {
-            return;
-        }
-        collector.submitCustomGeometry(poseStack, RenderTypes.text(texture), (pose, buffer) -> {
-            for (int o = 0; o < vertices.length; o += ProjectionMesh.BAKED_STRIDE) {
-                int alpha = Math.clamp(Math.round(vertices[o + 5] * 255.0F), 0, 255);
-                buffer.addVertex(pose, vertices[o], vertices[o + 1], vertices[o + 2]).setUv(vertices[o + 3], vertices[o + 4])
-                    .setLight(LIGHT).setColor(ARGB.white(alpha));
-            }
-        });
     }
 
     private static void drawOverlay(State state, PoseStack poseStack, SubmitNodeCollector collector, Font font, float unitsWide) {

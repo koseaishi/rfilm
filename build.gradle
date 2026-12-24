@@ -104,6 +104,8 @@ tasks.withType(JavaCompile).configureEach {
         option("NullAway:OnlyNullMarked", "true")
         option("NullAway:JSpecifyMode", "true")
         option("NullAway:HandleTestAssertionLibraries", "true")
+        // Mixin fills in @Shadow fields from the target class.
+        option("NullAway:ExcludedFieldAnnotations", "org.spongepowered.asm.mixin.Shadow")
     }
 }
 

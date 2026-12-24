@@ -3,10 +3,11 @@
     "package": "dev.rfilm.client.mixin",
     "compatibilityLevel": "JAVA_25",
     "client": [
+        "ClientChunkCacheMixin",
+        "ClientLevelMixin",
         "GameRendererMixin",
         "LibraryMixin",
-        "MinecraftMixin",
-        "VideoSettingsScreenMixin"
+        "MinecraftMixin"
     ],
     "injectors": {
         "defaultRequire": 1

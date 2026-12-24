@@ -65,9 +65,5 @@
     "gui.rfilm.local.matched": "File matched",
     "gui.rfilm.local.mismatch": "That file is not the same as %s",
     "gui.rfilm.local.read_error": "Could not read the file",
-    "gui.rfilm.phone.title": "Rhone",
-    "options.rfilm.projection": "Projections",
-    "options.rfilm.projection.fancy": "Fancy",
-    "options.rfilm.projection.fast": "Fast",
-    "options.rfilm.projection.tooltip": "How projectors draw their picture.\nFancy: on every block face the beam reaches, with shadows.\nFast: only on faces turned straight toward the projector."
+    "gui.rfilm.phone.title": "Rhone"
 }
