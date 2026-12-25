@@ -6,6 +6,8 @@
 c91166c3761c8fc114e3f8531e7ce24fe9eb1f01 assets/rfilm/blockstates/speaker_large.json
 1cfc2de14371272d9d17385a852f620045a369d3 assets/rfilm/blockstates/speaker_medium.json
 0256959679f54d5a6d5cdee2c132a42408a3cf8b assets/rfilm/blockstates/speaker_small.json
+d0d969db7883c2ef2b4f4faa3c906d882d00d64e assets/rfilm/blockstates/technicolor_torch.json
+d2bc4f1417a42c6a840bd1d6aaaf85a331869cc6 assets/rfilm/blockstates/technicolor_wall_torch.json
 7de66416549d0f87cd5f6105eab0b08ff433d13a assets/rfilm/items/projector.json
 e233a41fde621450f2dfabcc5ea428808070134a assets/rfilm/items/rhone.json
 ec07cf9fb9bd85a13e88694c019c8b2a81fc748f assets/rfilm/items/rremote.json
@@ -15,6 +17,7 @@ ec07cf9fb9bd85a13e88694c019c8b2a81fc748f assets/rfilm/items/rremote.json
 82395b097465c67004779db852dbd52b2c7a2f0c assets/rfilm/items/speaker_large.json
 e6cfd119adacddb043eaf94d6a1e54bd76e0195d assets/rfilm/items/speaker_medium.json
 15d42c5d1806edf0fd7e3f07b2c4de2af031c8f4 assets/rfilm/items/speaker_small.json
+fd44ad2af9abd6840a1471a823884ea66299e60a assets/rfilm/items/technicolor_torch.json
 e245503c7bfd60249b18adf68ba3abadc70dec0c assets/rfilm/models/block/projector.json
 76564767657b6fc939ffa5fae8ce47af7d108a34 assets/rfilm/models/block/rtv_large.json
 76564767657b6fc939ffa5fae8ce47af7d108a34 assets/rfilm/models/block/rtv_small.json
@@ -27,5 +30,10 @@ a563865660cfe0fb05dddf26c1bacb50693d0ab4 assets/rfilm/models/block/screen_panel_
 5b196c5c43694d2a014e2c233d0f4466fd582989 assets/rfilm/models/block/speaker_large.json
 5b196c5c43694d2a014e2c233d0f4466fd582989 assets/rfilm/models/block/speaker_medium.json
 5b196c5c43694d2a014e2c233d0f4466fd582989 assets/rfilm/models/block/speaker_small.json
+d69d1f266fc8c9cb7b29a98eb56663a977105ccb assets/rfilm/models/block/technicolor_torch.json
+c2522b3a8ddd8a6ba7e536c711785a52b44a37e8 assets/rfilm/models/block/technicolor_torch_off.json
+56509013f5f86a330a83ca56401a880cd4da1091 assets/rfilm/models/block/technicolor_wall_torch.json
+3129d2c72ff96ac09a978a231e5b16ff94775dd8 assets/rfilm/models/block/technicolor_wall_torch_off.json
 e50e99da8bff4b6ebb0fe00b06fb8e5c725d8c46 assets/rfilm/models/item/rhone.json
 49bbd0076f2983a21c99cbf8dcd93e9a59f37871 assets/rfilm/models/item/rremote.json
+0f2ebd6170cb0d3027c1a97e95c5fe50ce3dba0b assets/rfilm/models/item/technicolor_torch.json

@@ -1,16 +1,19 @@
 package dev.rfilm.test;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.sun.net.httpserver.HttpServer;
 import dev.rfilm.block.PanelBlock;
 import dev.rfilm.block.ProjectorBlock;
 import dev.rfilm.block.RtvBlock;
 import dev.rfilm.block.entity.ScreenBlockEntity;
+import dev.rfilm.block.entity.TechnicolorTorchBlockEntity;
 import dev.rfilm.client.ClientConfig;
 import dev.rfilm.client.gui.LocalFilePicker;
 import dev.rfilm.client.gui.LocalFileScreen;
 import dev.rfilm.client.gui.MediaControlScreen;
 import dev.rfilm.client.gui.MediaTarget;
 import dev.rfilm.client.gui.PhoneScreen;
+import dev.rfilm.client.gui.TechnicolorTorchScreen;
 import dev.rfilm.client.interact.ScreenInteraction;
 import dev.rfilm.client.media.BinaryLocator;
 import dev.rfilm.client.media.ClientClock;
@@ -39,6 +42,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ParticleStatus;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -106,6 +110,7 @@ public class RfilmClientGameTest implements FabricClientGameTest {
             audioSurvivesSoundEngineRestarts(scene);
             audioStartsFromSlowStream(scene, clip, video);
             typedPathChoosesLocalFile(context, clip);
+            technicolorTorch(scene);
 
             if (BinaryLocator.find(BinaryLocator.Tool.FFMPEG).isEmpty()) {
                 System.out.println("[rfilm-test] ffmpeg not found: skipping the display tests");
@@ -588,6 +593,76 @@ public class RfilmClientGameTest implements FabricClientGameTest {
                 throw new AssertionError("The removed screen's player was not closed: " + player);
             }
         });
+    }
+
+    // ---------------------------------------------------------------- technicolor torch
+
+    private static void technicolorTorch(Scene scene) {
+        ClientGameTestContext context = scene.context;
+        // West of the RTVs, so the screenshots look away from their moving pictures.
+        BlockPos standing = new BlockPos(-10, -60, 2);
+        BlockPos wall = new BlockPos(-10, -60, 4);
+        scene.placeOnServer(ModItems.TECHNICOLOR_TORCH, standing.below(), Direction.UP, 0.0F);
+        scene.placeOnServer(ModItems.TECHNICOLOR_TORCH, wall.west(), Direction.EAST, 0.0F);
+        // The torches give off dust every frame, too fast for clearing the particles to keep the screenshots steady.
+        ParticleStatus particles = context.computeOnClient(mc -> mc.options.particles().get());
+        boolean hudHidden = context.computeOnClient(mc -> mc.gui.hud.isHidden());
+        context.runOnClient(mc -> {
+            mc.options.particles().set(ParticleStatus.MINIMAL);
+            if (!mc.gui.hud.isHidden()) {
+                mc.gui.hud.toggle();
+            }
+        });
+
+        scene.stand(-7.5, 3.0, 90.0F, 25.0F);
+        context.getInput().lookAt(standing);
+        context.getInput().pressKey(options -> options.keyUse);
+        context.waitFor(mc -> mc.gui.screen() instanceof TechnicolorTorchScreen, 100);
+        for (int i = 0; i < 7; i++) {
+            context.getInput().pressKey(InputConstants.KEY_BACKSPACE);
+        }
+        context.getInput().typeChars("#3080FF");
+        context.waitTicks(2);
+        assertEquals(0x3080FF, context.computeOnClient(mc -> ((TechnicolorTorchScreen) Objects.requireNonNull(mc.gui.screen())).rgb()),
+            "color picked by typing");
+        assertScreenshot(context, "technicolor_torch_screen");
+        context.clickScreenButton("gui.done");
+        scene.connection.waitForServerboundPackets();
+        scene.connection.waitForClientboundPackets();
+        assertEquals(0x3080FF, scene.singleplayer.getServer().computeOnServer(_ -> torch(scene.connection.getServerLevel().getBlockEntity(standing)).color()),
+            "server torch color");
+        assertEquals(0x3080FF, context.computeOnClient(_ -> torch(scene.connection.getClientLevel().getBlockEntity(standing)).color()),
+            "client torch color");
+
+        // Recolored without the client asking: the update packet alone must get the flame re-tinted.
+        scene.runOnServer(level -> torch(level.getBlockEntity(wall)).setColor(0xFF3020));
+        scene.connection.waitForClientboundPackets();
+        // Standing rather than a spectator view: creative players keep flying after spectator mode, which widens the
+        // view and would throw off the later screenshots.
+        scene.stand(-7.5, 3.0, 90.0F, 25.0F);
+        context.waitTicks(5);
+        assertScreenshot(context, "technicolor_torches");
+
+        context.runOnClient(mc -> {
+            mc.options.particles().set(particles);
+            if (mc.gui.hud.isHidden() != hudHidden) {
+                mc.gui.hud.toggle();
+            }
+        });
+        scene.runOnServer(level -> {
+            level.removeBlock(standing, false);
+            level.removeBlock(wall, false);
+            level.setBlockAndUpdate(standing.below(), Blocks.GRASS_BLOCK.defaultBlockState());
+            level.removeBlock(wall.west(), false);
+        });
+        scene.connection.waitForClientboundPackets();
+    }
+
+    private static TechnicolorTorchBlockEntity torch(@Nullable Object be) {
+        if (be instanceof TechnicolorTorchBlockEntity torch) {
+            return torch;
+        }
+        throw new AssertionError("No technicolor torch block entity: " + be);
     }
 
     // ---------------------------------------------------------------- helpers

@@ -23,6 +23,16 @@ public class RfilmTemplateModelProvider implements DataProvider {
     public static final String PANEL_EDGE_DOWN = "template_panel_edge_down";
     public static final String PANEL_EDGE_LEFT = "template_panel_edge_left";
     public static final String PANEL_EDGE_RIGHT = "template_panel_edge_right";
+    public static final String TECHNICOLOR_TORCH = "template_technicolor_torch";
+    public static final String TECHNICOLOR_TORCH_UNLIT = "template_technicolor_torch_unlit";
+    public static final String TECHNICOLOR_WALL_TORCH = "template_technicolor_torch_wall";
+    public static final String TECHNICOLOR_WALL_TORCH_UNLIT = "template_technicolor_torch_wall_unlit";
+    /// Only the flame is tinted, so the stick and the flame are separate textures (and elements).
+    private static final String STICK = "#stick";
+    private static final String FLAME = "#flame";
+    private static final int FLAME_TINT = 0;
+    /// The halo pixels of the flame texture, at the same place as on a vanilla redstone torch.
+    private static final double[][] HALO_UVS = {{8, 5, 9, 6}, {7, 5, 8, 6}, {9, 6, 10, 7}, {6, 7, 7, 8}, {6, 6, 7, 7}, {9, 7, 10, 8}};
 
     private final PackOutput.PathProvider models;
 
@@ -42,6 +52,10 @@ public class RfilmTemplateModelProvider implements DataProvider {
         futures.add(save(cache, PANEL_EDGE_DOWN, panelEdge(0, 0, 16, 1)));
         futures.add(save(cache, PANEL_EDGE_LEFT, panelEdge(15, 0, 16, 16)));
         futures.add(save(cache, PANEL_EDGE_RIGHT, panelEdge(0, 0, 1, 16)));
+        futures.add(save(cache, TECHNICOLOR_TORCH, standingTorch(true)));
+        futures.add(save(cache, TECHNICOLOR_TORCH_UNLIT, standingTorch(false)));
+        futures.add(save(cache, TECHNICOLOR_WALL_TORCH, wallTorch(true)));
+        futures.add(save(cache, TECHNICOLOR_WALL_TORCH_UNLIT, wallTorch(false)));
         return CompletableFuture.allOf(futures.toArray(CompletableFuture[]::new));
     }
 
@@ -110,6 +124,100 @@ public class RfilmTemplateModelProvider implements DataProvider {
 
         model.add("elements", elements);
         return model;
+    }
+
+    /// The vanilla redstone torch shape, with its stick element split where the flame starts. Lit torches have the
+    /// vanilla halo around the flame and are shaded as if lit from above, as vanilla lit torches are.
+    private static JsonObject standingTorch(boolean lit) {
+        JsonObject model = torchModel();
+        JsonArray elements = new JsonArray();
+        JsonObject stick = new JsonObject();
+        stick.add("down", face(STICK, 7, 13, 9, 15, "down"));
+        addSides(stick, STICK, new double[]{7, 8, 9, 16}, -1);
+        elements.add(torchElement(element(7, 0, 7, 9, 8, 9, stick), lit, null));
+        JsonObject flame = new JsonObject();
+        flame.add("up", tinted(face(FLAME, 7, 6, 9, 8, null)));
+        addSides(flame, FLAME, new double[]{7, 6, 9, 8}, FLAME_TINT);
+        elements.add(torchElement(element(7, 8, 7, 9, 10, 9, flame), lit, null));
+        if (lit) {
+            elements.add(halo(element(6.5, 7.5, 6.5, 9.5, 7.5, 9.5, single("up", HALO_UVS[0])), null));
+            elements.add(halo(element(6.5, 10.5, 6.5, 9.5, 10.5, 9.5, single("down", HALO_UVS[1])), null));
+            elements.add(halo(element(6.5, 7.5, 6.5, 9.5, 10.5, 6.5, single("south", HALO_UVS[2])), null));
+            elements.add(halo(element(9.5, 7.5, 6.5, 9.5, 10.5, 9.5, single("west", HALO_UVS[3])), null));
+            elements.add(halo(element(6.5, 7.5, 9.5, 9.5, 10.5, 9.5, single("north", HALO_UVS[4])), null));
+            elements.add(halo(element(6.5, 7.5, 6.5, 6.5, 10.5, 9.5, single("east", HALO_UVS[5])), null));
+        }
+        model.add("elements", elements);
+        return model;
+    }
+
+    /// Leaning against a wall to the west; the blockstate rotates it.
+    private static JsonObject wallTorch(boolean lit) {
+        JsonObject model = torchModel();
+        JsonObject rotation = new JsonObject();
+        rotation.add("origin", vec(0, 3.5, 8));
+        rotation.addProperty("axis", "z");
+        rotation.addProperty("angle", -22.5);
+        JsonArray elements = new JsonArray();
+        JsonObject stick = new JsonObject();
+        stick.add("down", face(STICK, 7, 13, 9, 15, null));
+        addSides(stick, STICK, new double[]{7, 8, 9, 16}, -1);
+        elements.add(torchElement(element(-1, 3.5, 7, 1, 11.5, 9, stick), lit, rotation));
+        JsonObject flame = new JsonObject();
+        flame.add("up", tinted(face(FLAME, 7, 6, 9, 8, null)));
+        addSides(flame, FLAME, new double[]{7, 6, 9, 8}, FLAME_TINT);
+        elements.add(torchElement(element(-1, 11.5, 7, 1, 13.5, 9, flame), lit, rotation));
+        if (lit) {
+            elements.add(halo(element(-1.5, 8, 6.5, 1.5, 11, 9.5, single("up", HALO_UVS[0])), rotation));
+            elements.add(halo(element(-1.5, 14, 6.5, 1.5, 17, 9.5, single("down", HALO_UVS[1])), rotation));
+            elements.add(halo(element(-1.5, 11, 3.5, 1.5, 14, 6.5, single("south", HALO_UVS[2])), rotation));
+            elements.add(halo(element(1.5, 11, 6.5, 4.5, 14, 9.5, single("west", HALO_UVS[3])), rotation));
+            elements.add(halo(element(-1.5, 11, 9.5, 1.5, 14, 12.5, single("north", HALO_UVS[4])), rotation));
+            elements.add(halo(element(-4.5, 11, 6.5, -1.5, 14, 9.5, single("east", HALO_UVS[5])), rotation));
+        }
+        model.add("elements", elements);
+        return model;
+    }
+
+    private static JsonObject torchModel() {
+        JsonObject model = new JsonObject();
+        model.addProperty("ambientocclusion", false);
+        JsonObject textures = new JsonObject();
+        textures.addProperty("particle", STICK);
+        model.add("textures", textures);
+        return model;
+    }
+
+    private static void addSides(JsonObject faces, String texture, double[] uv, int tint) {
+        for (String side : new String[]{"north", "east", "south", "west"}) {
+            JsonObject f = face(texture, uv[0], uv[1], uv[2], uv[3], null);
+            faces.add(side, tint >= 0 ? tinted(f) : f);
+        }
+    }
+
+    private static JsonObject single(String side, double[] uv) {
+        JsonObject faces = new JsonObject();
+        faces.add(side, tinted(face(FLAME, uv[0], uv[1], uv[2], uv[3], null)));
+        return faces;
+    }
+
+    private static JsonObject tinted(JsonObject face) {
+        face.addProperty("tintindex", FLAME_TINT);
+        return face;
+    }
+
+    private static JsonObject halo(JsonObject element, @Nullable JsonObject rotation) {
+        return torchElement(element, true, rotation);
+    }
+
+    private static JsonObject torchElement(JsonObject element, boolean lit, @Nullable JsonObject rotation) {
+        if (rotation != null) {
+            element.add("rotation", rotation.deepCopy());
+        }
+        if (lit) {
+            element.addProperty("shade_direction_override", "up");
+        }
+        return element;
     }
 
     private static JsonObject element(double x0, double y0, double z0, double x1, double y1, double z1, JsonObject faces) {

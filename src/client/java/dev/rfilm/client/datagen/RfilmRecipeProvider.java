@@ -52,6 +52,9 @@ public class RfilmRecipeProvider extends FabricRecipeProvider {
                     .pattern("MMM").pattern(" R ")
                     .define('M', ModItems.SPEAKER_MEDIUM).define('R', Items.REDSTONE_BLOCK)
                     .unlockedBy(getHasName(ModItems.SPEAKER_MEDIUM), has(ModItems.SPEAKER_MEDIUM)).save(output);
+                shapeless(RecipeCategory.REDSTONE, ModItems.TECHNICOLOR_TORCH)
+                    .requires(Items.REDSTONE_TORCH).requires(Items.DYE.red()).requires(Items.DYE.green()).requires(Items.DYE.blue())
+                    .unlockedBy(getHasName(Items.REDSTONE_TORCH), has(Items.REDSTONE_TORCH)).save(output);
                 shaped(RecipeCategory.TOOLS, ModItems.RREMOTE)
                     .pattern(" T ").pattern("BRB").pattern("BBB")
                     .define('T', Items.REDSTONE_TORCH).define('B', Items.STONE_BUTTON).define('R', Items.REDSTONE)

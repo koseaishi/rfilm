@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "rfilm:block/technicolor_torch_off"
+    },
+    "lit=true": {
+      "model": "rfilm:block/technicolor_torch"
+    }
+  }
+}

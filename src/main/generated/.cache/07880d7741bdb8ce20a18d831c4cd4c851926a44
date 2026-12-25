@@ -6,6 +6,7 @@
 dda15e4defb86d6656f01366a748db8e94443add data/rfilm/advancement/recipes/redstone/speaker_large.json
 26fae02597cbe0d464809fca652777d92dd6f9ed data/rfilm/advancement/recipes/redstone/speaker_medium.json
 7df9d61cc69c2debd80c6fda2cb972621171cee8 data/rfilm/advancement/recipes/redstone/speaker_small.json
+22495e6f5d68e6dd4ef9e46e5abc03178acadb8a data/rfilm/advancement/recipes/redstone/technicolor_torch.json
 a00513efbaa1bbbbbd1ed200fe52d1c347c3cc04 data/rfilm/advancement/recipes/tools/rhone.json
 6364a5fc9362648bad3765ce3d65105a8ffd661a data/rfilm/advancement/recipes/tools/rremote.json
 8cf192dd4731220ed29bf4fd905ee41bc89f108a data/rfilm/recipe/projector.json
@@ -17,3 +18,4 @@ c5d9a70de204e841f40c10e3ce06b8b6dcce14ca data/rfilm/recipe/rtv_small.json
 9b33342f174fd53c90f739b16264d8deebc66ef4 data/rfilm/recipe/speaker_large.json
 56c5dffe3fd96fd378f6ec9f23f80f45c5641c6a data/rfilm/recipe/speaker_medium.json
 6cfe2bfcbf2d7675c80d73de5788f7bef9159643 data/rfilm/recipe/speaker_small.json
+fe76e86ad04c48c1ba74685c631f707e1aafab41 data/rfilm/recipe/technicolor_torch.json

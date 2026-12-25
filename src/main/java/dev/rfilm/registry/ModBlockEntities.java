@@ -5,6 +5,7 @@ import dev.rfilm.block.entity.PanelBlockEntity;
 import dev.rfilm.block.entity.ProjectorBlockEntity;
 import dev.rfilm.block.entity.RtvBlockEntity;
 import dev.rfilm.block.entity.SpeakerBlockEntity;
+import dev.rfilm.block.entity.TechnicolorTorchBlockEntity;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.block.Block;
@@ -19,6 +20,8 @@ public final class ModBlockEntities {
     public static final BlockEntityType<ProjectorBlockEntity> PROJECTOR = register("projector", ProjectorBlockEntity::new, ModBlocks.PROJECTOR);
     public static final BlockEntityType<SpeakerBlockEntity> SPEAKER = register("speaker", SpeakerBlockEntity::new,
         ModBlocks.SPEAKER_SMALL, ModBlocks.SPEAKER_MEDIUM, ModBlocks.SPEAKER_LARGE);
+    public static final BlockEntityType<TechnicolorTorchBlockEntity> TECHNICOLOR_TORCH = register("technicolor_torch",
+        TechnicolorTorchBlockEntity::new, ModBlocks.TECHNICOLOR_TORCH, ModBlocks.TECHNICOLOR_WALL_TORCH);
 
     private ModBlockEntities() {
     }

@@ -55,6 +55,21 @@ public final class RfilmPayloads {
         }
     }
 
+    /// @param color RGB, without alpha
+    public record SetTorchColor(BlockPos pos, int color) implements CustomPacketPayload {
+        public static final Type<SetTorchColor> TYPE = new Type<>(Rfilm.id("set_torch_color"));
+        public static final StreamCodec<ByteBuf, SetTorchColor> STREAM_CODEC = StreamCodec.composite(
+            BlockPos.STREAM_CODEC, SetTorchColor::pos,
+            ByteBufCodecs.INT, SetTorchColor::color,
+            SetTorchColor::new
+        );
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
     public record ClockPing(long clientSendNanos) implements CustomPacketPayload {
         public static final Type<ClockPing> TYPE = new Type<>(Rfilm.id("clock_ping"));
         public static final StreamCodec<ByteBuf, ClockPing> STREAM_CODEC =

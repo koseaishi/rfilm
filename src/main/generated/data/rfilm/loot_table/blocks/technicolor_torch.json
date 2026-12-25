@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "modifier": {
+            "type": "minecraft:copy_components",
+            "include": [
+              "minecraft:dyed_color"
+            ],
+            "source": "block_entity"
+          },
+          "name": "rfilm:technicolor_torch"
+        }
+      ],
+      "rolls": 1
+    }
+  ]
+}

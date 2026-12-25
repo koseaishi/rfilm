@@ -6,6 +6,8 @@ import dev.rfilm.block.PanelBlock;
 import dev.rfilm.block.ProjectorBlock;
 import dev.rfilm.block.RtvBlock;
 import dev.rfilm.block.SpeakerBlock;
+import dev.rfilm.block.TechnicolorTorchBlock;
+import dev.rfilm.block.TechnicolorWallTorchBlock;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -14,6 +16,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
 
 import java.util.function.Function;
 
@@ -25,6 +28,11 @@ public final class ModBlocks {
     public static final Block SPEAKER_SMALL = register("speaker_small", p -> new SpeakerBlock(SpeakerBlock.Size.SMALL, p), speakerProperties());
     public static final Block SPEAKER_MEDIUM = register("speaker_medium", p -> new SpeakerBlock(SpeakerBlock.Size.MEDIUM, p), speakerProperties());
     public static final Block SPEAKER_LARGE = register("speaker_large", p -> new SpeakerBlock(SpeakerBlock.Size.LARGE, p), speakerProperties());
+    public static final Block TECHNICOLOR_TORCH = register("technicolor_torch", TechnicolorTorchBlock::new, BlockBehaviour.Properties.of()
+        .noCollision().instabreak().lightLevel(TechnicolorTorchBlock::lightOf).sound(BlockSoundSets.WOOD).pushReaction(PushReaction.POPPED));
+    public static final Block TECHNICOLOR_WALL_TORCH = register("technicolor_wall_torch", TechnicolorWallTorchBlock::new,
+        BlockBehaviour.Properties.ofFullCopy(TECHNICOLOR_TORCH).overrideLootTable(TECHNICOLOR_TORCH.getLootTable())
+            .overrideDescription(TECHNICOLOR_TORCH.getDescriptionId()));
 
     private ModBlocks() {
     }

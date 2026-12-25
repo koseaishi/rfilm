@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "rfilm:block/technicolor_torch_stick",
+    "layer1": "rfilm:block/technicolor_torch_flame"
+  }
+}

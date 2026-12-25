@@ -50,7 +50,8 @@ class LangCoverageTest {
     void blocksAndItemsNamed() throws IOException {
         JsonObject lang = JsonParser.parseString(Files.readString(Path.of("src/main/resources/assets/rfilm/lang/en_us.json"))).getAsJsonObject();
         List<String> missing = new ArrayList<>();
-        for (String block : List.of("rtv_small", "rtv_large", "screen_panel", "projector", "speaker_small", "speaker_medium", "speaker_large")) {
+        for (String block : List.of("rtv_small", "rtv_large", "screen_panel", "projector", "speaker_small", "speaker_medium", "speaker_large",
+            "technicolor_torch")) {
             if (!lang.has("block.rfilm." + block)) {
                 missing.add(block);
             }

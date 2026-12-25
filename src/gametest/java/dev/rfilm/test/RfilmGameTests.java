@@ -5,10 +5,12 @@ import dev.rfilm.block.MultiCellBlock;
 import dev.rfilm.block.PanelBlock;
 import dev.rfilm.block.ProjectorBlock;
 import dev.rfilm.block.RtvBlock;
+import dev.rfilm.block.TechnicolorTorchBlock;
 import dev.rfilm.block.entity.PanelBlockEntity;
 import dev.rfilm.block.entity.RtvBlockEntity;
 import dev.rfilm.block.entity.ScreenBlockEntity;
 import dev.rfilm.block.entity.SpeakerBlockEntity;
+import dev.rfilm.block.entity.TechnicolorTorchBlockEntity;
 import dev.rfilm.item.RemoteData;
 import dev.rfilm.item.RemoteItem;
 import dev.rfilm.media.MediaSource;
@@ -26,6 +28,7 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -33,11 +36,15 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.RedstoneLampBlock;
+import net.minecraft.world.level.block.RedstoneTorchBlock;
+import net.minecraft.world.level.block.RedstoneWallTorchBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -510,6 +517,120 @@ public class RfilmGameTests {
             Vec3 away = Vec3.atCenterOf(abs.north(40));
             player.setPos(away.x, away.y, away.z);
             h.assertValueEqual(ScreenControl.apply(player, abs, RfilmPayloads.Action.PAUSE, 0), ScreenControl.Result.NO_ACCESS, "control from far away");
+        } finally {
+            h.getLevel().getServer().getPlayerList().remove(player);
+        }
+        h.succeed();
+    }
+
+    // ---------------------------------------------------------------- technicolor torch
+
+    private static void useOn(Player player, ItemStack stack, BlockPos absSupport, Direction face) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        Vec3 hitPoint = Vec3.atCenterOf(absSupport).add(face.getStepX() * 0.5, face.getStepY() * 0.5, face.getStepZ() * 0.5);
+        stack.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(hitPoint, face, absSupport, false)));
+    }
+
+    private static ItemStack coloredTorch(int rgb) {
+        ItemStack stack = new ItemStack(ModItems.TECHNICOLOR_TORCH);
+        stack.set(DataComponents.DYED_COLOR, new DyedItemColor(rgb));
+        return stack;
+    }
+
+    @GameTest(structure = ARENA)
+    public void technicolorTorchWorksLikeARedstoneTorch(GameTestHelper h) {
+        Player player = h.makeMockPlayer(GameType.CREATIVE);
+        BlockPos support = new BlockPos(4, 2, 4);
+        BlockPos torch = support.above();
+        BlockPos lamp = torch.east();
+        h.setBlock(support, Blocks.STONE);
+        h.setBlock(lamp, Blocks.REDSTONE_LAMP);
+        place(h, player, ModItems.TECHNICOLOR_TORCH, support, Direction.UP);
+        h.assertBlockPresent(ModBlocks.TECHNICOLOR_TORCH, torch);
+
+        BlockPos wallSupport = new BlockPos(10, 2, 10);
+        h.setBlock(wallSupport, Blocks.STONE);
+        place(h, player, ModItems.TECHNICOLOR_TORCH, wallSupport, Direction.EAST);
+        h.assertBlockPresent(ModBlocks.TECHNICOLOR_WALL_TORCH, wallSupport.east());
+        h.assertValueEqual(h.getBlockState(wallSupport.east()).getValue(RedstoneWallTorchBlock.FACING), Direction.EAST, "wall torch facing");
+
+        h.runAfterDelay(4, () -> {
+            h.assertTrue(h.getBlockState(lamp).getValue(RedstoneLampBlock.LIT), "the lit torch powers the lamp");
+            h.assertValueEqual(h.getBlockState(torch).getLightEmission(), TechnicolorTorchBlock.LIGHT_LEVEL, "lit torch light");
+            h.setBlock(support, Blocks.REDSTONE_BLOCK);
+            h.succeedWhen(() -> {
+                h.assertFalse(h.getBlockState(torch).getValue(RedstoneTorchBlock.LIT), "a powering support turns the torch off");
+                h.assertFalse(h.getBlockState(lamp).getValue(RedstoneLampBlock.LIT), "the unlit torch stops powering the lamp");
+                h.assertValueEqual(h.getBlockState(torch).getLightEmission(), 0, "unlit torch light");
+            });
+        });
+    }
+
+    @GameTest(structure = ARENA)
+    public void technicolorTorchColorTravelsWithTheItem(GameTestHelper h) {
+        Player player = h.makeMockPlayer(GameType.CREATIVE);
+        int color = 0x3366FF;
+        BlockPos support = new BlockPos(4, 2, 4);
+        h.setBlock(support, Blocks.STONE);
+        useOn(player, coloredTorch(color), h.absolutePos(support), Direction.UP);
+        BlockPos torch = h.absolutePos(support.above());
+        TechnicolorTorchBlockEntity be = h.getBlockEntity(support.above(), TechnicolorTorchBlockEntity.class);
+        h.assertValueEqual(be.color(), color, "placed torch color");
+        assertDropsColor(h, torch, color);
+
+        BlockPos wallSupport = new BlockPos(10, 2, 10);
+        h.setBlock(wallSupport, Blocks.STONE);
+        useOn(player, coloredTorch(color), h.absolutePos(wallSupport), Direction.NORTH);
+        BlockPos wallTorch = h.absolutePos(wallSupport.north());
+        h.assertValueEqual(h.getBlockEntity(wallSupport.north(), TechnicolorTorchBlockEntity.class).color(), color, "placed wall torch color");
+        assertDropsColor(h, wallTorch, color);
+
+        BlockPos plainSupport = new BlockPos(4, 2, 10);
+        h.setBlock(plainSupport, Blocks.STONE);
+        place(h, player, ModItems.TECHNICOLOR_TORCH, plainSupport, Direction.UP);
+        h.assertValueEqual(h.getBlockEntity(plainSupport.above(), TechnicolorTorchBlockEntity.class).color(), TechnicolorTorchBlockEntity.DEFAULT_COLOR,
+            "uncolored torch");
+        List<ItemStack> plainDrops = drops(h, h.absolutePos(plainSupport.above()));
+        h.assertTrue(plainDrops.size() == 1 && ItemStack.isSameItemSameComponents(plainDrops.getFirst(), new ItemStack(ModItems.TECHNICOLOR_TORCH)),
+            "an uncolored torch drops a plain item that stacks with crafted ones: " + plainDrops);
+        h.succeed();
+    }
+
+    private static List<ItemStack> drops(GameTestHelper h, BlockPos absPos) {
+        return Block.getDrops(h.getLevel().getBlockState(absPos), h.getLevel(), absPos, h.getLevel().getBlockEntity(absPos), null, ItemStack.EMPTY);
+    }
+
+    private static void assertDropsColor(GameTestHelper h, BlockPos absPos, int color) {
+        List<ItemStack> drops = drops(h, absPos);
+        h.assertValueEqual(drops.size(), 1, "drop count at " + absPos);
+        ItemStack drop = drops.getFirst();
+        h.assertTrue(drop.is(ModItems.TECHNICOLOR_TORCH), "dropped " + drop);
+        DyedItemColor dyed = drop.get(DataComponents.DYED_COLOR);
+        h.assertTrue(dyed != null && dyed.rgb() == color, "dropped color " + dyed);
+    }
+
+    @GameTest(structure = ARENA)
+    @SuppressWarnings("removal")
+    public void technicolorTorchColorNeedsReach(GameTestHelper h) {
+        BlockPos support = new BlockPos(6, 2, 6);
+        h.setBlock(support, Blocks.STONE);
+        h.setBlock(support.above(), ModBlocks.TECHNICOLOR_TORCH);
+        BlockPos torch = h.absolutePos(support.above());
+        TechnicolorTorchBlockEntity be = h.getBlockEntity(support.above(), TechnicolorTorchBlockEntity.class);
+        ServerPlayer player = h.makeMockServerPlayerInLevel();
+        try {
+            Vec3 near = Vec3.atCenterOf(torch.north(2));
+            player.setPos(near.x, near.y, near.z);
+            h.assertTrue(TechnicolorTorchBlockEntity.setColorAsPlayer(player, torch, 0xFF8000), "recolor from nearby");
+            h.assertValueEqual(be.color(), 0xFF8000, "color after recoloring");
+            h.assertTrue(TechnicolorTorchBlockEntity.setColorAsPlayer(player, torch, 0x7F123456), "recolor with stray alpha bits");
+            h.assertValueEqual(be.color(), 0x123456, "alpha is dropped");
+
+            Vec3 away = Vec3.atCenterOf(torch.north(20));
+            player.setPos(away.x, away.y, away.z);
+            h.assertFalse(TechnicolorTorchBlockEntity.setColorAsPlayer(player, torch, 0x00FF00), "recolor from far away");
+            h.assertValueEqual(be.color(), 0x123456, "color after a refused recolor");
+            h.assertFalse(TechnicolorTorchBlockEntity.setColorAsPlayer(player, h.absolutePos(support), 0x00FF00), "recolor something that is not a torch");
         } finally {
             h.getLevel().getServer().getPlayerList().remove(player);
         }
