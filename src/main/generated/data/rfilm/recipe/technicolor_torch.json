@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "B": "minecraft:blue_stained_glass",
+    "G": "minecraft:green_stained_glass",
+    "R": "minecraft:red_stained_glass",
+    "|": "minecraft:redstone_torch"
+  },
+  "pattern": [
+    "RGB",
+    " | "
+  ],
+  "result": {
+    "id": "rfilm:technicolor_torch"
+  }
+}

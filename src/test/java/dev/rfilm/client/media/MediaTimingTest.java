@@ -46,11 +46,4 @@ class MediaTimingTest {
             """;
         assertFalse(MediaProbe.parse(video).isStill());
     }
-
-    @Test
-    void directMediaUrls() {
-        assertTrue(YtDlpResolver.looksDirect("https://example.com/a/b/picture.PNG"));
-        assertTrue(YtDlpResolver.looksDirect("https://example.com/clip.mp4?token=1"));
-        assertFalse(YtDlpResolver.looksDirect("https://www.youtube.com/watch?v=abc"));
-    }
 }

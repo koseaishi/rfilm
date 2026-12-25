@@ -6,10 +6,13 @@ import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricBlockLootSubProvider;
 import net.minecraft.advancements.predicates.StatePropertiesPredicate;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
+import net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.level.storage.loot.predicates.MatchBlock;
 
 import java.util.concurrent.CompletableFuture;
@@ -28,6 +31,9 @@ public class RfilmBlockLootProvider extends FabricBlockLootSubProvider {
         controllerOnly(ModBlocks.SPEAKER_SMALL);
         controllerOnly(ModBlocks.SPEAKER_MEDIUM);
         controllerOnly(ModBlocks.SPEAKER_LARGE);
+        add(ModBlocks.TECHNICOLOR_TORCH, LootTable.lootTable().withPool(applyExplosionCondition(ModBlocks.TECHNICOLOR_TORCH, LootPool.lootPool()
+            .add(LootItem.lootTableItem(ModBlocks.TECHNICOLOR_TORCH)
+                .apply(CopyComponentsFunction.copyComponentsFromBlockEntity(LootContextParams.BLOCK_ENTITY).include(DataComponents.DYED_COLOR))))));
     }
 
     private void controllerOnly(Block block) {

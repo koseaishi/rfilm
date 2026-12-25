@@ -162,13 +162,16 @@ public final class AudioStream implements AutoCloseable {
 
             preroll(in, chunk, pcm);
             boolean pausedForFreeze = false;
+            boolean resumeAfterFreeze = false;
             while (!closed) {
                 if (frozen.getAsBoolean()) {
                     if (!pausedForFreeze) {
-                        al(() -> {
-                            if (AL10.alGetSourcei(source, AL10.AL_SOURCE_STATE) == AL10.AL_PLAYING) {
-                                AL10.alSourcePause(source);
+                        resumeAfterFreeze = al(() -> {
+                            if (AL10.alGetSourcei(source, AL10.AL_SOURCE_STATE) != AL10.AL_PLAYING) {
+                                return false;
                             }
+                            AL10.alSourcePause(source);
+                            return true;
                         });
                         pausedForFreeze = true;
                     }
@@ -178,7 +181,10 @@ public final class AudioStream implements AutoCloseable {
                 }
                 if (pausedForFreeze) {
                     pausedForFreeze = false;
-                    al(() -> AL10.alSourcePlay(source));
+                    // Playing a stopped source would replay the stale buffers still queued on it.
+                    if (resumeAfterFreeze) {
+                        al(() -> AL10.alSourcePlay(source));
+                    }
                 }
 
                 int state = al(() -> {
@@ -252,11 +258,7 @@ public final class AudioStream implements AutoCloseable {
                 Thread.sleep((long) drift);
                 al(() -> AL10.alSourcePlay(source));
             } else {
-                al(() -> {
-                    AL10.alSourceStop(source);
-                    unqueueProcessed();
-                    resetQueue();
-                });
+                al(this::resetQueue);
             }
             smoothedDrift = 0;
             al(() -> AL10.alSourcef(source, AL10.AL_PITCH, 1.0F));
@@ -371,8 +373,13 @@ public final class AudioStream implements AutoCloseable {
 
     /// OpenAL calls: only from inside [#al].
     private void resetQueue() {
+        // A source stopped before it ever played stays in its initial state, where no buffer counts as processed, so
+        // they can't be unqueued: detaching them all is the only way to get every buffer back.
         AL10.alSourceStop(source);
-        unqueueProcessed();
+        AL10.alSourcei(source, AL10.AL_BUFFER, 0);
+        for (QueuedBuffer q : queued) {
+            free.add(q.buffer());
+        }
         queued.clear();
         queueHeadFrame = readFrames;
     }

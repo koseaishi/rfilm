@@ -1,30 +1,26 @@
 package dev.rfilm.test;
 
+import com.mojang.blaze3d.platform.InputConstants;
+import com.sun.net.httpserver.HttpServer;
 import dev.rfilm.block.PanelBlock;
 import dev.rfilm.block.ProjectorBlock;
 import dev.rfilm.block.RtvBlock;
 import dev.rfilm.block.entity.ScreenBlockEntity;
+import dev.rfilm.block.entity.TechnicolorTorchBlockEntity;
 import dev.rfilm.client.ClientConfig;
 import dev.rfilm.client.gui.LocalFilePicker;
 import dev.rfilm.client.gui.LocalFileScreen;
 import dev.rfilm.client.gui.MediaControlScreen;
 import dev.rfilm.client.gui.MediaTarget;
 import dev.rfilm.client.gui.PhoneScreen;
+import dev.rfilm.client.gui.TechnicolorTorchScreen;
 import dev.rfilm.client.interact.ScreenInteraction;
 import dev.rfilm.client.media.BinaryLocator;
 import dev.rfilm.client.media.ClientClock;
 import dev.rfilm.client.media.MediaPlayer;
 import dev.rfilm.client.media.PhoneSession;
 import dev.rfilm.client.media.PlayerManager;
-import dev.rfilm.client.projection.CpuRaycaster;
-import dev.rfilm.client.projection.ProjectionCompute;
-import dev.rfilm.client.projection.ProjectionManager;
-import dev.rfilm.client.projection.ProjectionMath;
-import dev.rfilm.client.projection.ProjectionMesh;
-import dev.rfilm.client.projection.ProjectionQuality;
-import dev.rfilm.client.projection.ProjectionRaycaster;
-import dev.rfilm.client.projection.RaycastJob;
-import dev.rfilm.client.projection.RaycastResult;
+import dev.rfilm.client.projection.ProjectorTracker;
 import dev.rfilm.client.render.ScreenEffects;
 import dev.rfilm.media.MediaSource;
 import dev.rfilm.media.PlaybackState;
@@ -42,15 +38,18 @@ import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotCompa
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.CloudStatus;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ParticleStatus;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
@@ -59,11 +58,15 @@ import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
@@ -105,7 +108,9 @@ public class RfilmClientGameTest implements FabricClientGameTest {
             syncThroughThePlayersGui(scene, video);
             predictionAndPause(scene);
             audioSurvivesSoundEngineRestarts(scene);
+            audioStartsFromSlowStream(scene, clip, video);
             typedPathChoosesLocalFile(context, clip);
+            technicolorTorch(scene);
 
             if (BinaryLocator.find(BinaryLocator.Tool.FFMPEG).isEmpty()) {
                 System.out.println("[rfilm-test] ffmpeg not found: skipping the display tests");
@@ -123,7 +128,7 @@ public class RfilmClientGameTest implements FabricClientGameTest {
             smallRtvImageLandscapeAndPortrait(scene, image);
             largeRtvStanding(scene, video);
             panelScreens(scene, image);
-            projector(scene, image);
+            projector(scene, image, video);
             phone(scene, image);
             controlScreen(scene);
             breakingTheScreenReleasesItsPlayer(scene);
@@ -245,6 +250,64 @@ public class RfilmClientGameTest implements FabricClientGameTest {
         }, 200);
         sendControl(scene, RfilmPayloads.Action.LOOP, 0);
         sendControl(scene, RfilmPayloads.Action.PAUSE, 0);
+    }
+
+    /// Network streams take a while to deliver their first samples, longer than the audio's pre-roll head start, so
+    /// the pre-roll starts over. That used to leave every OpenAL buffer stuck on the source, silencing the stream.
+    private static void audioStartsFromSlowStream(Scene scene, Path clip, MediaSource video) {
+        ClientGameTestContext context = scene.context;
+        HttpServer server = slowServer(clip);
+        try {
+            String url = "http://127.0.0.1:" + server.getAddress().getPort() + "/clip.mp4";
+            scene.setMedia(CONTROLLER, MediaSource.online(url, "clip", video.durationMs()));
+            sendControl(scene, RfilmPayloads.Action.LOOP, 1);
+            sendControl(scene, RfilmPayloads.Action.PLAY, 0);
+            context.waitFor(_ -> {
+                MediaPlayer player = PlayerManager.playerAt(CONTROLLER);
+                return player != null && player.loudness() > 0;
+            }, 400);
+        } finally {
+            server.stop(0);
+        }
+        sendControl(scene, RfilmPayloads.Action.LOOP, 0);
+        sendControl(scene, RfilmPayloads.Action.PAUSE, 0);
+        scene.setMedia(CONTROLLER, video);
+    }
+
+    private static final long SLOW_SERVER_DELAY_MS = 700;
+
+    private static HttpServer slowServer(Path file) {
+        try {
+            byte[] bytes = Files.readAllBytes(file);
+            HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+            server.setExecutor(Executors.newCachedThreadPool(Thread.ofPlatform().daemon().factory()));
+            server.createContext("/", exchange -> {
+                try (exchange) {
+                    Thread.sleep(SLOW_SERVER_DELAY_MS);
+                    int from = 0;
+                    String range = exchange.getRequestHeaders().getFirst("Range");
+                    if (range != null && range.startsWith("bytes=")) {
+                        String start = range.substring("bytes=".length(), range.indexOf('-'));
+                        from = start.isEmpty() ? 0 : Math.min(Integer.parseInt(start), bytes.length);
+                    }
+                    exchange.getResponseHeaders().set("Content-Type", "video/mp4");
+                    exchange.getResponseHeaders().set("Accept-Ranges", "bytes");
+                    if (range != null) {
+                        exchange.getResponseHeaders().set("Content-Range", "bytes " + from + "-" + (bytes.length - 1) + "/" + bytes.length);
+                    }
+                    exchange.sendResponseHeaders(range != null ? 206 : 200, bytes.length - from);
+                    exchange.getResponseBody().write(bytes, from, bytes.length - from);
+                } catch (InterruptedException _) {
+                    Thread.currentThread().interrupt();
+                } catch (IOException _) {
+                    // ffmpeg hung up (it was closed or seeked elsewhere).
+                }
+            });
+            server.start();
+            return server;
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     // ---------------------------------------------------------------- displays
@@ -374,10 +437,11 @@ public class RfilmClientGameTest implements FabricClientGameTest {
         assertScreenshot(scene.context, "panels_floor_image");
     }
 
-    private static void projector(Scene scene, MediaSource image) {
+    private static void projector(Scene scene, MediaSource image, MediaSource video) {
         // On a block, so the picture (centered on the lens) clears the ground. A block in the beam casts a shadow on
-        // the wall, and the pillars beside the beam catch the picture on their sides (fancy mode only).
+        // the wall, and the pillars beside the beam catch the picture on their sides.
         BlockPos projector = new BlockPos(100, -59, 0);
+        BlockPos shadowCaster = new BlockPos(100, -59, 4);
         scene.runOnServer(level -> {
             level.setBlockAndUpdate(projector.below(), Blocks.STONE.defaultBlockState());
             for (int x = 92; x <= 108; x++) {
@@ -385,7 +449,7 @@ public class RfilmClientGameTest implements FabricClientGameTest {
                     level.setBlockAndUpdate(new BlockPos(x, y, 8), Blocks.STONE.defaultBlockState());
                 }
             }
-            level.setBlockAndUpdate(new BlockPos(100, -59, 4), Blocks.STONE.defaultBlockState());
+            level.setBlockAndUpdate(shadowCaster, Blocks.STONE.defaultBlockState());
             for (int y = -60; y <= -57; y++) {
                 level.setBlockAndUpdate(new BlockPos(102, y, 6), Blocks.STONE.defaultBlockState());
                 level.setBlockAndUpdate(new BlockPos(98, y, 6), Blocks.STONE.defaultBlockState());
@@ -397,85 +461,88 @@ public class RfilmClientGameTest implements FabricClientGameTest {
         scene.view(100.5, -57.8, -4.5, 0.0F, 8.0F);
         scene.waitForPicture(projector);
         scene.waitForProjection(projector);
-        assertScreenshot(scene.context, "projector_fancy_day");
+        assertScreenshot(scene.context, "projector_day");
 
         scene.singleplayer.getServer().runCommand("time set midnight");
         scene.connection.waitForClientboundPackets();
         scene.context.waitTicks(25);
-        assertScreenshot(scene.context, "projector_fancy_night");
-
-        scene.context.runOnClient(_ -> {
-            ClientConfig.get().projection = ProjectionQuality.FAST;
-            ProjectionManager.invalidateAll();
-        });
-        scene.context.waitTicks(25);
-        assertScreenshot(scene.context, "projector_fast_night");
-        scene.context.runOnClient(_ -> {
-            ClientConfig.get().projection = ProjectionQuality.FANCY;
-            ProjectionManager.invalidateAll();
-        });
+        assertScreenshot(scene.context, "projector_night");
         scene.singleplayer.getServer().runCommand("time set noon");
         scene.connection.waitForClientboundPackets();
 
-        gpuMatchesCpu(scene, projector);
+        projectionFollowsBlockChanges(scene, projector, shadowCaster);
+        projectionFollowsChunkLoading(scene, projector);
+        projectionsStayInTheirLevel(scene, projector);
+
+        // The subtitle is projected over the picture, bending around the pillars with it, rather than drawn flat.
+        scene.setMedia(projector, video);
+        scene.pauseAt(projector, 1_500);
+        scene.waitForPicture(projector);
+        assertScreenshot(scene.context, "projector_subtitles");
+
+        scene.runOnServer(level -> level.removeBlock(projector, false));
+        scene.connection.waitForClientboundPackets();
+        scene.context.waitTick();
+        scene.context.runOnClient(mc -> {
+            if (projectors(mc).isTracked(projector) || projectors(mc).trackedSections() != 0) {
+                throw new AssertionError("The removed projector still tracks " + projectors(mc).trackedSections() + " sections");
+            }
+        });
     }
 
-    /// The compute shader (Vulkan or OpenGL, whichever the game uses) gives the same projection as the CPU code.
-    private static void gpuMatchesCpu(Scene scene, BlockPos projector) {
-        scene.context.waitFor(_ -> {
-            ProjectionCompute.get();
-            return ProjectionCompute.activeName() != null;
-        }, 400);
-        String name = scene.context.computeOnClient(_ -> ProjectionCompute.activeName());
-        System.out.println("[rfilm-test] projections computed with " + name);
-        if (!Boolean.getBoolean("rfilm.projection.cpu") && "CPU".equals(name)) {
-            throw new AssertionError("Projections fell back to the CPU: the GPU compute path failed (see the log)");
-        }
-        RaycastJob job = scene.context.computeOnClient(mc -> {
-            int[] occupancy = ProjectionManager.scan(Objects.requireNonNull(mc.level), projector, Direction.SOUTH);
-            float[] tan = ProjectionMath.tangents(16.0 / 9.0);
-            return new RaycastJob(occupancy, ProjectionMath.candidateFaces(occupancy, tan[0], tan[1]), tan[0], tan[1]);
+    /// The shared scan sees a block change as soon as it arrives, and the mesh follows on the next frame rather than
+    /// after a recompute interval.
+    private static void projectionFollowsBlockChanges(Scene scene, BlockPos projector, BlockPos shadowCaster) {
+        scene.context.runOnClient(mc -> {
+            if (!projectors(mc).occludes(shadowCaster)) {
+                throw new AssertionError("The block in the beam is not seen as occluding");
+            }
         });
-        ProjectionRaycaster.Pending pending = scene.context.computeOnClient(_ -> ProjectionCompute.get().submit(job));
-        @Nullable RaycastResult[] gpu = new RaycastResult[1];
-        scene.context.waitFor(_ -> {
-            try {
-                gpu[0] = pending.poll();
-            } catch (Exception e) {
-                throw new AssertionError("GPU raycast failed", e);
+        scene.runOnServer(level -> level.removeBlock(shadowCaster, false));
+        scene.connection.waitForClientboundPackets();
+        scene.context.runOnClient(mc -> {
+            if (projectors(mc).occludes(shadowCaster)) {
+                throw new AssertionError("The removed block still occludes");
             }
-            return gpu[0] != null;
-        }, 200);
-        RaycastResult gpuResult = Objects.requireNonNull(gpu[0]);
-        RaycastResult cpu = CpuRaycaster.run(job);
+        });
+        // Two ticks rather than one: the light update the server sends after the block marks the mesh dirty once more.
+        scene.context.waitFor(mc -> projectors(mc).quadCount(projector) > 0, 2);
+        scene.context.waitTicks(15);
+        assertScreenshot(scene.context, "projector_block_removed");
+    }
 
-        int faces = job.faces().length;
-        int lit = 0;
-        int differing = 0;
-        int shadowed = 0;
-        for (int f = 0; f < faces; f++) {
-            lit += Integer.bitCount(cpu.masks()[f]);
-            differing += Integer.bitCount(cpu.masks()[f] ^ gpuResult.masks()[f]);
-            if (cpu.masks()[f] != 0 && cpu.masks()[f] != 0xFFFF) {
-                shadowed++;
+    /// Leaving unloads the chunks around the projector (and the projector with them); coming back loads them again.
+    private static void projectionFollowsChunkLoading(Scene scene, BlockPos projector) {
+        scene.view(100.5, -57.8, 4000.5, 0.0F, 8.0F);
+        scene.context.waitFor(mc -> !projectors(mc).isTracked(projector) && projectors(mc).trackedSections() == 0, 400);
+        scene.view(100.5, -57.8, -4.5, 0.0F, 8.0F);
+        scene.waitForPicture(projector);
+        scene.waitForProjection(projector);
+        assertScreenshot(scene.context, "projector_block_removed");
+    }
+
+    /// Each level has its own tracker: another dimension starts with nothing tracked, and coming back to a new level
+    /// object builds the projection afresh.
+    private static void projectionsStayInTheirLevel(Scene scene, BlockPos projector) {
+        ProjectorTracker overworld = scene.context.computeOnClient(RfilmClientGameTest::projectors);
+        scene.singleplayer.getServer().runCommand("execute in minecraft:the_nether run tp @a 100.5 64 0.5");
+        scene.connection.waitForClientboundPackets();
+        scene.context.waitFor(mc -> mc.level != null && mc.level.dimension() == Level.NETHER, 400);
+        scene.context.runOnClient(mc -> {
+            if (projectors(mc).trackedSections() != 0) {
+                throw new AssertionError("The nether tracks " + projectors(mc).trackedSections() + " sections");
             }
+        });
+        scene.singleplayer.getServer().runCommand("execute in minecraft:overworld run tp @a 100.5 -57.8 -4.5");
+        scene.connection.waitForClientboundPackets();
+        scene.context.waitFor(mc -> mc.level != null && mc.level.dimension() == Level.OVERWORLD, 400);
+        scene.view(100.5, -57.8, -4.5, 0.0F, 8.0F);
+        if (scene.context.computeOnClient(RfilmClientGameTest::projectors) == overworld) {
+            throw new AssertionError("The overworld kept its old tracker");
         }
-        float uvError = 0;
-        for (int i = 0; i < cpu.uvs().length; i++) {
-            uvError = Math.max(uvError, Math.abs(cpu.uvs()[i] - gpuResult.uvs()[i]));
-        }
-        System.out.printf(Locale.ROOT, "[rfilm-test] %d faces, %d lit parts, %d differ, %d partly shadowed faces, UV error %.2e%n",
-            faces, lit, differing, shadowed, uvError);
-        if (faces < 20 || lit < 100 || shadowed == 0) {
-            throw new AssertionError("Test scene too simple: " + faces + " faces, " + lit + " lit");
-        }
-        // Float rounding may differ between GPU and CPU on rays grazing an edge; anything more is a real difference.
-        if (differing > lit / 200) {
-            throw new AssertionError(differing + " of " + lit + " lit parts differ between " + name + " and the CPU");
-        }
-        if (uvError > 1.0E-4F) {
-            throw new AssertionError("UVs differ by " + uvError + " between " + name + " and the CPU");
-        }
+        scene.waitForPicture(projector);
+        scene.waitForProjection(projector);
+        assertScreenshot(scene.context, "projector_block_removed");
     }
 
     private static void phone(Scene scene, MediaSource image) {
@@ -550,6 +617,92 @@ public class RfilmClientGameTest implements FabricClientGameTest {
         assertScreenshot(scene.context, "speakers_back");
     }
 
+    // ---------------------------------------------------------------- technicolor torch
+
+    private static void technicolorTorch(Scene scene) {
+        ClientGameTestContext context = scene.context;
+        // West of the RTVs, so the screenshots look away from their moving pictures.
+        BlockPos standing = new BlockPos(-10, -60, 2);
+        BlockPos wall = new BlockPos(-10, -60, 4);
+        scene.placeOnServer(ModItems.TECHNICOLOR_TORCH, standing.below(), Direction.UP, 0.0F);
+        scene.placeOnServer(ModItems.TECHNICOLOR_TORCH, wall.west(), Direction.EAST, 0.0F);
+        // The torches give off dust every frame, too fast for clearing the particles to keep the screenshots steady.
+        ParticleStatus particles = context.computeOnClient(mc -> mc.options.particles().get());
+        boolean hudHidden = context.computeOnClient(mc -> mc.gui.hud.isHidden());
+        context.runOnClient(mc -> {
+            mc.options.particles().set(ParticleStatus.MINIMAL);
+            if (!mc.gui.hud.isHidden()) {
+                mc.gui.hud.toggle();
+            }
+        });
+
+        scene.stand(-7.5, 3.0, 90.0F, 25.0F);
+        context.getInput().lookAt(standing);
+        context.getInput().pressKey(options -> options.keyUse);
+        context.waitFor(mc -> mc.gui.screen() instanceof TechnicolorTorchScreen, 100);
+        for (int i = 0; i < 7; i++) {
+            context.getInput().pressKey(InputConstants.KEY_BACKSPACE);
+        }
+        context.getInput().typeChars("#3080FF");
+        context.waitTicks(2);
+        assertEquals(0x3080FF, context.computeOnClient(mc -> ((TechnicolorTorchScreen) Objects.requireNonNull(mc.gui.screen())).rgb()),
+            "color picked by typing");
+        assertScreenshot(context, "technicolor_torch_screen");
+        context.clickScreenButton("gui.done");
+        scene.connection.waitForServerboundPackets();
+        scene.connection.waitForClientboundPackets();
+        assertEquals(0x3080FF, scene.singleplayer.getServer().computeOnServer(_ -> torch(scene.connection.getServerLevel().getBlockEntity(standing)).color()),
+            "server torch color");
+        assertEquals(0x3080FF, context.computeOnClient(_ -> torch(scene.connection.getClientLevel().getBlockEntity(standing)).color()),
+            "client torch color");
+
+        // Recolored without the client asking: the update packet alone must get the flame re-tinted.
+        scene.runOnServer(level -> torch(level.getBlockEntity(wall)).setColor(0xFF3020));
+        scene.connection.waitForClientboundPackets();
+        // Standing rather than a spectator view: creative players keep flying after spectator mode, which widens the
+        // view and would throw off the later screenshots.
+        scene.stand(-7.5, 3.0, 90.0F, 25.0F);
+        // A torch in the hotbar but not in hand: the GUI renders item tints differently from the hand.
+        scene.runOnServer(_ -> {
+            ServerPlayer player = scene.connection.getServerPlayer();
+            player.getInventory().setSelectedSlot(0);
+            player.getInventory().setItem(0, ItemStack.EMPTY);
+            player.getInventory().setItem(1, new ItemStack(ModItems.TECHNICOLOR_TORCH));
+        });
+        scene.connection.waitForClientboundPackets();
+        context.waitTicks(5);
+        // Getting the torch unlocks recipes, and the toast's slide-in would make the screenshot timing dependent.
+        context.runOnClient(mc -> {
+            mc.gui.toastManager().clear();
+            mc.gui.hud.toggle();
+        });
+        context.waitTicks(1);
+        assertScreenshot(context, "technicolor_torches");
+        context.runOnClient(mc -> mc.gui.hud.toggle());
+        scene.runOnServer(_ -> scene.connection.getServerPlayer().getInventory().setItem(1, ItemStack.EMPTY));
+
+        context.runOnClient(mc -> {
+            mc.options.particles().set(particles);
+            if (mc.gui.hud.isHidden() != hudHidden) {
+                mc.gui.hud.toggle();
+            }
+        });
+        scene.runOnServer(level -> {
+            level.removeBlock(standing, false);
+            level.removeBlock(wall, false);
+            level.setBlockAndUpdate(standing.below(), Blocks.GRASS_BLOCK.defaultBlockState());
+            level.removeBlock(wall.west(), false);
+        });
+        scene.connection.waitForClientboundPackets();
+    }
+
+    private static TechnicolorTorchBlockEntity torch(@Nullable Object be) {
+        if (be instanceof TechnicolorTorchBlockEntity torch) {
+            return torch;
+        }
+        throw new AssertionError("No technicolor torch block entity: " + be);
+    }
+
     // ---------------------------------------------------------------- helpers
 
     private record Scene(ClientGameTestContext context, TestSingleplayerContext singleplayer, TestServerConnection connection) {
@@ -616,12 +769,9 @@ public class RfilmClientGameTest implements FabricClientGameTest {
             connection.waitForClientboundPackets();
         }
 
-        /// Waits until the projector's projection is computed and baked with light.
+        /// Waits until the projector's mesh is built, and a little longer for the light around it to settle.
         void waitForProjection(BlockPos pos) {
-            context.waitFor(_ -> {
-                ProjectionMesh mesh = ProjectionManager.meshAt(pos);
-                return mesh != null && mesh.polygonCount() > 0;
-            }, 400);
+            context.waitFor(mc -> projectors(mc).quadCount(pos) > 0, 400);
             context.waitTicks(15);
         }
 
@@ -665,6 +815,10 @@ public class RfilmClientGameTest implements FabricClientGameTest {
         PlaybackState client = clientState(scene, pos);
         assertEquals(server, client, "client playback state");
         return server;
+    }
+
+    private static ProjectorTracker projectors(Minecraft mc) {
+        return ProjectorTracker.of(Objects.requireNonNull(mc.level));
     }
 
     private static ScreenBlockEntity screen(@Nullable Object be) {

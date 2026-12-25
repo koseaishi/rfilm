@@ -2,17 +2,17 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "key": {
-    "G": "minecraft:glass_pane",
-    "I": "minecraft:iron_ingot",
-    "R": "minecraft:redstone"
+    "G": "#c:glass_blocks/colorless",
+    "I": "#c:ingots/iron",
+    "R": "#c:dusts/redstone",
+    "T": "rfilm:zillion_technicolor_torches"
   },
   "pattern": [
-    "IGI",
-    "GRG",
-    "IGI"
+    "GGG",
+    "TTT",
+    "IRI"
   ],
   "result": {
-    "count": 4,
     "id": "rfilm:screen_panel"
   }
 }

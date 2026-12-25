@@ -16,14 +16,6 @@ import java.util.Arrays;
 /// The grid covers every cell within [#RANGE] blocks (Chebyshev distance) in front of the projector.
 public final class ProjectionMath {
     public static final int RANGE = RfilmConstants.PROJECTOR_MAX_DISTANCE;
-    public static final int SIZE_A = 2 * RANGE + 1;
-    public static final int SIZE_B = 2 * RANGE + 1;
-    public static final int SIZE_K = RANGE + 1;
-    public static final int CELLS = SIZE_A * SIZE_B * SIZE_K;
-    public static final int OCCUPANCY_WORDS = (CELLS + 31) / 32;
-    public static final int SUBDIVISIONS = 4;
-    public static final int GRID_POINTS = SUBDIVISIONS + 1;
-    public static final int UV_PER_FACE = GRID_POINTS * GRID_POINTS;
     public static final float HALF_WIDTH_PER_BLOCK = (float) (RfilmConstants.PROJECTOR_WIDTH_PER_BLOCK / 2.0);
     public static final float APEX_Z = -0.5F;
     public static final float MIN_DEPTH = 0.5F;
@@ -34,6 +26,12 @@ public final class ProjectionMath {
     public static final int[][] TANGENT_2 = {{0, 1, 0}, {0, 1, 0}, {0, 0, 1}, {0, 0, 1}, {0, 1, 0}, {0, 1, 0}};
 
     private ProjectionMath() {
+    }
+
+    /// Which cells of the grid block the beam.
+    @FunctionalInterface
+    public interface Cells {
+        boolean occupied(int a, int b, int k);
     }
 
     /// Picture half-angle tangents {tanX, tanY}: a 16:9 frame, with the picture letterboxed inside it.
@@ -49,28 +47,7 @@ public final class ProjectionMath {
     }
 
     public static boolean inGrid(int a, int b, int k) {
-        return a >= -RANGE && a <= RANGE && b >= -RANGE && b <= RANGE && k >= 0 && k < SIZE_K;
-    }
-
-    public static int cellIndex(int a, int b, int k) {
-        return (k * SIZE_B + (b + RANGE)) * SIZE_A + (a + RANGE);
-    }
-
-    public static boolean occupied(int[] occupancy, int a, int b, int k) {
-        if (!inGrid(a, b, k)) {
-            return false;
-        }
-        int i = cellIndex(a, b, k);
-        return (occupancy[i >>> 5] & (1 << (i & 31))) != 0;
-    }
-
-    public static void setOccupied(int[] occupancy, int a, int b, int k) {
-        int i = cellIndex(a, b, k);
-        occupancy[i >>> 5] |= 1 << (i & 31);
-    }
-
-    public static int[] emptyOccupancy() {
-        return new int[OCCUPANCY_WORDS];
+        return a >= -RANGE && a <= RANGE && b >= -RANGE && b <= RANGE && k >= 0 && k <= RANGE;
     }
 
     public static int packFace(int a, int b, int k, int direction) {
@@ -120,19 +97,17 @@ public final class ProjectionMath {
         return 0.5F - y / (2.0F * (z - APEX_Z) * tanY);
     }
 
-    public static float halfWidth(float z, float tanX) {
-        return (z - APEX_Z) * tanX;
-    }
-
     /// The faces the projector could light: faces of occupied cells that are open (no occupied neighbor) and turned
-    /// toward the projector, and that are at least partly inside the beam.
-    public static int[] candidateFaces(int[] occupancy, float tanX, float tanY) {
+    /// toward the projector, and that are at least partly inside the beam. Whether each point of them is lit is up to
+    /// the shader.
+    public static int[] candidateFaces(Cells cells, float tanX, float tanY) {
         int[] faces = new int[64];
         int count = 0;
-        for (int k = 0; k < SIZE_K; k++) {
+        for (int k = 0; k <= RANGE; k++) {
             for (int b = -RANGE; b <= RANGE; b++) {
                 for (int a = -RANGE; a <= RANGE; a++) {
-                    if (!occupied(occupancy, a, b, k)) {
+                    // The projector's own cell never catches its picture.
+                    if (a == 0 && b == 0 && k == 0 || !cells.occupied(a, b, k)) {
                         continue;
                     }
                     for (int d = 0; d < 6; d++) {
@@ -142,7 +117,10 @@ public final class ProjectionMath {
                         if (toward >= 0) {
                             continue;
                         }
-                        if (occupied(occupancy, a + n[0], b + n[1], k + n[2])) {
+                        int na = a + n[0];
+                        int nb = b + n[1];
+                        int nk = k + n[2];
+                        if (inGrid(na, nb, nk) && cells.occupied(na, nb, nk)) {
                             continue;
                         }
                         int face = packFace(a, b, k, d);
@@ -183,7 +161,7 @@ public final class ProjectionMath {
         if (!anyInFront) {
             return false;
         }
-        // Faces crossing the projector's front plane are kept: some of their parts may be lit.
+        // Faces crossing the projector's front plane are kept: some of their points may be lit.
         for (int i = 0; i < 4; i++) {
             if (facePoint(face, i & 1, i >> 1)[2] <= MIN_DEPTH) {
                 return true;

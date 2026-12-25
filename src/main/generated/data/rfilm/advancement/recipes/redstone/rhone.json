@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "rfilm:rhone"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    },
+    "has_zillion_technicolor_torches": {
+      "conditions": {
+        "items": [
+          {
+            "items": "rfilm:zillion_technicolor_torches"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_zillion_technicolor_torches"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "rfilm:rhone"
+    ]
+  }
+}

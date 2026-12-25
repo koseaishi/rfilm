@@ -75,8 +75,10 @@ if (project.hasProperty("graphicsBackend")) {
     }
 }
 
-// Hand-made models that replace generated ones, written by the Slapdash Pixel Editor (see ModelOverrides).
+// The hand-written half of en_us.json, merged into the generated half, and the hand-made models that replace generated ones.
 loom.runs.matching { it.name == "datagen" }.configureEach {
+    vmArg "-Drfilm.datagen.langTemplate=${file("src/main/lang/en_us.json")}"
+    // Written by the Slapdash Pixel Editor (see ModelOverrides).
     vmArg "-Drfilm.datagen.modelOverrides=${file("model_overrides.json")}"
     vmArg "-Drfilm.datagen.handMadeAssets=${file("src/main/resources/assets/rfilm")}"
 }
@@ -113,6 +115,8 @@ tasks.withType(JavaCompile).configureEach {
         option("NullAway:OnlyNullMarked", "true")
         option("NullAway:JSpecifyMode", "true")
         option("NullAway:HandleTestAssertionLibraries", "true")
+        // Mixin fills in @Shadow fields from the target class.
+        option("NullAway:ExcludedFieldAnnotations", "org.spongepowered.asm.mixin.Shadow")
     }
 }
 
@@ -131,10 +135,10 @@ sourceSets.configureEach { sourceSet ->
     }
 }
 
-// The build scripts and docs outside the source sets.
+// The build scripts, docs and language template outside the source sets.
 tasks.register("checkstyleBuildFiles", Checkstyle) {
     source(fileTree(projectDir) {
-        include("*.gradle", "*.properties", "*.md", "*.xml", ".github/**/*.yml", ".editorconfig")
+        include("*.gradle", "*.properties", "*.md", "*.xml", ".github/**/*.yml", ".editorconfig", "src/main/lang/*.json")
     })
     classpath = files()
 }

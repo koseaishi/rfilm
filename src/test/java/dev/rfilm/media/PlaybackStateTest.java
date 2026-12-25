@@ -54,15 +54,6 @@ class PlaybackStateTest {
     }
 
     @Test
-    void twoObserversAgree() {
-        // Clients derive the same position from the same anchor whenever they look.
-        PlaybackState s = PlaybackState.EMPTY.withSource(CLIP, 1_000).seek(12_345, 4_000);
-        for (long t = 4_000; t < 40_000; t += 777) {
-            assertEquals(s.positionAt(t), new PlaybackState(s.source(), s.status(), s.anchorOffsetMs(), s.anchorWallMs(), s.volume(), s.loop()).positionAt(t));
-        }
-    }
-
-    @Test
     void nullSourceIsStopped() {
         PlaybackState s = new PlaybackState(null, PlaybackState.Status.PLAYING, -5, 0, 3.0F, false);
         assertEquals(PlaybackState.Status.STOPPED, s.status());

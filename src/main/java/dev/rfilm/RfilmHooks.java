@@ -14,6 +14,8 @@ public final class RfilmHooks {
         void openPhone();
 
         void openRemote(ItemStack remote);
+
+        void openTorchColor(BlockPos pos);
     }
 
     private static Client client = new Client() {
@@ -27,6 +29,10 @@ public final class RfilmHooks {
 
         @Override
         public void openRemote(ItemStack remote) {
+        }
+
+        @Override
+        public void openTorchColor(BlockPos pos) {
         }
     };
 

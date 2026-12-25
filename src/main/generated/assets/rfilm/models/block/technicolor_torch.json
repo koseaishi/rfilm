@@ -1,0 +1,7 @@
+{
+  "parent": "rfilm:block/template_technicolor_torch",
+  "textures": {
+    "flame": "rfilm:block/technicolor_torch_flame",
+    "stick": "rfilm:block/technicolor_torch_stick"
+  }
+}

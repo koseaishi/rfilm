@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "ingredients": [
+    "rfilm:technicolor_torch",
+    "#c:rods/blaze"
+  ],
+  "result": {
+    "id": "rfilm:zillion_technicolor_torches"
+  }
+}

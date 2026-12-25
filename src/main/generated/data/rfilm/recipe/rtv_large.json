@@ -2,11 +2,15 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "key": {
-    "T": "rfilm:rtv_small"
+    "I": "#c:ingots/iron",
+    "P": "rfilm:screen_panel",
+    "R": "#c:dusts/redstone",
+    "S": "#c:stones"
   },
   "pattern": [
-    "TT",
-    "TT"
+    "SIS",
+    "IPI",
+    "SRS"
   ],
   "result": {
     "id": "rfilm:rtv_large"

@@ -62,11 +62,11 @@
     }
   ],
   "textures": {
-    "back": "rfilm:block/large_screen_back_2",
-    "back_left": "rfilm:block/large_screen_back_left_2",
-    "back_right": "rfilm:block/large_screen_back_right_2",
-    "front": "rfilm:block/screen_off_new",
+    "back": "rfilm:block/rtv_large_back_2",
+    "back_left": "rfilm:block/rtv_large_back_left_2",
+    "back_right": "rfilm:block/rtv_large_back_right_2",
+    "front": "rfilm:block/rtv_large_front",
     "particle": "#back",
-    "side": "rfilm:block/large_screen_side"
+    "side": "rfilm:block/rtv_large_side"
   }
 }

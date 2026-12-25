@@ -5,11 +5,13 @@ import dev.rfilm.Rfilm;
 import dev.rfilm.block.PanelBlock;
 import dev.rfilm.block.RtvBlock;
 import dev.rfilm.block.SpeakerBlock;
+import dev.rfilm.block.entity.TechnicolorTorchBlockEntity;
 import dev.rfilm.client.datagen.RfilmTemplateModelProvider.SpeakerCell;
 import dev.rfilm.registry.ModBlocks;
 import dev.rfilm.registry.ModItems;
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
+import net.minecraft.client.color.item.Dye;
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
 import net.minecraft.client.data.models.MultiVariant;
@@ -28,8 +30,11 @@ import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
+import net.minecraft.util.CommonColors;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 
 import java.util.ArrayList;
@@ -42,6 +47,8 @@ import java.util.function.Supplier;
 public class RfilmModelProvider extends FabricModelProvider {
     private static final TextureSlot LEFT = TextureSlot.create("left");
     private static final TextureSlot RIGHT = TextureSlot.create("right");
+    private static final TextureSlot STICK = TextureSlot.create("stick");
+    private static final TextureSlot FLAME = TextureSlot.create("flame");
 
     private static final ModelTemplate SLAB_PANEL = template(RfilmTemplateModelProvider.SLAB_PANEL, TextureSlot.FRONT, TextureSlot.BACK, TextureSlot.SIDE);
     private static final ModelTemplate SPEAKER_SMALL = template(RfilmTemplateModelProvider.SPEAKER_SMALL,
@@ -50,6 +57,10 @@ public class RfilmModelProvider extends FabricModelProvider {
     private static final ModelTemplate PANEL_EDGE_DOWN = template(RfilmTemplateModelProvider.PANEL_EDGE_DOWN, TextureSlot.SIDE);
     private static final ModelTemplate PANEL_EDGE_LEFT = template(RfilmTemplateModelProvider.PANEL_EDGE_LEFT, TextureSlot.SIDE);
     private static final ModelTemplate PANEL_EDGE_RIGHT = template(RfilmTemplateModelProvider.PANEL_EDGE_RIGHT, TextureSlot.SIDE);
+    private static final ModelTemplate TORCH = template(RfilmTemplateModelProvider.TECHNICOLOR_TORCH, STICK, FLAME);
+    private static final ModelTemplate TORCH_UNLIT = template(RfilmTemplateModelProvider.TECHNICOLOR_TORCH_UNLIT, STICK, FLAME);
+    private static final ModelTemplate WALL_TORCH = template(RfilmTemplateModelProvider.TECHNICOLOR_WALL_TORCH, STICK, FLAME);
+    private static final ModelTemplate WALL_TORCH_UNLIT = template(RfilmTemplateModelProvider.TECHNICOLOR_WALL_TORCH_UNLIT, STICK, FLAME);
 
     public RfilmModelProvider(FabricPackOutput output) {
         super(output);
@@ -80,6 +91,8 @@ public class RfilmModelProvider extends FabricModelProvider {
 
         // The projector's model is hand-made under src/main/resources, so only its blockstate and item model are generated.
         horizontal(gen, ModBlocks.PROJECTOR, Rfilm.id("block/projector"));
+
+        torch(gen);
     }
 
     /// Uses the hand-made model of the whole TV if there is one. Otherwise the large TV is put together from its tiles.
@@ -143,6 +156,21 @@ public class RfilmModelProvider extends FabricModelProvider {
 
     private static Identifier rtvCell(Block block, boolean portrait, int x, int y) {
         return ModelLocationUtils.getModelLocation(block, (portrait ? "_portrait" : "") + "_x" + x + "_y" + y);
+    }
+
+    private static void torch(BlockModelGenerators gen) {
+        TextureMapping textures = new TextureMapping().put(STICK, tex("technicolor_torch_stick")).put(FLAME, tex("technicolor_torch_flame"));
+        Block standing = ModBlocks.TECHNICOLOR_TORCH;
+        Block wall = ModBlocks.TECHNICOLOR_WALL_TORCH;
+        gen.blockStateOutput.accept(MultiVariantGenerator.dispatch(standing).with(BlockModelGenerators.createBooleanModelDispatch(
+            BlockStateProperties.LIT,
+            BlockModelGenerators.plainVariant(TORCH.create(standing, textures, gen.modelOutput)),
+            BlockModelGenerators.plainVariant(TORCH_UNLIT.createWithSuffix(standing, "_off", textures, gen.modelOutput)))));
+        gen.blockStateOutput.accept(MultiVariantGenerator.dispatch(wall).with(BlockModelGenerators.createBooleanModelDispatch(
+            BlockStateProperties.LIT,
+            BlockModelGenerators.plainVariant(WALL_TORCH.create(wall, textures, gen.modelOutput)),
+            BlockModelGenerators.plainVariant(WALL_TORCH_UNLIT.createWithSuffix(wall, "_off", textures, gen.modelOutput))))
+            .with(BlockModelGenerators.ROTATION_TORCH));
     }
 
     /// Panels are a multipart: the borderless screen face plus a bezel strip on every edge that does not join another
@@ -283,6 +311,12 @@ public class RfilmModelProvider extends FabricModelProvider {
     public void generateItemModels(ItemModelGenerators gen) {
         flatItem(gen, ModItems.RHONE);
         flatItem(gen, ModItems.RREMOTE);
+        flatItem(gen, ModItems.ZILLION_TECHNICOLOR_TORCHES);
+        Identifier torch = ModelTemplates.TWO_LAYERED_ITEM.create(ModItems.TECHNICOLOR_TORCH,
+            TextureMapping.layered(tex("technicolor_torch_stick"), tex("technicolor_torch_flame")), gen.modelOutput);
+        // Item tints are ARGB, and the RGB-only default would make the flame invisible wherever alpha is honored.
+        gen.itemModelOutput.accept(ModItems.TECHNICOLOR_TORCH, ItemModelUtils.tintedModel(torch,
+            ItemModelUtils.constantTint(CommonColors.WHITE), new Dye(ARGB.opaque(TechnicolorTorchBlockEntity.DEFAULT_COLOR))));
     }
 
     private static void flatItem(ItemModelGenerators gen, Item item) {

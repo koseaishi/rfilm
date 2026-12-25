@@ -2,12 +2,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "key": {
-    "M": "rfilm:speaker_medium",
-    "R": "minecraft:redstone_block"
+    "S": "rfilm:speaker_small"
   },
   "pattern": [
-    "MMM",
-    " R "
+    "S",
+    "S",
+    "S"
   ],
   "result": {
     "id": "rfilm:speaker_large"

@@ -3,7 +3,6 @@ package dev.rfilm.client.datagen;
 import net.fabricmc.fabric.api.datagen.v1.DataGeneratorEntrypoint;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
 
-/// There is no language provider because en_us.json is maintained by hand.
 public class RfilmDataGenerator implements DataGeneratorEntrypoint {
     @Override
     public void onInitializeDataGenerator(FabricDataGenerator generator) {
@@ -13,5 +12,6 @@ public class RfilmDataGenerator implements DataGeneratorEntrypoint {
         pack.addProvider(RfilmBlockLootProvider::new);
         pack.addProvider(RfilmRecipeProvider::new);
         pack.addProvider(RfilmBlockTagProvider::new);
+        pack.addProvider(RfilmLanguageProvider::new);
     }
 }
