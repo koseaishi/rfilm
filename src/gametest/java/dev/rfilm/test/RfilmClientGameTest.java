@@ -127,6 +127,7 @@ public class RfilmClientGameTest implements FabricClientGameTest {
             phone(scene, image);
             controlScreen(scene);
             breakingTheScreenReleasesItsPlayer(scene);
+            speakers(scene);
         } finally {
             context.runOnClient(_ -> PhoneSession.close());
         }
@@ -320,6 +321,16 @@ public class RfilmClientGameTest implements FabricClientGameTest {
         scene.view(40.0, -59.62, 1.5, 0.0F, 0.0F);
         scene.waitForPicture(controller);
         assertScreenshot(scene.context, "rtv_large_video");
+        // From behind and above, which shows the back, the top and one side.
+        scene.view(44.0, -55.0, 13.0, 160.0F, 25.0F);
+        assertScreenshot(scene.context, "rtv_large_back");
+        // The small TV from behind, with its item next to it seen from the front and from behind.
+        scene.placeOnServer(ModItems.RTV_SMALL, new BlockPos(330, -61, 8), Direction.UP, 0.0F);
+        scene.singleplayer.getServer().runCommand("summon item_display 332.5 -59.0 8.5 {item:{id:\"rfilm:rtv_small\"}}");
+        scene.singleplayer.getServer().runCommand("summon item_display 327.5 -59.0 8.5 {item:{id:\"rfilm:rtv_small\"},Rotation:[180f,0f]}");
+        scene.view(330.5, -59.0, 12.5, 180.0F, 15.0F);
+        scene.context.waitTicks(5);
+        assertScreenshot(scene.context, "rtv_small_back");
     }
 
     private static void panelScreens(Scene scene, MediaSource image) {
@@ -526,6 +537,17 @@ public class RfilmClientGameTest implements FabricClientGameTest {
                 throw new AssertionError("The removed screen's player was not closed: " + player);
             }
         });
+    }
+
+    /// Speakers face north; the large one grows west from its anchor, to the viewer's right.
+    private static void speakers(Scene scene) {
+        scene.placeOnServer(ModItems.SPEAKER_SMALL, new BlockPos(300, -61, 10), Direction.UP, 0.0F);
+        scene.placeOnServer(ModItems.SPEAKER_MEDIUM, new BlockPos(302, -61, 10), Direction.UP, 0.0F);
+        scene.placeOnServer(ModItems.SPEAKER_LARGE, new BlockPos(305, -61, 10), Direction.UP, 0.0F);
+        scene.view(302.5, -59.5, 4.5, 0.0F, 10.0F);
+        assertScreenshot(scene.context, "speakers_front");
+        scene.view(302.5, -59.5, 16.5, 180.0F, 10.0F);
+        assertScreenshot(scene.context, "speakers_back");
     }
 
     // ---------------------------------------------------------------- helpers

@@ -1,18 +1,273 @@
 {
   "variants": {
-    "facing=east": {
-      "model": "rfilm:block/speaker_large",
+    "facing=east,px=0,py=0,variant=1": {
+      "model": "rfilm:block/speaker_large_x0_y0_v1",
       "y": 90
     },
-    "facing=north": {
-      "model": "rfilm:block/speaker_large"
+    "facing=east,px=0,py=0,variant=2": {
+      "model": "rfilm:block/speaker_large_x0_y0_v2",
+      "y": 90
     },
-    "facing=south": {
-      "model": "rfilm:block/speaker_large",
+    "facing=east,px=0,py=0,variant=3": {
+      "model": "rfilm:block/speaker_large_x0_y0_v3",
+      "y": 90
+    },
+    "facing=east,px=0,py=1,variant=1": {
+      "model": "rfilm:block/speaker_large_x0_y1_v1",
+      "y": 90
+    },
+    "facing=east,px=0,py=1,variant=2": {
+      "model": "rfilm:block/speaker_large_x0_y1_v2",
+      "y": 90
+    },
+    "facing=east,px=0,py=1,variant=3": {
+      "model": "rfilm:block/speaker_large_x0_y1_v3",
+      "y": 90
+    },
+    "facing=east,px=0,py=2,variant=1": {
+      "model": "rfilm:block/speaker_large_x0_y2_v1",
+      "y": 90
+    },
+    "facing=east,px=0,py=2,variant=2": {
+      "model": "rfilm:block/speaker_large_x0_y2_v2",
+      "y": 90
+    },
+    "facing=east,px=0,py=2,variant=3": {
+      "model": "rfilm:block/speaker_large_x0_y2_v3",
+      "y": 90
+    },
+    "facing=east,px=1,py=0,variant=1": {
+      "model": "rfilm:block/speaker_large_x1_y0_v1",
+      "y": 90
+    },
+    "facing=east,px=1,py=0,variant=2": {
+      "model": "rfilm:block/speaker_large_x1_y0_v2",
+      "y": 90
+    },
+    "facing=east,px=1,py=0,variant=3": {
+      "model": "rfilm:block/speaker_large_x1_y0_v3",
+      "y": 90
+    },
+    "facing=east,px=1,py=1,variant=1": {
+      "model": "rfilm:block/speaker_large_x1_y1_v1",
+      "y": 90
+    },
+    "facing=east,px=1,py=1,variant=2": {
+      "model": "rfilm:block/speaker_large_x1_y1_v2",
+      "y": 90
+    },
+    "facing=east,px=1,py=1,variant=3": {
+      "model": "rfilm:block/speaker_large_x1_y1_v3",
+      "y": 90
+    },
+    "facing=east,px=1,py=2,variant=1": {
+      "model": "rfilm:block/speaker_large_x1_y2_v1",
+      "y": 90
+    },
+    "facing=east,px=1,py=2,variant=2": {
+      "model": "rfilm:block/speaker_large_x1_y2_v2",
+      "y": 90
+    },
+    "facing=east,px=1,py=2,variant=3": {
+      "model": "rfilm:block/speaker_large_x1_y2_v3",
+      "y": 90
+    },
+    "facing=north,px=0,py=0,variant=1": {
+      "model": "rfilm:block/speaker_large_x0_y0_v1"
+    },
+    "facing=north,px=0,py=0,variant=2": {
+      "model": "rfilm:block/speaker_large_x0_y0_v2"
+    },
+    "facing=north,px=0,py=0,variant=3": {
+      "model": "rfilm:block/speaker_large_x0_y0_v3"
+    },
+    "facing=north,px=0,py=1,variant=1": {
+      "model": "rfilm:block/speaker_large_x0_y1_v1"
+    },
+    "facing=north,px=0,py=1,variant=2": {
+      "model": "rfilm:block/speaker_large_x0_y1_v2"
+    },
+    "facing=north,px=0,py=1,variant=3": {
+      "model": "rfilm:block/speaker_large_x0_y1_v3"
+    },
+    "facing=north,px=0,py=2,variant=1": {
+      "model": "rfilm:block/speaker_large_x0_y2_v1"
+    },
+    "facing=north,px=0,py=2,variant=2": {
+      "model": "rfilm:block/speaker_large_x0_y2_v2"
+    },
+    "facing=north,px=0,py=2,variant=3": {
+      "model": "rfilm:block/speaker_large_x0_y2_v3"
+    },
+    "facing=north,px=1,py=0,variant=1": {
+      "model": "rfilm:block/speaker_large_x1_y0_v1"
+    },
+    "facing=north,px=1,py=0,variant=2": {
+      "model": "rfilm:block/speaker_large_x1_y0_v2"
+    },
+    "facing=north,px=1,py=0,variant=3": {
+      "model": "rfilm:block/speaker_large_x1_y0_v3"
+    },
+    "facing=north,px=1,py=1,variant=1": {
+      "model": "rfilm:block/speaker_large_x1_y1_v1"
+    },
+    "facing=north,px=1,py=1,variant=2": {
+      "model": "rfilm:block/speaker_large_x1_y1_v2"
+    },
+    "facing=north,px=1,py=1,variant=3": {
+      "model": "rfilm:block/speaker_large_x1_y1_v3"
+    },
+    "facing=north,px=1,py=2,variant=1": {
+      "model": "rfilm:block/speaker_large_x1_y2_v1"
+    },
+    "facing=north,px=1,py=2,variant=2": {
+      "model": "rfilm:block/speaker_large_x1_y2_v2"
+    },
+    "facing=north,px=1,py=2,variant=3": {
+      "model": "rfilm:block/speaker_large_x1_y2_v3"
+    },
+    "facing=south,px=0,py=0,variant=1": {
+      "model": "rfilm:block/speaker_large_x0_y0_v1",
       "y": 180
     },
-    "facing=west": {
-      "model": "rfilm:block/speaker_large",
+    "facing=south,px=0,py=0,variant=2": {
+      "model": "rfilm:block/speaker_large_x0_y0_v2",
+      "y": 180
+    },
+    "facing=south,px=0,py=0,variant=3": {
+      "model": "rfilm:block/speaker_large_x0_y0_v3",
+      "y": 180
+    },
+    "facing=south,px=0,py=1,variant=1": {
+      "model": "rfilm:block/speaker_large_x0_y1_v1",
+      "y": 180
+    },
+    "facing=south,px=0,py=1,variant=2": {
+      "model": "rfilm:block/speaker_large_x0_y1_v2",
+      "y": 180
+    },
+    "facing=south,px=0,py=1,variant=3": {
+      "model": "rfilm:block/speaker_large_x0_y1_v3",
+      "y": 180
+    },
+    "facing=south,px=0,py=2,variant=1": {
+      "model": "rfilm:block/speaker_large_x0_y2_v1",
+      "y": 180
+    },
+    "facing=south,px=0,py=2,variant=2": {
+      "model": "rfilm:block/speaker_large_x0_y2_v2",
+      "y": 180
+    },
+    "facing=south,px=0,py=2,variant=3": {
+      "model": "rfilm:block/speaker_large_x0_y2_v3",
+      "y": 180
+    },
+    "facing=south,px=1,py=0,variant=1": {
+      "model": "rfilm:block/speaker_large_x1_y0_v1",
+      "y": 180
+    },
+    "facing=south,px=1,py=0,variant=2": {
+      "model": "rfilm:block/speaker_large_x1_y0_v2",
+      "y": 180
+    },
+    "facing=south,px=1,py=0,variant=3": {
+      "model": "rfilm:block/speaker_large_x1_y0_v3",
+      "y": 180
+    },
+    "facing=south,px=1,py=1,variant=1": {
+      "model": "rfilm:block/speaker_large_x1_y1_v1",
+      "y": 180
+    },
+    "facing=south,px=1,py=1,variant=2": {
+      "model": "rfilm:block/speaker_large_x1_y1_v2",
+      "y": 180
+    },
+    "facing=south,px=1,py=1,variant=3": {
+      "model": "rfilm:block/speaker_large_x1_y1_v3",
+      "y": 180
+    },
+    "facing=south,px=1,py=2,variant=1": {
+      "model": "rfilm:block/speaker_large_x1_y2_v1",
+      "y": 180
+    },
+    "facing=south,px=1,py=2,variant=2": {
+      "model": "rfilm:block/speaker_large_x1_y2_v2",
+      "y": 180
+    },
+    "facing=south,px=1,py=2,variant=3": {
+      "model": "rfilm:block/speaker_large_x1_y2_v3",
+      "y": 180
+    },
+    "facing=west,px=0,py=0,variant=1": {
+      "model": "rfilm:block/speaker_large_x0_y0_v1",
+      "y": 270
+    },
+    "facing=west,px=0,py=0,variant=2": {
+      "model": "rfilm:block/speaker_large_x0_y0_v2",
+      "y": 270
+    },
+    "facing=west,px=0,py=0,variant=3": {
+      "model": "rfilm:block/speaker_large_x0_y0_v3",
+      "y": 270
+    },
+    "facing=west,px=0,py=1,variant=1": {
+      "model": "rfilm:block/speaker_large_x0_y1_v1",
+      "y": 270
+    },
+    "facing=west,px=0,py=1,variant=2": {
+      "model": "rfilm:block/speaker_large_x0_y1_v2",
+      "y": 270
+    },
+    "facing=west,px=0,py=1,variant=3": {
+      "model": "rfilm:block/speaker_large_x0_y1_v3",
+      "y": 270
+    },
+    "facing=west,px=0,py=2,variant=1": {
+      "model": "rfilm:block/speaker_large_x0_y2_v1",
+      "y": 270
+    },
+    "facing=west,px=0,py=2,variant=2": {
+      "model": "rfilm:block/speaker_large_x0_y2_v2",
+      "y": 270
+    },
+    "facing=west,px=0,py=2,variant=3": {
+      "model": "rfilm:block/speaker_large_x0_y2_v3",
+      "y": 270
+    },
+    "facing=west,px=1,py=0,variant=1": {
+      "model": "rfilm:block/speaker_large_x1_y0_v1",
+      "y": 270
+    },
+    "facing=west,px=1,py=0,variant=2": {
+      "model": "rfilm:block/speaker_large_x1_y0_v2",
+      "y": 270
+    },
+    "facing=west,px=1,py=0,variant=3": {
+      "model": "rfilm:block/speaker_large_x1_y0_v3",
+      "y": 270
+    },
+    "facing=west,px=1,py=1,variant=1": {
+      "model": "rfilm:block/speaker_large_x1_y1_v1",
+      "y": 270
+    },
+    "facing=west,px=1,py=1,variant=2": {
+      "model": "rfilm:block/speaker_large_x1_y1_v2",
+      "y": 270
+    },
+    "facing=west,px=1,py=1,variant=3": {
+      "model": "rfilm:block/speaker_large_x1_y1_v3",
+      "y": 270
+    },
+    "facing=west,px=1,py=2,variant=1": {
+      "model": "rfilm:block/speaker_large_x1_y2_v1",
+      "y": 270
+    },
+    "facing=west,px=1,py=2,variant=2": {
+      "model": "rfilm:block/speaker_large_x1_y2_v2",
+      "y": 270
+    },
+    "facing=west,px=1,py=2,variant=3": {
+      "model": "rfilm:block/speaker_large_x1_y2_v3",
       "y": 270
     }
   }

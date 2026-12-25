@@ -18,7 +18,9 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jspecify.annotations.Nullable;
 
@@ -26,6 +28,9 @@ import java.util.List;
 
 public class RtvBlock extends MultiCellBlock implements LitScreen {
     public static final BooleanProperty PORTRAIT = BooleanProperty.create("portrait");
+    /// Which part of the TV's model a cell shows. Only for the model: the controller is still what ties the cells together.
+    public static final IntegerProperty PX = IntegerProperty.create("px", 0, 5);
+    public static final IntegerProperty PY = IntegerProperty.create("py", 0, 5);
 
     public enum Size {
         SMALL(3, 2),
@@ -45,7 +50,7 @@ public class RtvBlock extends MultiCellBlock implements LitScreen {
     public RtvBlock(Size size, Properties properties) {
         super(properties);
         this.size = size;
-        registerDefaultState(stateDefinition.any().setValue(PORTRAIT, false).setValue(CONTROLLER, true).setValue(LIT, false));
+        registerDefaultState(stateDefinition.any().setValue(PORTRAIT, false).setValue(CONTROLLER, true).setValue(PX, 0).setValue(PY, 0).setValue(LIT, false));
     }
 
     public Size size() {
@@ -55,7 +60,12 @@ public class RtvBlock extends MultiCellBlock implements LitScreen {
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         super.createBlockStateDefinition(builder);
-        builder.add(PORTRAIT, LIT);
+        builder.add(PORTRAIT, PX, PY, LIT);
+    }
+
+    @Override
+    protected BlockState cellState(BlockState controllerState, BlockPos anchor, int x, int y) {
+        return super.cellState(controllerState, anchor, x, y).setValue(PX, x).setValue(PY, y);
     }
 
     @Override
@@ -70,7 +80,8 @@ public class RtvBlock extends MultiCellBlock implements LitScreen {
 
     @Override
     protected VoxelShape getOcclusionShape(BlockState state) {
-        return slabShape(state.getValue(FACING), 1);
+        // The small TV only touches the wall with its mount. Claiming its whole back would cull the wall around it.
+        return size == Size.SMALL ? Shapes.empty() : slabShape(state.getValue(FACING), 1);
     }
 
     @Override

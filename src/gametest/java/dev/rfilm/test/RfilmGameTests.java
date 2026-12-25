@@ -5,6 +5,7 @@ import dev.rfilm.block.MultiCellBlock;
 import dev.rfilm.block.PanelBlock;
 import dev.rfilm.block.ProjectorBlock;
 import dev.rfilm.block.RtvBlock;
+import dev.rfilm.block.SpeakerBlock;
 import dev.rfilm.block.entity.PanelBlockEntity;
 import dev.rfilm.block.entity.RtvBlockEntity;
 import dev.rfilm.block.entity.ScreenBlockEntity;
@@ -39,12 +40,15 @@ import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 
 public class RfilmGameTests {
     private static final String ARENA = "rfilm-test:arena";
@@ -121,9 +125,9 @@ public class RfilmGameTests {
         Player player = h.makeMockPlayer(GameType.CREATIVE);
         player.setYRot(Direction.NORTH.toYRot());
         BlockPos floor = new BlockPos(8, 0, 8);
-        place(h, player, ModItems.RTV_SMALL, floor, Direction.UP);
+        place(h, player, ModItems.RTV_LARGE, floor, Direction.UP);
         Direction facing = Direction.SOUTH;
-        BlockPos anchor = h.absolutePos(anchorFor(floor.above(), facing, 3));
+        BlockPos anchor = h.absolutePos(anchorFor(floor.above(), facing, 6));
         BlockState controller = h.getLevel().getBlockState(anchor);
         RtvBlock rtv = (RtvBlock) controller.getBlock();
         List<BlockPos> cells = rtv.cells(controller, anchor);
@@ -431,6 +435,73 @@ public class RfilmGameTests {
         // Breaking the speaker unlinks it.
         h.destroyBlock(near);
         h.succeedWhen(() -> h.assertTrue(screen.speakers().isEmpty(), "broken speaker still linked"));
+    }
+
+    @GameTest(structure = ARENA)
+    public void rtvCellsShowTheirOwnPartOfTheModel(GameTestHelper h) {
+        Player player = h.makeMockPlayer(GameType.CREATIVE);
+        BlockPos anchor = wallRtv(h, player, new BlockPos(10, 2, 6), Direction.NORTH);
+        assertRtvParts(h, anchor, 3, 2);
+        RtvBlock rtv = (RtvBlock) ModBlocks.RTV_SMALL;
+        h.assertTrue(rtv.toggleOrientation(h.getLevel(), h.absolutePos(anchor)), "could not turn the RTV");
+        assertRtvParts(h, anchor, 2, 3);
+        h.succeed();
+    }
+
+    private static void assertRtvParts(GameTestHelper h, BlockPos anchor, int width, int height) {
+        for (int x = 0; x < width; x++) {
+            for (int y = 0; y < height; y++) {
+                BlockState state = h.getBlockState(ScreenFrame.of(Direction.NORTH).cell(anchor, x, y));
+                h.assertValueEqual(state.getValue(RtvBlock.PX), x, "model column of cell " + x + "," + y);
+                h.assertValueEqual(state.getValue(RtvBlock.PY), y, "model row of cell " + x + "," + y);
+            }
+        }
+    }
+
+    @GameTest(structure = ARENA)
+    public void largeSpeakerTiersPickTheirOwnVariant(GameTestHelper h) {
+        Player player = h.makeMockPlayer(GameType.CREATIVE);
+        player.setYRot(Direction.NORTH.toYRot());
+        BlockPos floor = new BlockPos(6, 0, 6);
+        place(h, player, ModItems.SPEAKER_LARGE, floor, Direction.UP);
+        BlockPos anchor = floor.above();
+        assertCells(h, ModBlocks.SPEAKER_LARGE, anchor, Direction.SOUTH, 2, 3);
+        ScreenFrame frame = ScreenFrame.of(Direction.SOUTH);
+        for (int y = 0; y < 3; y++) {
+            int tierVariant = SpeakerBlock.variantAt(h.absolutePos(frame.cell(anchor, 0, y)));
+            for (int x = 0; x < 2; x++) {
+                BlockState state = h.getBlockState(frame.cell(anchor, x, y));
+                h.assertValueEqual(state.getValue(SpeakerBlock.VARIANT), tierVariant, "variant of cell " + x + "," + y);
+            }
+        }
+
+        // Medium art spans both cells, so it must keep one variant.
+        BlockPos mediumFloor = new BlockPos(10, 0, 6);
+        place(h, player, ModItems.SPEAKER_MEDIUM, mediumFloor, Direction.UP);
+        int lower = h.getBlockState(mediumFloor.above()).getValue(SpeakerBlock.VARIANT);
+        h.assertValueEqual(h.getBlockState(mediumFloor.above(2)).getValue(SpeakerBlock.VARIANT), lower, "medium upper variant");
+
+        Set<Integer> seen = new HashSet<>();
+        for (int i = 0; i < 64; i++) {
+            seen.add(SpeakerBlock.variantAt(new BlockPos(i, 64, i * 7)));
+        }
+        h.assertValueEqual(seen.size(), SpeakerBlock.VARIANTS, "variants used across positions");
+        h.succeed();
+    }
+
+    @GameTest(structure = ARENA)
+    public void smallSpeakerIsShavedAcrossItsFront(GameTestHelper h) {
+        BlockPos northPos = new BlockPos(4, 1, 4);
+        BlockPos eastPos = new BlockPos(8, 1, 4);
+        h.setBlock(northPos, ModBlocks.SPEAKER_SMALL.defaultBlockState().setValue(MultiCellBlock.FACING, Direction.NORTH));
+        h.setBlock(eastPos, ModBlocks.SPEAKER_SMALL.defaultBlockState().setValue(MultiCellBlock.FACING, Direction.EAST));
+        AABB north = h.getBlockState(northPos).getShape(h.getLevel(), h.absolutePos(northPos)).bounds();
+        AABB east = h.getBlockState(eastPos).getShape(h.getLevel(), h.absolutePos(eastPos)).bounds();
+        h.assertValueEqual(north.getXsize(), 12.0 / 16.0, "north-facing width");
+        h.assertValueEqual(north.getZsize(), 1.0, "north-facing depth");
+        h.assertValueEqual(east.getZsize(), 12.0 / 16.0, "east-facing width");
+        h.assertValueEqual(east.getXsize(), 1.0, "east-facing depth");
+        h.succeed();
     }
 
     // ---------------------------------------------------------------- projector

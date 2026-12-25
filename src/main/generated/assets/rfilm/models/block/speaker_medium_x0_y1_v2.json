@@ -1,0 +1,10 @@
+{
+  "parent": "rfilm:block/template_speaker_cell_left_right_top",
+  "textures": {
+    "back": "rfilm:block/speaker_medium_back_upper_2",
+    "front": "rfilm:block/speaker_medium_front_upper_2",
+    "left": "rfilm:block/speaker_medium_side_left_upper_2",
+    "right": "rfilm:block/speaker_medium_side_right_upper_2",
+    "top": "rfilm:block/speaker_medium_top_2"
+  }
+}

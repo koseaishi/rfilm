@@ -1,39 +1,55 @@
 package dev.rfilm.client.datagen;
 
+import com.google.gson.JsonObject;
 import dev.rfilm.Rfilm;
 import dev.rfilm.block.PanelBlock;
+import dev.rfilm.block.RtvBlock;
+import dev.rfilm.block.SpeakerBlock;
+import dev.rfilm.client.datagen.RfilmTemplateModelProvider.SpeakerCell;
 import dev.rfilm.registry.ModBlocks;
 import dev.rfilm.registry.ModItems;
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
+import net.minecraft.client.data.models.MultiVariant;
 import net.minecraft.client.data.models.blockstates.MultiPartGenerator;
 import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
+import net.minecraft.client.data.models.blockstates.PropertyDispatch;
+import net.minecraft.client.data.models.model.ItemModelUtils;
+import net.minecraft.client.data.models.model.ModelLocationUtils;
 import net.minecraft.client.data.models.model.ModelTemplate;
 import net.minecraft.client.data.models.model.ModelTemplates;
 import net.minecraft.client.data.models.model.TextureMapping;
 import net.minecraft.client.data.models.model.TextureSlot;
+import net.minecraft.client.renderer.block.dispatch.Variant;
 import net.minecraft.client.renderer.block.dispatch.VariantMutator;
 import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 public class RfilmModelProvider extends FabricModelProvider {
-    private static final TextureSlot LENS = TextureSlot.create("lens");
+    private static final TextureSlot LEFT = TextureSlot.create("left");
+    private static final TextureSlot RIGHT = TextureSlot.create("right");
 
-    private static final ModelTemplate SLAB_RTV = template(RfilmTemplateModelProvider.SLAB_RTV, TextureSlot.FRONT, TextureSlot.BACK, TextureSlot.SIDE);
     private static final ModelTemplate SLAB_PANEL = template(RfilmTemplateModelProvider.SLAB_PANEL, TextureSlot.FRONT, TextureSlot.BACK, TextureSlot.SIDE);
-    private static final ModelTemplate SLAB_SPEAKER = template(RfilmTemplateModelProvider.SLAB_SPEAKER, TextureSlot.FRONT, TextureSlot.BACK, TextureSlot.SIDE);
+    private static final ModelTemplate SPEAKER_SMALL = template(RfilmTemplateModelProvider.SPEAKER_SMALL,
+        TextureSlot.FRONT, TextureSlot.BACK, TextureSlot.SIDE, TextureSlot.TOP, TextureSlot.BOTTOM);
     private static final ModelTemplate PANEL_EDGE_UP = template(RfilmTemplateModelProvider.PANEL_EDGE_UP, TextureSlot.SIDE);
     private static final ModelTemplate PANEL_EDGE_DOWN = template(RfilmTemplateModelProvider.PANEL_EDGE_DOWN, TextureSlot.SIDE);
     private static final ModelTemplate PANEL_EDGE_LEFT = template(RfilmTemplateModelProvider.PANEL_EDGE_LEFT, TextureSlot.SIDE);
     private static final ModelTemplate PANEL_EDGE_RIGHT = template(RfilmTemplateModelProvider.PANEL_EDGE_RIGHT, TextureSlot.SIDE);
-    private static final ModelTemplate PROJECTOR = template(RfilmTemplateModelProvider.PROJECTOR, TextureSlot.FRONT, TextureSlot.SIDE, TextureSlot.TOP, LENS);
 
     public RfilmModelProvider(FabricPackOutput output) {
         super(output);
@@ -43,34 +59,90 @@ public class RfilmModelProvider extends FabricModelProvider {
         return new ModelTemplate(Optional.of(Rfilm.id("block/" + name)), Optional.empty(), slots);
     }
 
+    /// Uses the hand-made replacement for this block model if [ModelOverrides] names one, instead of generating it.
+    private static Identifier model(Block block, String suffix, Supplier<Identifier> generate) {
+        Identifier replacement = ModelOverrides.get().get(ModelLocationUtils.getModelLocation(block, suffix).getPath());
+        return replacement != null ? replacement : generate.get();
+    }
+
     private static Material tex(String name) {
         return new Material(Rfilm.id("block/" + name));
     }
 
     @Override
     public void generateBlockStateModels(BlockModelGenerators gen) {
-        TextureMapping screen = new TextureMapping()
-            .put(TextureSlot.FRONT, tex("screen_off"))
-            .put(TextureSlot.BACK, tex("screen_back"))
-            .put(TextureSlot.SIDE, tex("screen_bezel"));
-        horizontal(gen, ModBlocks.RTV_SMALL, SLAB_RTV.create(ModBlocks.RTV_SMALL, screen, gen.modelOutput));
-        horizontal(gen, ModBlocks.RTV_LARGE, SLAB_RTV.create(ModBlocks.RTV_LARGE, screen, gen.modelOutput));
+        rtv(gen, ModBlocks.RTV_SMALL);
+        rtv(gen, ModBlocks.RTV_LARGE);
 
         panel(gen);
 
-        TextureMapping speaker = new TextureMapping()
-            .put(TextureSlot.FRONT, tex("speaker_grille"))
-            .put(TextureSlot.BACK, tex("speaker_side"))
-            .put(TextureSlot.SIDE, tex("speaker_side"));
-        horizontal(gen, ModBlocks.SPEAKER_SMALL, SLAB_SPEAKER.create(ModBlocks.SPEAKER_SMALL, speaker, gen.modelOutput));
-        horizontal(gen, ModBlocks.SPEAKER_MEDIUM, SLAB_SPEAKER.create(ModBlocks.SPEAKER_MEDIUM, speaker, gen.modelOutput));
-        horizontal(gen, ModBlocks.SPEAKER_LARGE, SLAB_SPEAKER.create(ModBlocks.SPEAKER_LARGE, speaker, gen.modelOutput));
+        speakers(gen);
 
-        horizontal(gen, ModBlocks.PROJECTOR, PROJECTOR.create(ModBlocks.PROJECTOR, new TextureMapping()
-            .put(TextureSlot.FRONT, tex("projector_front"))
-            .put(TextureSlot.SIDE, tex("projector_side"))
-            .put(TextureSlot.TOP, tex("projector_top"))
-            .put(LENS, tex("projector_lens")), gen.modelOutput));
+        // The projector's model is hand-made under src/main/resources, so only its blockstate and item model are generated.
+        horizontal(gen, ModBlocks.PROJECTOR, Rfilm.id("block/projector"));
+    }
+
+    /// Uses the hand-made model of the whole TV if there is one. Otherwise the large TV is put together from its tiles.
+    private static void rtv(BlockModelGenerators gen, Block block) {
+        RtvBlock.Size size = ((RtvBlock) block).size();
+        WholeModel whole = WholeModel.find(BuiltInRegistries.BLOCK.getKey(block).getPath(), size.longSide, size.shortSide);
+        if (whole == null && block == ModBlocks.RTV_LARGE) {
+            tiledRtv(gen, block, size);
+            return;
+        }
+        if (whole == null) {
+            throw new IllegalStateException("There is no hand-made model for " + block + ", expected a *_whole.json");
+        }
+        for (boolean portrait : new boolean[]{false, true}) {
+            for (int x = 0; x < (portrait ? size.shortSide : size.longSide); x++) {
+                for (int y = 0; y < (portrait ? size.longSide : size.shortSide); y++) {
+                    JsonObject cell = whole.cell(portrait, x, y);
+                    gen.modelOutput.accept(rtvCell(block, portrait, x, y), () -> cell);
+                }
+            }
+        }
+        gen.blockStateOutput.accept(MultiVariantGenerator.dispatch(block)
+            .with(PropertyDispatch.initial(RtvBlock.PORTRAIT, RtvBlock.PX, RtvBlock.PY).generate((portrait, px, py) ->
+                // Cell indices past the TV's size never occur, but every state needs a model.
+                BlockModelGenerators.plainVariant(rtvCell(block, portrait,
+                    Math.min(px, (portrait ? size.shortSide : size.longSide) - 1), Math.min(py, (portrait ? size.longSide : size.shortSide) - 1)))))
+            .with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+        gen.registerSimpleItemModel(block, model(block, "", () -> output(gen, block, "", whole.item())));
+    }
+
+    /// The game picks one of the listed variants from the block's position, so this needs no block state property.
+    private static void tiledRtv(BlockModelGenerators gen, Block block, RtvBlock.Size size) {
+        Map<LargeTvModel.Edges, MultiVariant> cells = new HashMap<>();
+        gen.blockStateOutput.accept(MultiVariantGenerator.dispatch(block)
+            .with(PropertyDispatch.initial(RtvBlock.PORTRAIT, RtvBlock.PX, RtvBlock.PY).generate((portrait, px, py) -> {
+                int width = portrait ? size.shortSide : size.longSide;
+                int height = portrait ? size.longSide : size.shortSide;
+                // Cell indices past the TV's size never occur, but every state needs a model.
+                return cells.computeIfAbsent(LargeTvModel.Edges.of(Math.min(px, width - 1), Math.min(py, height - 1), width, height),
+                    edges -> tiledRtvCell(gen, block, edges));
+            }))
+            .with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+        gen.registerSimpleItemModel(block, model(block, "", () -> output(gen, block, "", LargeTvModel.item())));
+    }
+
+    private static MultiVariant tiledRtvCell(BlockModelGenerators gen, Block block, LargeTvModel.Edges edges) {
+        Variant[] variants = new Variant[LargeTvModel.VARIANTS];
+        for (int v = 1; v <= variants.length; v++) {
+            String suffix = edges.suffix() + "_v" + v;
+            JsonObject cell = LargeTvModel.cell(edges, v);
+            variants[v - 1] = BlockModelGenerators.plainModel(model(block, suffix, () -> output(gen, block, suffix, cell)));
+        }
+        return BlockModelGenerators.variants(variants);
+    }
+
+    private static Identifier output(BlockModelGenerators gen, Block block, String suffix, JsonObject json) {
+        Identifier id = ModelLocationUtils.getModelLocation(block, suffix);
+        gen.modelOutput.accept(id, () -> json);
+        return id;
+    }
+
+    private static Identifier rtvCell(Block block, boolean portrait, int x, int y) {
+        return ModelLocationUtils.getModelLocation(block, (portrait ? "_portrait" : "") + "_x" + x + "_y" + y);
     }
 
     /// Panels are a multipart: the borderless screen face plus a bezel strip on every edge that does not join another
@@ -79,18 +151,18 @@ public class RfilmModelProvider extends FabricModelProvider {
     private static void panel(BlockModelGenerators gen) {
         Block block = ModBlocks.SCREEN_PANEL;
         TextureMapping bezel = new TextureMapping().put(TextureSlot.SIDE, tex("screen_bezel"));
-        Identifier item = SLAB_PANEL.create(block, new TextureMapping()
+        Identifier item = model(block, "", () -> SLAB_PANEL.create(block, new TextureMapping()
             .put(TextureSlot.FRONT, tex("panel_off"))
             .put(TextureSlot.BACK, tex("screen_back"))
-            .put(TextureSlot.SIDE, tex("screen_bezel")), gen.modelOutput);
-        Identifier base = SLAB_PANEL.createWithSuffix(block, "_base", new TextureMapping()
+            .put(TextureSlot.SIDE, tex("screen_bezel")), gen.modelOutput));
+        Identifier base = model(block, "_base", () -> SLAB_PANEL.createWithSuffix(block, "_base", new TextureMapping()
             .put(TextureSlot.FRONT, tex("panel_screen"))
             .put(TextureSlot.BACK, tex("screen_back"))
-            .put(TextureSlot.SIDE, tex("screen_bezel")), gen.modelOutput);
-        Identifier up = PANEL_EDGE_UP.createWithSuffix(block, "_edge_up", bezel, gen.modelOutput);
-        Identifier down = PANEL_EDGE_DOWN.createWithSuffix(block, "_edge_down", bezel, gen.modelOutput);
-        Identifier left = PANEL_EDGE_LEFT.createWithSuffix(block, "_edge_left", bezel, gen.modelOutput);
-        Identifier right = PANEL_EDGE_RIGHT.createWithSuffix(block, "_edge_right", bezel, gen.modelOutput);
+            .put(TextureSlot.SIDE, tex("screen_bezel")), gen.modelOutput));
+        Identifier up = model(block, "_edge_up", () -> PANEL_EDGE_UP.createWithSuffix(block, "_edge_up", bezel, gen.modelOutput));
+        Identifier down = model(block, "_edge_down", () -> PANEL_EDGE_DOWN.createWithSuffix(block, "_edge_down", bezel, gen.modelOutput));
+        Identifier left = model(block, "_edge_left", () -> PANEL_EDGE_LEFT.createWithSuffix(block, "_edge_left", bezel, gen.modelOutput));
+        Identifier right = model(block, "_edge_right", () -> PANEL_EDGE_RIGHT.createWithSuffix(block, "_edge_right", bezel, gen.modelOutput));
 
         MultiPartGenerator parts = MultiPartGenerator.multiPart(block);
         for (Direction facing : Direction.values()) {
@@ -112,6 +184,90 @@ public class RfilmModelProvider extends FabricModelProvider {
         gen.registerSimpleItemModel(block, item);
     }
 
+    /// One model per cell and variant.
+    private static void speakers(BlockModelGenerators gen) {
+        for (Block block : List.of(ModBlocks.SPEAKER_SMALL, ModBlocks.SPEAKER_MEDIUM, ModBlocks.SPEAKER_LARGE)) {
+            SpeakerBlock.Size size = ((SpeakerBlock) block).size();
+            // Indexed [x][y][variant - 1].
+            Identifier[][][] models = new Identifier[size.width][size.height][SpeakerBlock.VARIANTS];
+            for (int x = 0; x < size.width; x++) {
+                for (int y = 0; y < size.height; y++) {
+                    for (int v = 1; v <= SpeakerBlock.VARIANTS; v++) {
+                        int cx = x;
+                        int cy = y;
+                        int cv = v;
+                        models[x][y][v - 1] = model(block, speakerSuffix(size, x, y, v), () -> speakerModel(gen, block, size, cx, cy, cv));
+                    }
+                }
+            }
+            gen.blockStateOutput.accept(MultiVariantGenerator.dispatch(block)
+                .with(PropertyDispatch.initial(SpeakerBlock.PX, SpeakerBlock.PY, SpeakerBlock.VARIANT).generate((px, py, v) ->
+                    // Cell indices past the speaker's size never occur, but every state needs a model.
+                    BlockModelGenerators.plainVariant(models[Math.min(px, size.width - 1)][Math.min(py, size.height - 1)][v - 1])))
+                .with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+            gen.registerSimpleItemModel(block, models[0][0][0]);
+        }
+    }
+
+    private static Identifier speakerModel(BlockModelGenerators gen, Block block, SpeakerBlock.Size size, int x, int y, int v) {
+        String prefix = switch (size) {
+            case SMALL -> "speaker_small_";
+            case MEDIUM -> "speaker_medium_";
+            case LARGE -> "speaker_large_";
+        };
+        if (size == SpeakerBlock.Size.SMALL) {
+            return SPEAKER_SMALL.createWithSuffix(block, speakerSuffix(size, x, y, v), new TextureMapping()
+                .put(TextureSlot.FRONT, tex(prefix + "front_" + v))
+                .put(TextureSlot.BACK, tex(prefix + "back_" + v))
+                .put(TextureSlot.SIDE, tex(prefix + "side_" + v))
+                .put(TextureSlot.TOP, tex(prefix + "top_" + v))
+                .put(TextureSlot.BOTTOM, tex(prefix + "bottom_" + v)), gen.modelOutput);
+        }
+        boolean medium = size == SpeakerBlock.Size.MEDIUM;
+        SpeakerCell cell = new SpeakerCell(x == 0, x == size.width - 1, y == size.height - 1, y == 0);
+        // Medium art is split into upper and lower halves, large art into left and right cells of a repeated tier.
+        String part = medium ? (y == 0 ? "_lower_" : "_upper_") : (x == 0 ? "_left_" : "_right_");
+        TextureMapping textures = new TextureMapping()
+            .put(TextureSlot.FRONT, tex(prefix + "front" + part + v))
+            .put(TextureSlot.BACK, tex(prefix + "back" + part + v));
+        String sidePart = medium ? part : "_";
+        if (cell.left()) {
+            textures.put(LEFT, tex(prefix + "side_left" + sidePart + v));
+        }
+        if (cell.right()) {
+            textures.put(RIGHT, tex(prefix + "side_right" + sidePart + v));
+        }
+        String endPart = medium ? "_" : part;
+        if (cell.top()) {
+            textures.put(TextureSlot.TOP, tex(prefix + "top" + endPart + v));
+        }
+        if (cell.bottom()) {
+            textures.put(TextureSlot.BOTTOM, tex(prefix + "bottom" + endPart + v));
+        }
+        return speakerCellTemplate(cell).createWithSuffix(block, speakerSuffix(size, x, y, v), textures, gen.modelOutput);
+    }
+
+    private static String speakerSuffix(SpeakerBlock.Size size, int x, int y, int v) {
+        return size == SpeakerBlock.Size.SMALL ? "_v" + v : "_x" + x + "_y" + y + "_v" + v;
+    }
+
+    private static ModelTemplate speakerCellTemplate(SpeakerCell cell) {
+        List<TextureSlot> slots = new ArrayList<>(List.of(TextureSlot.FRONT, TextureSlot.BACK));
+        if (cell.left()) {
+            slots.add(LEFT);
+        }
+        if (cell.right()) {
+            slots.add(RIGHT);
+        }
+        if (cell.top()) {
+            slots.add(TextureSlot.TOP);
+        }
+        if (cell.bottom()) {
+            slots.add(TextureSlot.BOTTOM);
+        }
+        return template(cell.templateName(), slots.toArray(TextureSlot[]::new));
+    }
+
     private static void edge(MultiPartGenerator parts, Direction facing, BooleanProperty joined, Identifier model, VariantMutator rotation) {
         parts.with(BlockModelGenerators.condition().term(PanelBlock.FACING, facing).term(joined, false),
             BlockModelGenerators.plainVariant(model).with(rotation));
@@ -125,8 +281,17 @@ public class RfilmModelProvider extends FabricModelProvider {
 
     @Override
     public void generateItemModels(ItemModelGenerators gen) {
-        gen.generateFlatItem(ModItems.RHONE, ModelTemplates.FLAT_ITEM);
-        gen.generateFlatItem(ModItems.RREMOTE, ModelTemplates.FLAT_ITEM);
+        flatItem(gen, ModItems.RHONE);
+        flatItem(gen, ModItems.RREMOTE);
+    }
+
+    private static void flatItem(ItemModelGenerators gen, Item item) {
+        Identifier replacement = ModelOverrides.get().get(ModelLocationUtils.getModelLocation(item).getPath());
+        if (replacement != null) {
+            gen.itemModelOutput.accept(item, ItemModelUtils.plainModel(replacement));
+        } else {
+            gen.generateFlatItem(item, ModelTemplates.FLAT_ITEM);
+        }
     }
 
     @Override

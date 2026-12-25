@@ -75,6 +75,12 @@ if (project.hasProperty("graphicsBackend")) {
     }
 }
 
+// Hand-made models that replace generated ones, written by the Slapdash Pixel Editor (see ModelOverrides).
+loom.runs.matching { it.name == "datagen" }.configureEach {
+    vmArg "-Drfilm.datagen.modelOverrides=${file("model_overrides.json")}"
+    vmArg "-Drfilm.datagen.handMadeAssets=${file("src/main/resources/assets/rfilm")}"
+}
+
 // Write a JUnit-style report of the server gametests.
 loom.runs.matching { it.name == "gameTest" }.configureEach {
     vmArg "-Dfabric-api.gametest.report-file=${layout.buildDirectory.file("gametest/report.xml").get().asFile}"
@@ -83,6 +89,9 @@ loom.runs.matching { it.name == "gameTest" }.configureEach {
 processResources {
     def version = project.version
     inputs.property "version", version
+
+    // Only a source for datagen (see WholeModel); the game would reject the ones bigger than three blocks.
+    exclude "assets/rfilm/models/block/*_whole.json"
 
     filesMatching("fabric.mod.json") {
         expand "version": version

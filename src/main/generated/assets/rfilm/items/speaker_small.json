@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "rfilm:block/speaker_small"
+    "model": "rfilm:block/speaker_small_v1"
   }
 }

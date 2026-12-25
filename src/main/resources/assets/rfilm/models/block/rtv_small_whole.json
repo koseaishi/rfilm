@@ -1,0 +1,130 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "#rtv_small_front",
+    "rtv_small_front": "rfilm:block/rtv_small_front",
+    "rtv_small_back": "rfilm:block/rtv_small_back",
+    "rtv_small_side": "rfilm:block/rtv_small_side"
+  },
+  "elements": [
+    {
+      "from": [
+        -16,
+        0,
+        12
+      ],
+      "to": [
+        32,
+        32,
+        14
+      ],
+      "faces": {
+        "north": {
+          "texture": "#rtv_small_front"
+        },
+        "south": {
+          "texture": "#rtv_small_back"
+        },
+        "east": {
+          "texture": "#rtv_small_side"
+        },
+        "west": {
+          "texture": "#rtv_small_side"
+        },
+        "up": {
+          "texture": "#rtv_small_side"
+        },
+        "down": {
+          "texture": "#rtv_small_side"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        7,
+        14
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "south": {
+          "texture": "#rtv_small_back"
+        },
+        "east": {
+          "texture": "#rtv_small_side"
+        },
+        "west": {
+          "texture": "#rtv_small_side"
+        },
+        "up": {
+          "texture": "#rtv_small_side"
+        },
+        "down": {
+          "texture": "#rtv_small_side"
+        }
+      }
+    },
+    {
+      "from": [
+        -2,
+        0,
+        14
+      ],
+      "to": [
+        0,
+        16,
+        16
+      ],
+      "faces": {
+        "south": {
+          "texture": "#rtv_small_back"
+        },
+        "east": {
+          "texture": "#rtv_small_side"
+        },
+        "west": {
+          "texture": "#rtv_small_side"
+        },
+        "up": {
+          "texture": "#rtv_small_side"
+        },
+        "down": {
+          "texture": "#rtv_small_side"
+        }
+      }
+    },
+    {
+      "from": [
+        16,
+        0,
+        14
+      ],
+      "to": [
+        18,
+        16,
+        16
+      ],
+      "faces": {
+        "south": {
+          "texture": "#rtv_small_back"
+        },
+        "east": {
+          "texture": "#rtv_small_side"
+        },
+        "west": {
+          "texture": "#rtv_small_side"
+        },
+        "up": {
+          "texture": "#rtv_small_side"
+        },
+        "down": {
+          "texture": "#rtv_small_side"
+        }
+      }
+    }
+  ]
+}

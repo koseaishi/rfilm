@@ -1,0 +1,348 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "#projector_front",
+    "projector_front": "rfilm:block/projector_front",
+    "projector_back": "rfilm:block/projector_back",
+    "projector_side_left": "rfilm:block/projector_side_left",
+    "projector_side_right": "rfilm:block/projector_side_right",
+    "projector_top": "rfilm:block/projector_top",
+    "projector_bottom": "rfilm:block/projector_bottom",
+    "projector_legs": "rfilm:block/projector_legs",
+    "projector_lens": "rfilm:block/projector_lens"
+  },
+  "elements": [
+    {
+      "from": [
+        1,
+        1,
+        2
+      ],
+      "to": [
+        15,
+        8,
+        14
+      ],
+      "faces": {
+        "north": {
+          "texture": "#projector_front",
+          "uv": [
+            2,
+            9,
+            14,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#projector_back",
+          "uv": [
+            2,
+            9,
+            14,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#projector_side_left",
+          "uv": [
+            2,
+            9,
+            14,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#projector_side_right",
+          "uv": [
+            2,
+            9,
+            14,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#projector_top",
+          "uv": [
+            2,
+            2,
+            14,
+            14
+          ]
+        },
+        "down": {
+          "texture": "#projector_bottom",
+          "uv": [
+            2,
+            2,
+            14,
+            14
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        1,
+        0,
+        11
+      ],
+      "to": [
+        3,
+        1,
+        13
+      ],
+      "faces": {
+        "north": {
+          "texture": "#projector_legs"
+        },
+        "south": {
+          "texture": "#projector_legs"
+        },
+        "east": {
+          "texture": "#projector_legs"
+        },
+        "west": {
+          "texture": "#projector_legs"
+        },
+        "down": {
+          "texture": "#projector_legs",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "from": [
+        1,
+        0,
+        3
+      ],
+      "to": [
+        3,
+        1,
+        5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#projector_legs"
+        },
+        "south": {
+          "texture": "#projector_legs"
+        },
+        "east": {
+          "texture": "#projector_legs"
+        },
+        "west": {
+          "texture": "#projector_legs"
+        },
+        "down": {
+          "texture": "#projector_legs",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "from": [
+        13,
+        0,
+        3
+      ],
+      "to": [
+        15,
+        1,
+        5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#projector_legs"
+        },
+        "south": {
+          "texture": "#projector_legs"
+        },
+        "east": {
+          "texture": "#projector_legs"
+        },
+        "west": {
+          "texture": "#projector_legs"
+        },
+        "down": {
+          "texture": "#projector_legs",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "from": [
+        13,
+        0,
+        11
+      ],
+      "to": [
+        15,
+        1,
+        13
+      ],
+      "faces": {
+        "north": {
+          "texture": "#projector_legs"
+        },
+        "south": {
+          "texture": "#projector_legs"
+        },
+        "east": {
+          "texture": "#projector_legs"
+        },
+        "west": {
+          "texture": "#projector_legs"
+        },
+        "down": {
+          "texture": "#projector_legs",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "from": [
+        2,
+        3,
+        1
+      ],
+      "to": [
+        7,
+        6,
+        2
+      ],
+      "faces": {
+        "north": {
+          "texture": "#projector_lens"
+        },
+        "east": {
+          "texture": "#projector_lens"
+        },
+        "west": {
+          "texture": "#projector_lens"
+        },
+        "up": {
+          "texture": "#projector_lens"
+        },
+        "down": {
+          "texture": "#projector_lens"
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        2,
+        1
+      ],
+      "to": [
+        6,
+        3,
+        2
+      ],
+      "faces": {
+        "north": {
+          "texture": "#projector_lens"
+        },
+        "east": {
+          "texture": "#projector_lens"
+        },
+        "west": {
+          "texture": "#projector_lens"
+        },
+        "up": {
+          "texture": "#projector_lens"
+        },
+        "down": {
+          "texture": "#projector_lens"
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        6,
+        1
+      ],
+      "to": [
+        6,
+        7,
+        2
+      ],
+      "faces": {
+        "north": {
+          "texture": "#projector_lens"
+        },
+        "east": {
+          "texture": "#projector_lens"
+        },
+        "west": {
+          "texture": "#projector_lens"
+        },
+        "up": {
+          "texture": "#projector_lens"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        2,
+        2
+      ],
+      "to": [
+        1,
+        7,
+        14
+      ],
+      "faces": {
+        "north": {
+          "texture": "#projector_front"
+        },
+        "south": {
+          "texture": "#projector_back"
+        },
+        "west": {
+          "texture": "#projector_side_right",
+          "cullface": "west"
+        },
+        "up": {
+          "texture": "#projector_top"
+        },
+        "down": {
+          "texture": "#projector_bottom"
+        }
+      }
+    },
+    {
+      "from": [
+        15,
+        2,
+        2
+      ],
+      "to": [
+        16,
+        7,
+        14
+      ],
+      "faces": {
+        "north": {
+          "texture": "#projector_front"
+        },
+        "south": {
+          "texture": "#projector_back"
+        },
+        "east": {
+          "texture": "#projector_side_left",
+          "cullface": "east"
+        },
+        "up": {
+          "texture": "#projector_top"
+        },
+        "down": {
+          "texture": "#projector_bottom"
+        }
+      }
+    }
+  ]
+}

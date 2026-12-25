@@ -99,6 +99,10 @@ public abstract class MultiCellBlock extends BaseEntityBlock {
         return list;
     }
 
+    protected BlockState cellState(BlockState controllerState, BlockPos anchor, int x, int y) {
+        return controllerState.setValue(CONTROLLER, x == 0 && y == 0);
+    }
+
     protected int placedCellX(BlockState state) {
         return (width(state) - 1) / 2;
     }
@@ -108,7 +112,6 @@ public abstract class MultiCellBlock extends BaseEntityBlock {
         Direction clicked = context.getClickedFace();
         Direction facing = clicked.getAxis().isHorizontal() ? clicked : context.getHorizontalDirection().getOpposite();
         BlockState state = this.defaultBlockState().setValue(FACING, facing);
-        state = state.setValue(CONTROLLER, placedCellX(state) == 0);
         BlockPos placed = context.getClickedPos();
         BlockPos anchor = anchorFromPlaced(state, placed);
         Level level = context.getLevel();
@@ -123,7 +126,7 @@ public abstract class MultiCellBlock extends BaseEntityBlock {
                 return null;
             }
         }
-        return state;
+        return cellState(state, anchor, placedCellX(state), 0);
     }
 
     @Override
@@ -139,7 +142,7 @@ public abstract class MultiCellBlock extends BaseEntityBlock {
                 if (cell.equals(pos)) {
                     continue;
                 }
-                level.setBlock(cell, state.setValue(CONTROLLER, x == 0 && y == 0), Block.UPDATE_ALL);
+                level.setBlock(cell, cellState(state, anchor, x, y), Block.UPDATE_ALL);
             }
         }
     }
@@ -204,7 +207,7 @@ public abstract class MultiCellBlock extends BaseEntityBlock {
                     if (x == 0 && y == 0) {
                         continue;
                     }
-                    level.setBlock(frame.cell(anchor, x, y), newControllerState.setValue(CONTROLLER, false), Block.UPDATE_ALL);
+                    level.setBlock(frame.cell(anchor, x, y), cellState(newControllerState, anchor, x, y), Block.UPDATE_ALL);
                 }
             }
         } finally {
