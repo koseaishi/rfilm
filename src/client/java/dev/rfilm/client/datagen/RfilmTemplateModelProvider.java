@@ -126,19 +126,20 @@ public class RfilmTemplateModelProvider implements DataProvider {
         return model;
     }
 
-    /// The vanilla redstone torch shape, with its stick element split where the flame starts. Lit torches have the
+    /// The vanilla redstone torch shape, with its stick element split where the flame starts. The flame's bottom row sits
+    /// level with the halo's floor, so the stick must stop below it or it shows through the halo. Lit torches have the
     /// vanilla halo around the flame and are shaded as if lit from above, as vanilla lit torches are.
     private static JsonObject standingTorch(boolean lit) {
         JsonObject model = torchModel();
         JsonArray elements = new JsonArray();
         JsonObject stick = new JsonObject();
         stick.add("down", face(STICK, 7, 13, 9, 15, "down"));
-        addSides(stick, STICK, new double[]{7, 8, 9, 16}, -1);
-        elements.add(torchElement(element(7, 0, 7, 9, 8, 9, stick), lit, null));
+        addSides(stick, STICK, new double[]{7, 9, 9, 16}, -1);
+        elements.add(torchElement(element(7, 0, 7, 9, 7, 9, stick), lit, null));
         JsonObject flame = new JsonObject();
         flame.add("up", tinted(face(FLAME, 7, 6, 9, 8, null)));
-        addSides(flame, FLAME, new double[]{7, 6, 9, 8}, FLAME_TINT);
-        elements.add(torchElement(element(7, 8, 7, 9, 10, 9, flame), lit, null));
+        addSides(flame, FLAME, new double[]{7, 6, 9, 9}, FLAME_TINT);
+        elements.add(torchElement(element(7, 7, 7, 9, 10, 9, flame), lit, null));
         if (lit) {
             elements.add(halo(element(6.5, 7.5, 6.5, 9.5, 7.5, 9.5, single("up", HALO_UVS[0])), null));
             elements.add(halo(element(6.5, 10.5, 6.5, 9.5, 10.5, 9.5, single("down", HALO_UVS[1])), null));
@@ -161,12 +162,12 @@ public class RfilmTemplateModelProvider implements DataProvider {
         JsonArray elements = new JsonArray();
         JsonObject stick = new JsonObject();
         stick.add("down", face(STICK, 7, 13, 9, 15, null));
-        addSides(stick, STICK, new double[]{7, 8, 9, 16}, -1);
-        elements.add(torchElement(element(-1, 3.5, 7, 1, 11.5, 9, stick), lit, rotation));
+        addSides(stick, STICK, new double[]{7, 9, 9, 16}, -1);
+        elements.add(torchElement(element(-1, 3.5, 7, 1, 10.5, 9, stick), lit, rotation));
         JsonObject flame = new JsonObject();
         flame.add("up", tinted(face(FLAME, 7, 6, 9, 8, null)));
-        addSides(flame, FLAME, new double[]{7, 6, 9, 8}, FLAME_TINT);
-        elements.add(torchElement(element(-1, 11.5, 7, 1, 13.5, 9, flame), lit, rotation));
+        addSides(flame, FLAME, new double[]{7, 6, 9, 9}, FLAME_TINT);
+        elements.add(torchElement(element(-1, 10.5, 7, 1, 13.5, 9, flame), lit, rotation));
         if (lit) {
             elements.add(halo(element(-1.5, 8, 6.5, 1.5, 11, 9.5, single("up", HALO_UVS[0])), rotation));
             elements.add(halo(element(-1.5, 14, 6.5, 1.5, 17, 9.5, single("down", HALO_UVS[1])), rotation));

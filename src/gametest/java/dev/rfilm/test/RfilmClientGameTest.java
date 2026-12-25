@@ -640,8 +640,24 @@ public class RfilmClientGameTest implements FabricClientGameTest {
         // Standing rather than a spectator view: creative players keep flying after spectator mode, which widens the
         // view and would throw off the later screenshots.
         scene.stand(-7.5, 3.0, 90.0F, 25.0F);
+        // A torch in the hotbar but not in hand: the GUI renders item tints differently from the hand.
+        scene.runOnServer(_ -> {
+            ServerPlayer player = scene.connection.getServerPlayer();
+            player.getInventory().setSelectedSlot(0);
+            player.getInventory().setItem(0, ItemStack.EMPTY);
+            player.getInventory().setItem(1, new ItemStack(ModItems.TECHNICOLOR_TORCH));
+        });
+        scene.connection.waitForClientboundPackets();
         context.waitTicks(5);
+        // Getting the torch unlocks recipes, and the toast's slide-in would make the screenshot timing dependent.
+        context.runOnClient(mc -> {
+            mc.gui.toastManager().clear();
+            mc.gui.hud.toggle();
+        });
+        context.waitTicks(1);
         assertScreenshot(context, "technicolor_torches");
+        context.runOnClient(mc -> mc.gui.hud.toggle());
+        scene.runOnServer(_ -> scene.connection.getServerPlayer().getInventory().setItem(1, ItemStack.EMPTY));
 
         context.runOnClient(mc -> {
             mc.options.particles().set(particles);

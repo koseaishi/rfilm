@@ -21,6 +21,7 @@ import net.minecraft.client.renderer.block.dispatch.VariantMutator;
 import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.CommonColors;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -158,8 +159,9 @@ public class RfilmModelProvider extends FabricModelProvider {
         gen.generateFlatItem(ModItems.ZILLION_TECHNICOLOR_TORCHES, ModelTemplates.FLAT_ITEM);
         Identifier torch = ModelTemplates.TWO_LAYERED_ITEM.create(ModItems.TECHNICOLOR_TORCH,
             TextureMapping.layered(tex("technicolor_torch_stick"), tex("technicolor_torch_flame")), gen.modelOutput);
+        // Item tints are ARGB, and the RGB-only default would make the flame invisible wherever alpha is honored.
         gen.itemModelOutput.accept(ModItems.TECHNICOLOR_TORCH, ItemModelUtils.tintedModel(torch,
-            ItemModelUtils.constantTint(CommonColors.WHITE), new Dye(TechnicolorTorchBlockEntity.DEFAULT_COLOR)));
+            ItemModelUtils.constantTint(CommonColors.WHITE), new Dye(ARGB.opaque(TechnicolorTorchBlockEntity.DEFAULT_COLOR))));
     }
 
     @Override

@@ -9,7 +9,7 @@
       },
       {
         "type": "minecraft:dye",
-        "default": 16777215
+        "default": -1
       }
     ]
   }
