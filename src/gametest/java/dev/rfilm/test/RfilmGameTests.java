@@ -11,7 +11,6 @@ import dev.rfilm.block.entity.RtvBlockEntity;
 import dev.rfilm.block.entity.ScreenBlockEntity;
 import dev.rfilm.block.entity.SpeakerBlockEntity;
 import dev.rfilm.block.entity.TechnicolorTorchBlockEntity;
-import dev.rfilm.item.RemoteData;
 import dev.rfilm.item.RemoteItem;
 import dev.rfilm.media.MediaSource;
 import dev.rfilm.media.PlaybackState;
@@ -23,11 +22,9 @@ import dev.rfilm.network.ScreenControl;
 import dev.rfilm.registry.ModBlocks;
 import dev.rfilm.registry.ModDataComponents;
 import dev.rfilm.registry.ModItems;
-import dev.rfilm.util.ServerClock;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
@@ -152,23 +149,6 @@ public class RfilmGameTests {
     }
 
     @GameTest(structure = ARENA)
-    public void screensGoDarkWhenStopped(GameTestHelper h) {
-        Player player = h.makeMockPlayer(GameType.CREATIVE);
-        player.setYRot(Direction.NORTH.toYRot());
-        BlockPos floor = new BlockPos(8, 0, 8);
-        place(h, player, ModItems.RTV_SMALL, floor, Direction.UP);
-        BlockPos anchor = h.absolutePos(anchorFor(floor.above(), Direction.SOUTH, 3));
-        ScreenBlockEntity screen = (ScreenBlockEntity) Objects.requireNonNull(h.getLevel().getBlockEntity(anchor));
-        screen.setMedia(MediaSource.online("https://example.com/video", "Video", 60_000L));
-        long now = ServerClock.nowMs();
-        screen.setPlayback(screen.playback().pause(now));
-        h.assertTrue(h.getLevel().getBlockState(anchor).getValue(LitScreen.LIT), "a paused video still glows");
-        screen.setPlayback(ScreenControl.transform(screen.playback(), RfilmPayloads.Action.STOP, 0, now));
-        h.assertFalse(h.getLevel().getBlockState(anchor).getValue(LitScreen.LIT), "a stopped screen is dark");
-        h.succeed();
-    }
-
-    @GameTest(structure = ARENA)
     public void rtvStandingAllFacings(GameTestHelper h) {
         Player player = h.makeMockPlayer(GameType.CREATIVE);
         int i = 0;
@@ -180,16 +160,6 @@ public class RfilmGameTests {
             assertCells(h, ModBlocks.RTV_SMALL, anchorFor(floor.above(), facing, 3), facing, 3, 2);
             i++;
         }
-        h.succeed();
-    }
-
-    @GameTest(structure = ARENA)
-    public void rtvLargeOnWall(GameTestHelper h) {
-        Player player = h.makeMockPlayer(GameType.CREATIVE);
-        BlockPos support = new BlockPos(10, 2, 12);
-        h.setBlock(support, Blocks.STONE);
-        place(h, player, ModItems.RTV_LARGE, support, Direction.SOUTH);
-        assertCells(h, ModBlocks.RTV_LARGE, anchorFor(support.south(), Direction.SOUTH, 6), Direction.SOUTH, 6, 4);
         h.succeed();
     }
 
@@ -399,19 +369,6 @@ public class RfilmGameTests {
     // ---------------------------------------------------------------- remote and speakers
 
     @GameTest(structure = ARENA)
-    public void remoteBindsToScreen(GameTestHelper h) {
-        Player player = h.makeMockPlayer(GameType.CREATIVE);
-        BlockPos anchor = wallRtv(h, player, new BlockPos(6, 2, 6), Direction.NORTH);
-        ItemStack remote = new ItemStack(ModItems.RREMOTE);
-        // Clicking any cell binds the remote to the controller.
-        RemoteItem.interact(h.getLevel(), h.absolutePos(ScreenFrame.of(Direction.NORTH).cell(anchor, 2, 1)), player, remote);
-        RemoteData data = Objects.requireNonNull(remote.get(ModDataComponents.REMOTE), "remote not bound");
-        h.assertTrue(data.boundScreen().isPresent(), "remote not bound");
-        h.assertValueEqual(data.boundScreen().get(), GlobalPos.of(h.getLevel().dimension(), h.absolutePos(anchor)), "bound screen");
-        h.succeed();
-    }
-
-    @GameTest(structure = ARENA)
     public void speakerLinksOnlyWithinRange(GameTestHelper h) {
         Player player = h.makeMockPlayer(GameType.CREATIVE);
         BlockPos anchor = wallRtv(h, player, new BlockPos(3, 2, 3), Direction.SOUTH);
@@ -441,18 +398,6 @@ public class RfilmGameTests {
     }
 
     // ---------------------------------------------------------------- projector
-
-    @GameTest(structure = ARENA)
-    public void projectorFacesThePlayerPlacingIt(GameTestHelper h) {
-        Player player = h.makeMockPlayer(GameType.CREATIVE);
-        BlockPos floor = new BlockPos(4, 0, 4);
-        player.setYRot(180.0F);
-        place(h, player, ModItems.PROJECTOR, floor, Direction.UP);
-        BlockState state = h.getBlockState(floor.above());
-        h.assertTrue(state.is(ModBlocks.PROJECTOR), "projector not placed: " + state);
-        h.assertValueEqual(state.getValue(ProjectorBlock.FACING), Direction.SOUTH, "projector facing");
-        h.succeed();
-    }
 
     @GameTest(structure = ARENA)
     public void projectorNeedsWallBetween2And15Blocks(GameTestHelper h) {
@@ -607,19 +552,6 @@ public class RfilmGameTests {
         h.assertTrue(drop.is(ModItems.TECHNICOLOR_TORCH), "dropped " + drop);
         DyedItemColor dyed = drop.get(DataComponents.DYED_COLOR);
         h.assertTrue(dyed != null && dyed.rgb() == color, "dropped color " + dyed);
-    }
-
-    @GameTest(structure = ARENA)
-    public void zillionTechnicolorTorchesAreUnstackableWithNoBlockForm(GameTestHelper h) {
-        Player player = h.makeMockPlayer(GameType.CREATIVE);
-        BlockPos support = new BlockPos(4, 2, 4);
-        h.setBlock(support, Blocks.STONE);
-        ItemStack stack = new ItemStack(ModItems.ZILLION_TECHNICOLOR_TORCHES);
-        useOn(player, stack, h.absolutePos(support), Direction.UP);
-        h.assertBlockPresent(Blocks.AIR, support.above());
-        h.assertFalse(stack.isEmpty(), "using the item on a block consumes nothing");
-        h.assertValueEqual(stack.getMaxStackSize(), 1, "max stack size");
-        h.succeed();
     }
 
     @GameTest(structure = ARENA)

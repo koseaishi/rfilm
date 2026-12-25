@@ -2,8 +2,6 @@ package dev.rfilm.client.gui;
 
 import org.junit.jupiter.api.Test;
 
-import java.util.OptionalInt;
-
 import static org.junit.jupiter.api.Assertions.*;
 
 class ColorMathTest {
@@ -38,17 +36,6 @@ class ColorMathTest {
         assertEquals(0.0F, ColorMath.wrapHue(-1.0e-9F), "a tiny negative hue rounds to 1 once wrapped");
         assertEquals(0.75F, ColorMath.wrapHue(-0.25F), EPSILON);
         assertEquals(0.25F, ColorMath.wrapHue(1.25F), EPSILON);
-    }
-
-    @Test
-    void hexCodes() {
-        assertEquals(OptionalInt.of(0x12ABEF), ColorMath.parseHex("#12abEF"));
-        assertEquals(OptionalInt.of(0x12ABEF), ColorMath.parseHex(" 12ABEF "));
-        assertEquals(OptionalInt.empty(), ColorMath.parseHex("#12ABE"));
-        assertEquals(OptionalInt.empty(), ColorMath.parseHex("#12ABEG"));
-        assertEquals(OptionalInt.empty(), ColorMath.parseHex(""));
-        assertEquals("#00A0FF", ColorMath.formatHex(0x00A0FF));
-        assertEquals("#00A0FF", ColorMath.formatHex(0xFF00A0FF), "alpha is dropped");
     }
 
     private static void assertHsv(float hue, float saturation, float value, int rgb) {

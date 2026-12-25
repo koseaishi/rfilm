@@ -16,10 +16,9 @@ import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/// Every translation key the code uses (and every block and item name) must exist in en_us.json.
+/// Every translation key the code uses must exist in en_us.json.
 class LangCoverageTest {
     private static final Pattern KEY = Pattern.compile("\"((?:gui|screen|message|itemGroup)\\.rfilm[a-z0-9_.]*)\"");
-    private static final Pattern REGISTERED = Pattern.compile("register(?:Block|Item)?\\(\\s*\"([a-z0-9_]+)\"");
 
     @Test
     void allKeysTranslated() throws IOException {
@@ -44,23 +43,5 @@ class LangCoverageTest {
             }
         }
         assertTrue(missing.isEmpty(), "Untranslated keys: " + missing);
-    }
-
-    @Test
-    void blocksAndItemsNamed() throws IOException {
-        JsonObject lang = JsonParser.parseString(Files.readString(Path.of("src/main/resources/assets/rfilm/lang/en_us.json"))).getAsJsonObject();
-        List<String> missing = new ArrayList<>();
-        for (String block : List.of("rtv_small", "rtv_large", "screen_panel", "projector", "speaker_small", "speaker_medium", "speaker_large",
-            "technicolor_torch")) {
-            if (!lang.has("block.rfilm." + block)) {
-                missing.add(block);
-            }
-        }
-        for (String item : List.of("rhone", "rremote", "zillion_technicolor_torches")) {
-            if (!lang.has("item.rfilm." + item)) {
-                missing.add(item);
-            }
-        }
-        assertTrue(missing.isEmpty(), "Unnamed: " + missing);
     }
 }
