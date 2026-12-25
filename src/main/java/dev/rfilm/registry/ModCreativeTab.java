@@ -24,6 +24,7 @@ public final class ModCreativeTab {
                 output.accept(ModItems.SPEAKER_MEDIUM);
                 output.accept(ModItems.SPEAKER_LARGE);
                 output.accept(ModItems.TECHNICOLOR_TORCH);
+                output.accept(ModItems.ZILLION_TECHNICOLOR_TORCHES);
                 output.accept(ModItems.RREMOTE);
                 output.accept(ModItems.RHONE);
             })

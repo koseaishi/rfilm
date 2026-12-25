@@ -25,6 +25,7 @@ public final class ModItems {
     public static final Item SPEAKER_MEDIUM = block(ModBlocks.SPEAKER_MEDIUM);
     public static final Item SPEAKER_LARGE = block(ModBlocks.SPEAKER_LARGE);
     public static final Item TECHNICOLOR_TORCH = torch(ModBlocks.TECHNICOLOR_TORCH, ModBlocks.TECHNICOLOR_WALL_TORCH);
+    public static final Item ZILLION_TECHNICOLOR_TORCHES = register("zillion_technicolor_torches", Item::new, new Item.Properties().stacksTo(1));
     public static final Item RHONE = register("rhone", PhoneItem::new, new Item.Properties().stacksTo(1));
     public static final Item RREMOTE = register("rremote", RemoteItem::new,
         new Item.Properties().stacksTo(1).component(ModDataComponents.REMOTE, RemoteData.EMPTY));

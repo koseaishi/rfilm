@@ -10,6 +10,7 @@
     "block.rfilm.technicolor_torch": "Technicolor Torch",
     "item.rfilm.rhone": "Rhone",
     "item.rfilm.rremote": "RRemote",
+    "item.rfilm.zillion_technicolor_torches": "A Zillion Technicolor Torches",
     "message.rfilm.panel.formed": "Formed a %sx%s screen",
     "message.rfilm.remote.speaker_selected": "Speaker selected: now right click a screen to link it",
     "message.rfilm.remote.speaker_missing": "The selected speaker is gone",

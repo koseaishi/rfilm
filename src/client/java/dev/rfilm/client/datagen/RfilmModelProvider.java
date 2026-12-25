@@ -155,6 +155,7 @@ public class RfilmModelProvider extends FabricModelProvider {
     public void generateItemModels(ItemModelGenerators gen) {
         gen.generateFlatItem(ModItems.RHONE, ModelTemplates.FLAT_ITEM);
         gen.generateFlatItem(ModItems.RREMOTE, ModelTemplates.FLAT_ITEM);
+        gen.generateFlatItem(ModItems.ZILLION_TECHNICOLOR_TORCHES, ModelTemplates.FLAT_ITEM);
         Identifier torch = ModelTemplates.TWO_LAYERED_ITEM.create(ModItems.TECHNICOLOR_TORCH,
             TextureMapping.layered(tex("technicolor_torch_stick"), tex("technicolor_torch_flame")), gen.modelOutput);
         gen.itemModelOutput.accept(ModItems.TECHNICOLOR_TORCH, ItemModelUtils.tintedModel(torch,

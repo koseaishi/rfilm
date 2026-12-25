@@ -56,7 +56,7 @@ class LangCoverageTest {
                 missing.add(block);
             }
         }
-        for (String item : List.of("rhone", "rremote")) {
+        for (String item : List.of("rhone", "rremote", "zillion_technicolor_torches")) {
             if (!lang.has("item.rfilm." + item)) {
                 missing.add(item);
             }

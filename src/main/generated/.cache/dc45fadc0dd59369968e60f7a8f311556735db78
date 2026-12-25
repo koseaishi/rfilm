@@ -18,6 +18,7 @@ ec07cf9fb9bd85a13e88694c019c8b2a81fc748f assets/rfilm/items/rremote.json
 e6cfd119adacddb043eaf94d6a1e54bd76e0195d assets/rfilm/items/speaker_medium.json
 15d42c5d1806edf0fd7e3f07b2c4de2af031c8f4 assets/rfilm/items/speaker_small.json
 fd44ad2af9abd6840a1471a823884ea66299e60a assets/rfilm/items/technicolor_torch.json
+d9861dc3c23cd7d235176bd3d302d225d18f325a assets/rfilm/items/zillion_technicolor_torches.json
 e245503c7bfd60249b18adf68ba3abadc70dec0c assets/rfilm/models/block/projector.json
 76564767657b6fc939ffa5fae8ce47af7d108a34 assets/rfilm/models/block/rtv_large.json
 76564767657b6fc939ffa5fae8ce47af7d108a34 assets/rfilm/models/block/rtv_small.json
@@ -37,3 +38,4 @@ c2522b3a8ddd8a6ba7e536c711785a52b44a37e8 assets/rfilm/models/block/technicolor_t
 e50e99da8bff4b6ebb0fe00b06fb8e5c725d8c46 assets/rfilm/models/item/rhone.json
 49bbd0076f2983a21c99cbf8dcd93e9a59f37871 assets/rfilm/models/item/rremote.json
 0f2ebd6170cb0d3027c1a97e95c5fe50ce3dba0b assets/rfilm/models/item/technicolor_torch.json
+a0dd1d593f4402039044f831afaf2475b3d8051a assets/rfilm/models/item/zillion_technicolor_torches.json

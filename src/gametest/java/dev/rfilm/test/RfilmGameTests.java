@@ -610,6 +610,19 @@ public class RfilmGameTests {
     }
 
     @GameTest(structure = ARENA)
+    public void zillionTechnicolorTorchesAreUnstackableWithNoBlockForm(GameTestHelper h) {
+        Player player = h.makeMockPlayer(GameType.CREATIVE);
+        BlockPos support = new BlockPos(4, 2, 4);
+        h.setBlock(support, Blocks.STONE);
+        ItemStack stack = new ItemStack(ModItems.ZILLION_TECHNICOLOR_TORCHES);
+        useOn(player, stack, h.absolutePos(support), Direction.UP);
+        h.assertBlockPresent(Blocks.AIR, support.above());
+        h.assertFalse(stack.isEmpty(), "using the item on a block consumes nothing");
+        h.assertValueEqual(stack.getMaxStackSize(), 1, "max stack size");
+        h.succeed();
+    }
+
+    @GameTest(structure = ARENA)
     @SuppressWarnings("removal")
     public void technicolorTorchColorNeedsReach(GameTestHelper h) {
         BlockPos support = new BlockPos(6, 2, 6);
