@@ -41,9 +41,25 @@
     <!-- Java indentation is checked by the Indentation check below; this covers the other indented formats. -->
     <module name="RegexpSingleline">
         <property name="id" value="IndentMultipleOfFour"/>
-        <property name="fileExtensions" value="json,mcmeta,snbt,gradle,xml"/>
+        <property name="fileExtensions" value="mcmeta,snbt,gradle,xml"/>
         <property name="format" value="^(    )* {1,3}\S"/>
         <property name="message" value="Indentation must be a multiple of 4 spaces."/>
+    </module>
+
+    <!-- Matches the 2 space indent that .editorconfig sets for JSON, which the generated JSON also uses. -->
+    <module name="RegexpSingleline">
+        <property name="id" value="IndentMultipleOfTwo"/>
+        <property name="fileExtensions" value="json"/>
+        <property name="format" value="^(  )* \S"/>
+        <property name="message" value="Indentation must be a multiple of 2 spaces."/>
+    </module>
+
+    <!-- The multiple of 2 check alone would still let a 4 space indented file through. -->
+    <module name="RegexpMultiline">
+        <property name="id" value="JsonIndentStep"/>
+        <property name="fileExtensions" value="json"/>
+        <property name="format" value="^( *)(?! )[^\n]*[\[{]\r?\n\1   "/>
+        <property name="message" value="Each JSON nesting level must be indented by exactly 2 spaces."/>
     </module>
 
     <!-- ==================== Java files ==================== -->

@@ -1,18 +1,18 @@
 {
-    "required": true,
-    "package": "dev.rfilm.client.mixin",
-    "compatibilityLevel": "JAVA_25",
-    "client": [
-        "ClientChunkCacheMixin",
-        "ClientLevelMixin",
-        "GameRendererMixin",
-        "LibraryMixin",
-        "MinecraftMixin"
-    ],
-    "injectors": {
-        "defaultRequire": 1
-    },
-    "overwrites": {
-        "requireAnnotations": true
-    }
+  "required": true,
+  "package": "dev.rfilm.client.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "ClientChunkCacheMixin",
+    "ClientLevelMixin",
+    "GameRendererMixin",
+    "LibraryMixin",
+    "MinecraftMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "overwrites": {
+    "requireAnnotations": true
+  }
 }
