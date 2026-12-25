@@ -7,7 +7,9 @@
 - Tests are conceptually divided into trivial and non-trivial tests. A non-trivial test tests something that is likely to break in a future refactor or when updating the game, or a test for a non-trivial piece of code. A trivial test is a test you write while you're making a feature, to make sure your feature works. Non-trivial tests should be kept, trivial tests should be deleted once you're done implementing the feature and have run the test.
 - To test your changes, use `./gradlew check runGametest runClientGametest`. As you're iterating, feel free to use a subset of these tasks.
 - Don't add stuff to the `README.md` about what you did unless asked. The `README.md` should be a user-facing document explaining what the project is, not a developer-facing document explaining the project layout, aside from the license and the one section explaining how to build the project. Assume that the developer is capable of finding the full list of features and where things are without needing it written down somewhere.
-- All json asset and data files should be data-generated, aside from language files.
+- All json asset and data files should be data-generated, with the following exceptions:
+  - Some human-made assets (not relevant to you).
+  - The `en_us.json` language file should be split between data-generated and hand-written. Language entries should be data-generated if they benefit from static checking (e.g. the translation key of an item computed from the item ID with a reference to the item in Java, compile error if misspelled), or if they would benefit from being in code in some other way (e.g. can be written using a loop).
 
 ## Code style
 

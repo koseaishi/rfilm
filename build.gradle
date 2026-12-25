@@ -75,6 +75,11 @@ if (project.hasProperty("graphicsBackend")) {
     }
 }
 
+// The hand-written half of en_us.json, merged into the generated half.
+loom.runs.matching { it.name == "datagen" }.configureEach {
+    vmArg "-Drfilm.datagen.langTemplate=${file("src/main/lang/en_us.json")}"
+}
+
 // Write a JUnit-style report of the server gametests.
 loom.runs.matching { it.name == "gameTest" }.configureEach {
     vmArg "-Dfabric-api.gametest.report-file=${layout.buildDirectory.file("gametest/report.xml").get().asFile}"
@@ -124,10 +129,10 @@ sourceSets.configureEach { sourceSet ->
     }
 }
 
-// The build scripts and docs outside the source sets.
+// The build scripts, docs and language template outside the source sets.
 tasks.register("checkstyleBuildFiles", Checkstyle) {
     source(fileTree(projectDir) {
-        include("*.gradle", "*.properties", "*.md", "*.xml", ".github/**/*.yml", ".editorconfig")
+        include("*.gradle", "*.properties", "*.md", "*.xml", ".github/**/*.yml", ".editorconfig", "src/main/lang/*.json")
     })
     classpath = files()
 }
