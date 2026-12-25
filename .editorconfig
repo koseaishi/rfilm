@@ -15,7 +15,7 @@ ij_any_keep_blank_lines_in_declarations = 1
 end_of_line = crlf
 
 # YAML nests sequences under keys with 2 extra spaces, so a 4 space indent cannot be kept everywhere there.
-[*.{yml,yaml}]
+[*.{json,yml,yaml}]
 indent_size = 2
 
 [*.java]
