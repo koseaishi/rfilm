@@ -1,11 +1,11 @@
 {
   "parent": "minecraft:recipes/root",
   "criteria": {
-    "has_screen_panel": {
+    "has_speaker_medium": {
       "conditions": {
         "items": [
           {
-            "items": "rfilm:screen_panel"
+            "items": "rfilm:speaker_medium"
           }
         ]
       },
@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipes": "rfilm:rhone"
+        "recipes": "rfilm:speaker_large_small_medium"
       },
       "trigger": "minecraft:recipe_unlocked"
     }
@@ -21,12 +21,12 @@
   "requirements": [
     [
       "has_the_recipe",
-      "has_screen_panel"
+      "has_speaker_medium"
     ]
   ],
   "rewards": {
     "recipes": [
-      "rfilm:rhone"
+      "rfilm:speaker_large_small_medium"
     ]
   }
 }

@@ -2,15 +2,15 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "key": {
-    "G": "minecraft:glass",
-    "I": "minecraft:iron_ingot",
-    "L": "minecraft:spyglass",
-    "R": "minecraft:redstone_lamp"
+    "G": "#c:glass_blocks/colorless",
+    "I": "#c:ingots/iron",
+    "L": "minecraft:redstone_lamp",
+    "T": "rfilm:zillion_technicolor_torches"
   },
   "pattern": [
-    "III",
-    "GRL",
-    "III"
+    "IGI",
+    "ITI",
+    "ILI"
   ],
   "result": {
     "id": "rfilm:projector"

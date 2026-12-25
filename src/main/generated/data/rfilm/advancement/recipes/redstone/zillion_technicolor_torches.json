@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_technicolor_torch": {
+      "conditions": {
+        "items": [
+          {
+            "items": "rfilm:technicolor_torch"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "rfilm:zillion_technicolor_torches"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_technicolor_torch"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "rfilm:zillion_technicolor_torches"
+    ]
+  }
+}

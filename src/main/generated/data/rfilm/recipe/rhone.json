@@ -1,15 +1,16 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "equipment",
+  "category": "redstone",
   "key": {
-    "I": "minecraft:iron_nugget",
-    "P": "rfilm:screen_panel",
-    "R": "minecraft:redstone"
+    "G": "#c:glass_blocks/colorless",
+    "I": "#c:ingots/iron",
+    "R": "#c:dusts/redstone",
+    "T": "rfilm:zillion_technicolor_torches"
   },
   "pattern": [
-    "IPI",
-    "IRI",
-    "III"
+    "IGI",
+    "ITI",
+    "IRI"
   ],
   "result": {
     "id": "rfilm:rhone"

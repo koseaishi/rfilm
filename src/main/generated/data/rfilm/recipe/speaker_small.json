@@ -2,14 +2,14 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "key": {
+    "I": "#c:ingots/iron",
     "N": "minecraft:note_block",
-    "P": "#minecraft:planks",
-    "W": "#minecraft:wool"
+    "S": "#c:stones"
   },
   "pattern": [
-    "PWP",
-    "WNW",
-    "PWP"
+    "S S",
+    "ISI",
+    "INI"
   ],
   "result": {
     "id": "rfilm:speaker_small"

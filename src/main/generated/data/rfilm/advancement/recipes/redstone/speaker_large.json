@@ -1,11 +1,11 @@
 {
   "parent": "minecraft:recipes/root",
   "criteria": {
-    "has_speaker_medium": {
+    "has_speaker_small": {
       "conditions": {
         "items": [
           {
-            "items": "rfilm:speaker_medium"
+            "items": "rfilm:speaker_small"
           }
         ]
       },
@@ -21,7 +21,7 @@
   "requirements": [
     [
       "has_the_recipe",
-      "has_speaker_medium"
+      "has_speaker_small"
     ]
   ],
   "rewards": {

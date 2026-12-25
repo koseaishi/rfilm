@@ -1,11 +1,11 @@
 {
   "parent": "minecraft:recipes/root",
   "criteria": {
-    "has_rtv_small": {
+    "has_screen_panel": {
       "conditions": {
         "items": [
           {
-            "items": "rfilm:rtv_small"
+            "items": "rfilm:screen_panel"
           }
         ]
       },
@@ -21,7 +21,7 @@
   "requirements": [
     [
       "has_the_recipe",
-      "has_rtv_small"
+      "has_screen_panel"
     ]
   ],
   "rewards": {

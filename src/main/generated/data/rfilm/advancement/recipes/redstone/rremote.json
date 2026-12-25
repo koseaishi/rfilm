@@ -1,11 +1,11 @@
 {
   "parent": "minecraft:recipes/root",
   "criteria": {
-    "has_redstone_torch": {
+    "has_stone_button": {
       "conditions": {
         "items": [
           {
-            "items": "minecraft:redstone_torch"
+            "items": "minecraft:stone_button"
           }
         ]
       },
@@ -21,7 +21,7 @@
   "requirements": [
     [
       "has_the_recipe",
-      "has_redstone_torch"
+      "has_stone_button"
     ]
   ],
   "rewards": {
