@@ -3,24 +3,21 @@ package dev.rfilm.client;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import dev.rfilm.client.datagen.LargeTvModel;
-import dev.rfilm.client.datagen.LargeTvModel.Edges;
+import dev.rfilm.client.datagen.LargeTvTemplates;
+import dev.rfilm.client.datagen.LargeTvTemplates.Edges;
 import org.junit.jupiter.api.Test;
-
-import java.util.HashSet;
-import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class LargeTvModelTest {
+class LargeTvTemplatesTest {
     private static final int WIDTH = 6;
     private static final int HEIGHT = 4;
 
     /// Which texture and texture pixel each pixel of a cell's back shows, indexed [column][row] as seen from behind.
-    private static String[][] back(Edges edges, int variant) {
+    private static String[][] back(Edges edges, int strip) {
         String[][] pixels = new String[16][16];
         double[][] depths = new double[16][16];
-        for (JsonElement json : LargeTvModel.cell(edges, variant).getAsJsonArray("elements")) {
+        for (JsonElement json : LargeTvTemplates.cell(edges, strip).getAsJsonArray("elements")) {
             JsonObject element = json.getAsJsonObject();
             JsonObject face = element.getAsJsonObject("faces").getAsJsonObject("south");
             if (face == null) {
@@ -82,21 +79,5 @@ class LargeTvModelTest {
 
     private static boolean isDark(String pixel) {
         return pixel.startsWith("#back_left 0,") || pixel.startsWith("#back_right 15,");
-    }
-
-    @Test
-    void variantsUseTheirOwnArtAndStrip() {
-        Set<String> backs = new HashSet<>();
-        Set<String> strips = new HashSet<>();
-        for (int variant = 1; variant <= LargeTvModel.VARIANTS; variant++) {
-            JsonObject cell = LargeTvModel.cell(new Edges(true, false, true, false), variant);
-            backs.add(cell.getAsJsonObject("textures").get("back").getAsString());
-            JsonObject faces = cell.getAsJsonArray("elements").get(0).getAsJsonObject().getAsJsonObject("faces");
-            assertEquals(Set.of("north", "east", "up"), faces.keySet());
-            strips.add(faces.getAsJsonObject("east").get("uv").toString());
-            assertNotEquals(faces.getAsJsonObject("east").get("uv"), faces.getAsJsonObject("up").get("uv"));
-        }
-        assertEquals(LargeTvModel.VARIANTS, backs.size());
-        assertEquals(LargeTvModel.VARIANTS, strips.size());
     }
 }

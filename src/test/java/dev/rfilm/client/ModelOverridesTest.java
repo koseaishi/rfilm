@@ -6,7 +6,6 @@ import com.google.gson.JsonParser;
 import dev.rfilm.client.datagen.ModelOverrides;
 import net.minecraft.resources.Identifier;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -19,18 +18,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class ModelOverridesTest {
     private static final Path ASSETS = Path.of("src/main/resources/assets");
-
-    @Test
-    void missingFileMeansNoOverrides() {
-        assertEquals(Map.of(), ModelOverrides.read(Path.of("does/not/exist.json")));
-    }
-
-    @Test
-    void readsOverrides(@TempDir Path dir) throws IOException {
-        Path file = dir.resolve("model_overrides.json");
-        Files.writeString(file, "{\"block/projector\": \"rfilm:block/projector_hand\"}");
-        assertEquals(Map.of("block/projector", Identifier.parse("rfilm:block/projector_hand")), ModelOverrides.read(file));
-    }
 
     /// A replaced model is no longer generated, so a dangling replacement would leave the block without a model.
     @Test

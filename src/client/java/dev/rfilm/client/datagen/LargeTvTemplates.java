@@ -3,15 +3,16 @@ package dev.rfilm.client.datagen;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
-import dev.rfilm.Rfilm;
-import org.jspecify.annotations.Nullable;
 
-/// Models for one cell of the large TV. Which edges of the TV the cell is on decides where its back gets darker, and
-/// the variant picks the art, so the blockstate can choose a random variant per cell.
+import java.util.LinkedHashSet;
+import java.util.Set;
+
+/// Templates for one cell of the large TV. Which edges of the TV the cell is on decides where its back gets darker. The
+/// models using them pick the art, so the blockstate can choose a random variant per cell.
 ///
 /// The back art comes in threes: `back_N`, and the same art with a dark left or right edge. The top and bottom edges are
 /// the right and left art turned by a quarter, so no separate art is needed for them or for the corners.
-public final class LargeTvModel {
+public final class LargeTvTemplates {
     public static final int VARIANTS = 4;
 
     /// How far the dark edges reach into the art, in pixels.
@@ -22,8 +23,21 @@ public final class LargeTvModel {
 
     /// The edges of the TV a cell is on. Left and right are as seen from the front.
     public record Edges(boolean left, boolean right, boolean top, boolean bottom) {
+        public static final Edges NONE = new Edges(false, false, false, false);
+
         public static Edges of(int x, int y, int width, int height) {
             return new Edges(x == 0, x == width - 1, y == height - 1, y == 0);
+        }
+
+        /// Every kind of cell in a TV that is at least two cells wide and high.
+        public static Set<Edges> used() {
+            Set<Edges> result = new LinkedHashSet<>();
+            for (int x = 0; x < 3; x++) {
+                for (int y = 0; y < 3; y++) {
+                    result.add(of(x, y, 3, 3));
+                }
+            }
+            return result;
         }
 
         public String suffix() {
@@ -32,14 +46,20 @@ public final class LargeTvModel {
         }
     }
 
-    private LargeTvModel() {
+    private LargeTvTemplates() {
     }
 
-    public static JsonObject cell(Edges edges, int variant) {
+    /// The side art holds [#VARIANTS] strips. A texture slot can't pick one of them, so each strip needs its own template.
+    /// Cells inside the TV show no sides.
+    public static String templateName(Edges edges, int strip) {
+        return "template_rtv_large" + edges.suffix() + (edges.equals(Edges.NONE) ? "" : "_strip" + strip);
+    }
+
+    public static JsonObject cell(Edges edges, int strip) {
         JsonArray elements = new JsonArray();
-        elements.add(body(edges, variant));
+        elements.add(body(edges, strip));
         back(elements, edges);
-        return model(elements, variant);
+        return model(elements);
     }
 
     /// A single block with all four sides, for the item.
@@ -47,17 +67,12 @@ public final class LargeTvModel {
         JsonArray elements = new JsonArray();
         elements.add(body(new Edges(true, true, true, true), 1));
         elements.add(backPiece("#back", 0, 0, 16, 16, 0));
-        return model(elements, 1);
+        return model(elements);
     }
 
-    private static JsonObject model(JsonArray elements, int variant) {
+    private static JsonObject model(JsonArray elements) {
         JsonObject textures = new JsonObject();
         textures.addProperty("particle", "#back");
-        textures.addProperty("front", texture("rtv_large_front"));
-        textures.addProperty("side", texture("rtv_large_side"));
-        textures.addProperty("back", texture("rtv_large_back_" + variant));
-        textures.addProperty("back_left", texture("rtv_large_back_left_" + variant));
-        textures.addProperty("back_right", texture("rtv_large_back_right_" + variant));
         JsonObject model = new JsonObject();
         model.addProperty("parent", "minecraft:block/block");
         model.add("textures", textures);
@@ -65,31 +80,27 @@ public final class LargeTvModel {
         return model;
     }
 
-    private static String texture(String name) {
-        return Rfilm.id("block/" + name).toString();
-    }
-
     /// The front and the TV's outer sides. Faces against other cells of the TV are left out.
-    private static JsonObject body(Edges edges, int variant) {
+    private static JsonObject body(Edges edges, int strip) {
         JsonObject faces = new JsonObject();
-        faces.add("north", face("#front", 0, 0, 16, 16, 0, null));
+        faces.add("north", RfilmTemplateModelProvider.face("#front", 0, 0, 16, 16, null));
         // The side art holds four upright strips, each as wide as the TV is deep. Corners use two different ones.
-        int upright = DEPTH * (variant - 1);
-        int lying = DEPTH * (variant % VARIANTS);
+        int upright = DEPTH * (strip - 1);
+        int lying = DEPTH * (strip % VARIANTS);
         // Seen from the front (north) the viewer's left is +X (east).
         if (edges.left()) {
-            faces.add("east", face("#side", upright, 0, upright + DEPTH, 16, 0, "east"));
+            faces.add("east", RfilmTemplateModelProvider.face("#side", upright, 0, upright + DEPTH, 16, "east"));
         }
         if (edges.right()) {
-            faces.add("west", face("#side", upright, 0, upright + DEPTH, 16, 0, "west"));
+            faces.add("west", RfilmTemplateModelProvider.face("#side", upright, 0, upright + DEPTH, 16, "west"));
         }
         if (edges.top()) {
-            faces.add("up", face("#side", lying, 0, lying + DEPTH, 16, 90, "up"));
+            faces.add("up", turned(RfilmTemplateModelProvider.face("#side", lying, 0, lying + DEPTH, 16, "up"), 90));
         }
         if (edges.bottom()) {
-            faces.add("down", face("#side", lying, 0, lying + DEPTH, 16, 90, "down"));
+            faces.add("down", turned(RfilmTemplateModelProvider.face("#side", lying, 0, lying + DEPTH, 16, "down"), 90));
         }
-        return element(0, 0, 16 - DEPTH, 16, 16, 16, faces);
+        return RfilmTemplateModelProvider.element(0, 0, 16 - DEPTH, 16, 16, 16, faces);
     }
 
     private static void back(JsonArray elements, Edges edges) {
@@ -121,37 +132,13 @@ public final class LargeTvModel {
     private static JsonObject backPiece(String texture, int x0, int y0, int x1, int y1, int rotation) {
         JsonObject faces = new JsonObject();
         faces.add("south", rotation == 0
-            ? face(texture, x0, y0, x1, y1, 0, "south")
-            : face(texture, 16 - y1, x0, 16 - y0, x1, rotation, "south"));
-        return element(x0, 16 - y1, 16 - DEPTH, x1, 16 - y0, 16, faces);
+            ? RfilmTemplateModelProvider.face(texture, x0, y0, x1, y1, "south")
+            : turned(RfilmTemplateModelProvider.face(texture, 16 - y1, x0, 16 - y0, x1, "south"), rotation));
+        return RfilmTemplateModelProvider.element(x0, 16 - y1, 16 - DEPTH, x1, 16 - y0, 16, faces);
     }
 
-    private static JsonObject element(int x0, int y0, int z0, int x1, int y1, int z1, JsonObject faces) {
-        JsonObject element = new JsonObject();
-        element.add("from", array(x0, y0, z0));
-        element.add("to", array(x1, y1, z1));
-        element.add("faces", faces);
-        return element;
-    }
-
-    private static JsonObject face(String texture, int u0, int v0, int u1, int v1, int rotation, @Nullable String cullface) {
-        JsonObject face = new JsonObject();
-        face.add("uv", array(u0, v0, u1, v1));
-        face.addProperty("texture", texture);
-        if (rotation != 0) {
-            face.addProperty("rotation", rotation);
-        }
-        if (cullface != null) {
-            face.addProperty("cullface", cullface);
-        }
+    private static JsonObject turned(JsonObject face, int rotation) {
+        face.addProperty("rotation", rotation);
         return face;
-    }
-
-    private static JsonArray array(int... values) {
-        JsonArray array = new JsonArray();
-        for (int value : values) {
-            array.add(value);
-        }
-        return array;
     }
 }

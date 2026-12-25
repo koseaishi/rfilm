@@ -1,72 +1,9 @@
 {
-  "parent": "minecraft:block/block",
-  "elements": [
-    {
-      "faces": {
-        "down": {
-          "cullface": "down",
-          "rotation": 90,
-          "texture": "#side",
-          "uv": [
-            0,
-            0,
-            4,
-            16
-          ]
-        },
-        "north": {
-          "texture": "#front",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ]
-        }
-      },
-      "from": [
-        0,
-        0,
-        12
-      ],
-      "to": [
-        16,
-        16,
-        16
-      ]
-    },
-    {
-      "faces": {
-        "south": {
-          "cullface": "south",
-          "rotation": 270,
-          "texture": "#back_left",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ]
-        }
-      },
-      "from": [
-        0,
-        0,
-        12
-      ],
-      "to": [
-        16,
-        16,
-        16
-      ]
-    }
-  ],
+  "parent": "rfilm:block/template_rtv_large_bottom_strip4",
   "textures": {
     "back": "rfilm:block/rtv_large_back_4",
     "back_left": "rfilm:block/rtv_large_back_left_4",
-    "back_right": "rfilm:block/rtv_large_back_right_4",
     "front": "rfilm:block/rtv_large_front",
-    "particle": "#back",
     "side": "rfilm:block/rtv_large_side"
   }
 }

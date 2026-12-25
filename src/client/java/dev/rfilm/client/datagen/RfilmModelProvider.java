@@ -47,9 +47,12 @@ import java.util.function.Supplier;
 public class RfilmModelProvider extends FabricModelProvider {
     private static final TextureSlot LEFT = TextureSlot.create("left");
     private static final TextureSlot RIGHT = TextureSlot.create("right");
+    private static final TextureSlot BACK_LEFT = TextureSlot.create("back_left");
+    private static final TextureSlot BACK_RIGHT = TextureSlot.create("back_right");
     private static final TextureSlot STICK = TextureSlot.create("stick");
     private static final TextureSlot FLAME = TextureSlot.create("flame");
 
+    private static final ModelTemplate RTV_LARGE_ITEM = template(RfilmTemplateModelProvider.RTV_LARGE_ITEM, TextureSlot.FRONT, TextureSlot.BACK, TextureSlot.SIDE);
     private static final ModelTemplate SLAB_PANEL = template(RfilmTemplateModelProvider.SLAB_PANEL, TextureSlot.FRONT, TextureSlot.BACK, TextureSlot.SIDE);
     private static final ModelTemplate SPEAKER_SMALL = template(RfilmTemplateModelProvider.SPEAKER_SMALL,
         TextureSlot.FRONT, TextureSlot.BACK, TextureSlot.SIDE, TextureSlot.TOP, TextureSlot.BOTTOM);
@@ -120,38 +123,60 @@ public class RfilmModelProvider extends FabricModelProvider {
                 BlockModelGenerators.plainVariant(rtvCell(block, portrait,
                     Math.min(px, (portrait ? size.shortSide : size.longSide) - 1), Math.min(py, (portrait ? size.longSide : size.shortSide) - 1)))))
             .with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
-        gen.registerSimpleItemModel(block, model(block, "", () -> output(gen, block, "", whole.item())));
+        gen.registerSimpleItemModel(block, model(block, "", () -> {
+            Identifier item = ModelLocationUtils.getModelLocation(block);
+            gen.modelOutput.accept(item, whole::item);
+            return item;
+        }));
     }
 
     /// The game picks one of the listed variants from the block's position, so this needs no block state property.
     private static void tiledRtv(BlockModelGenerators gen, Block block, RtvBlock.Size size) {
-        Map<LargeTvModel.Edges, MultiVariant> cells = new HashMap<>();
+        Map<LargeTvTemplates.Edges, MultiVariant> cells = new HashMap<>();
         gen.blockStateOutput.accept(MultiVariantGenerator.dispatch(block)
             .with(PropertyDispatch.initial(RtvBlock.PORTRAIT, RtvBlock.PX, RtvBlock.PY).generate((portrait, px, py) -> {
                 int width = portrait ? size.shortSide : size.longSide;
                 int height = portrait ? size.longSide : size.shortSide;
                 // Cell indices past the TV's size never occur, but every state needs a model.
-                return cells.computeIfAbsent(LargeTvModel.Edges.of(Math.min(px, width - 1), Math.min(py, height - 1), width, height),
+                return cells.computeIfAbsent(LargeTvTemplates.Edges.of(Math.min(px, width - 1), Math.min(py, height - 1), width, height),
                     edges -> tiledRtvCell(gen, block, edges));
             }))
             .with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
-        gen.registerSimpleItemModel(block, model(block, "", () -> output(gen, block, "", LargeTvModel.item())));
+        gen.registerSimpleItemModel(block, model(block, "", () -> RTV_LARGE_ITEM.create(block, tiledRtvTextures(1), gen.modelOutput)));
     }
 
-    private static MultiVariant tiledRtvCell(BlockModelGenerators gen, Block block, LargeTvModel.Edges edges) {
-        Variant[] variants = new Variant[LargeTvModel.VARIANTS];
+    private static MultiVariant tiledRtvCell(BlockModelGenerators gen, Block block, LargeTvTemplates.Edges edges) {
+        Variant[] variants = new Variant[LargeTvTemplates.VARIANTS];
         for (int v = 1; v <= variants.length; v++) {
             String suffix = edges.suffix() + "_v" + v;
-            JsonObject cell = LargeTvModel.cell(edges, v);
-            variants[v - 1] = BlockModelGenerators.plainModel(model(block, suffix, () -> output(gen, block, suffix, cell)));
+            TextureMapping textures = tiledRtvTextures(v);
+            ModelTemplate template = tiledRtvTemplate(edges, v);
+            variants[v - 1] = BlockModelGenerators.plainModel(model(block, suffix, () -> template.createWithSuffix(block, suffix, textures, gen.modelOutput)));
         }
         return BlockModelGenerators.variants(variants);
     }
 
-    private static Identifier output(BlockModelGenerators gen, Block block, String suffix, JsonObject json) {
-        Identifier id = ModelLocationUtils.getModelLocation(block, suffix);
-        gen.modelOutput.accept(id, () -> json);
-        return id;
+    private static TextureMapping tiledRtvTextures(int variant) {
+        return new TextureMapping()
+            .put(TextureSlot.FRONT, tex("rtv_large_front"))
+            .put(TextureSlot.SIDE, tex("rtv_large_side"))
+            .put(TextureSlot.BACK, tex("rtv_large_back_" + variant))
+            .put(BACK_LEFT, tex("rtv_large_back_left_" + variant))
+            .put(BACK_RIGHT, tex("rtv_large_back_right_" + variant));
+    }
+
+    private static ModelTemplate tiledRtvTemplate(LargeTvTemplates.Edges edges, int variant) {
+        List<TextureSlot> slots = new ArrayList<>(List.of(TextureSlot.FRONT, TextureSlot.BACK));
+        if (!edges.equals(LargeTvTemplates.Edges.NONE)) {
+            slots.add(TextureSlot.SIDE);
+        }
+        if (edges.right() || edges.bottom()) {
+            slots.add(BACK_LEFT);
+        }
+        if (edges.left() || edges.top()) {
+            slots.add(BACK_RIGHT);
+        }
+        return template(LargeTvTemplates.templateName(edges, variant), slots.toArray(TextureSlot[]::new));
     }
 
     private static Identifier rtvCell(Block block, boolean portrait, int x, int y) {

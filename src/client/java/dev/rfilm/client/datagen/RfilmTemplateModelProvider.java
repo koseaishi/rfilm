@@ -15,6 +15,7 @@ import java.util.concurrent.CompletableFuture;
 
 /// All templates face north: the front face is the north face and slabs sit against the south side of the cell.
 public class RfilmTemplateModelProvider implements DataProvider {
+    public static final String RTV_LARGE_ITEM = "template_rtv_large_item";
     public static final String SLAB_PANEL = "template_slab_2";
     public static final String SPEAKER_SMALL = "template_speaker_small";
     public static final String PANEL_EDGE_UP = "template_panel_edge_up";
@@ -42,6 +43,12 @@ public class RfilmTemplateModelProvider implements DataProvider {
     public CompletableFuture<?> run(CachedOutput cache) {
         List<CompletableFuture<?>> futures = new ArrayList<>();
         futures.add(save(cache, SLAB_PANEL, slab(2)));
+        futures.add(save(cache, RTV_LARGE_ITEM, LargeTvTemplates.item()));
+        for (LargeTvTemplates.Edges edges : LargeTvTemplates.Edges.used()) {
+            for (int strip = 1; strip <= (edges.equals(LargeTvTemplates.Edges.NONE) ? 1 : LargeTvTemplates.VARIANTS); strip++) {
+                futures.add(save(cache, LargeTvTemplates.templateName(edges, strip), LargeTvTemplates.cell(edges, strip)));
+            }
+        }
         futures.add(save(cache, SPEAKER_SMALL, speakerSmall()));
         for (SpeakerCell cell : SpeakerCell.USED) {
             futures.add(save(cache, cell.templateName(), speakerCell(cell)));
@@ -259,7 +266,7 @@ public class RfilmTemplateModelProvider implements DataProvider {
         return element;
     }
 
-    private static JsonObject element(double x0, double y0, double z0, double x1, double y1, double z1, JsonObject faces) {
+    static JsonObject element(double x0, double y0, double z0, double x1, double y1, double z1, JsonObject faces) {
         JsonObject e = new JsonObject();
         e.add("from", vec(x0, y0, z0));
         e.add("to", vec(x1, y1, z1));
@@ -275,7 +282,7 @@ public class RfilmTemplateModelProvider implements DataProvider {
         return a;
     }
 
-    private static JsonObject face(String texture, double u0, double v0, double u1, double v1, @Nullable String cullface) {
+    static JsonObject face(String texture, double u0, double v0, double u1, double v1, @Nullable String cullface) {
         JsonObject f = new JsonObject();
         JsonArray uv = new JsonArray();
         uv.add(u0);
