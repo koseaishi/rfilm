@@ -118,10 +118,10 @@ public class RfilmModelProvider extends FabricModelProvider {
             }
         }
         gen.blockStateOutput.accept(MultiVariantGenerator.dispatch(block)
-            .with(PropertyDispatch.initial(RtvBlock.PORTRAIT, RtvBlock.PX, RtvBlock.PY).generate((portrait, px, py) ->
-                // Cell indices past the TV's size never occur, but every state needs a model.
-                BlockModelGenerators.plainVariant(rtvCell(block, portrait,
-                    Math.min(px, (portrait ? size.shortSide : size.longSide) - 1), Math.min(py, (portrait ? size.longSide : size.shortSide) - 1)))))
+            .with(PropertyDispatch.initial(RtvBlock.ORIENTATION, size.offsetLong, size.offsetShort).generate((orientation, offsetLong, offsetShort) -> {
+                boolean portrait = orientation == RtvBlock.Orientation.PORTRAIT;
+                return BlockModelGenerators.plainVariant(rtvCell(block, portrait, portrait ? offsetShort : offsetLong, portrait ? offsetLong : offsetShort));
+            }))
             .with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
         gen.registerSimpleItemModel(block, model(block, "", () -> {
             Identifier item = ModelLocationUtils.getModelLocation(block);
@@ -134,12 +134,12 @@ public class RfilmModelProvider extends FabricModelProvider {
     private static void tiledRtv(BlockModelGenerators gen, Block block, RtvBlock.Size size) {
         Map<LargeTvTemplates.Edges, MultiVariant> cells = new HashMap<>();
         gen.blockStateOutput.accept(MultiVariantGenerator.dispatch(block)
-            .with(PropertyDispatch.initial(RtvBlock.PORTRAIT, RtvBlock.PX, RtvBlock.PY).generate((portrait, px, py) -> {
-                int width = portrait ? size.shortSide : size.longSide;
-                int height = portrait ? size.longSide : size.shortSide;
-                // Cell indices past the TV's size never occur, but every state needs a model.
-                return cells.computeIfAbsent(LargeTvTemplates.Edges.of(Math.min(px, width - 1), Math.min(py, height - 1), width, height),
-                    edges -> tiledRtvCell(gen, block, edges));
+            .with(PropertyDispatch.initial(RtvBlock.ORIENTATION, size.offsetLong, size.offsetShort).generate((orientation, offsetLong, offsetShort) -> {
+                boolean portrait = orientation == RtvBlock.Orientation.PORTRAIT;
+                LargeTvTemplates.Edges edges = portrait
+                    ? LargeTvTemplates.Edges.of(offsetShort, offsetLong, size.shortSide, size.longSide)
+                    : LargeTvTemplates.Edges.of(offsetLong, offsetShort, size.longSide, size.shortSide);
+                return cells.computeIfAbsent(edges, e -> tiledRtvCell(gen, block, e));
             }))
             .with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
         gen.registerSimpleItemModel(block, model(block, "", () -> RTV_LARGE_ITEM.create(block, tiledRtvTextures(1), gen.modelOutput)));

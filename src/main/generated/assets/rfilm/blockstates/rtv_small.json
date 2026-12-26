@@ -1,1082 +1,182 @@
 {
   "variants": {
-    "facing=east,portrait=false,px=0,py=0": {
+    "facing=east,offset_long=0,offset_short=0,orientation=landscape": {
       "model": "rfilm:block/rtv_small_x0_y0",
       "y": 90
     },
-    "facing=east,portrait=false,px=0,py=1": {
-      "model": "rfilm:block/rtv_small_x0_y1",
-      "y": 90
-    },
-    "facing=east,portrait=false,px=0,py=2": {
-      "model": "rfilm:block/rtv_small_x0_y1",
-      "y": 90
-    },
-    "facing=east,portrait=false,px=0,py=3": {
-      "model": "rfilm:block/rtv_small_x0_y1",
-      "y": 90
-    },
-    "facing=east,portrait=false,px=0,py=4": {
-      "model": "rfilm:block/rtv_small_x0_y1",
-      "y": 90
-    },
-    "facing=east,portrait=false,px=0,py=5": {
-      "model": "rfilm:block/rtv_small_x0_y1",
-      "y": 90
-    },
-    "facing=east,portrait=false,px=1,py=0": {
-      "model": "rfilm:block/rtv_small_x1_y0",
-      "y": 90
-    },
-    "facing=east,portrait=false,px=1,py=1": {
-      "model": "rfilm:block/rtv_small_x1_y1",
-      "y": 90
-    },
-    "facing=east,portrait=false,px=1,py=2": {
-      "model": "rfilm:block/rtv_small_x1_y1",
-      "y": 90
-    },
-    "facing=east,portrait=false,px=1,py=3": {
-      "model": "rfilm:block/rtv_small_x1_y1",
-      "y": 90
-    },
-    "facing=east,portrait=false,px=1,py=4": {
-      "model": "rfilm:block/rtv_small_x1_y1",
-      "y": 90
-    },
-    "facing=east,portrait=false,px=1,py=5": {
-      "model": "rfilm:block/rtv_small_x1_y1",
-      "y": 90
-    },
-    "facing=east,portrait=false,px=2,py=0": {
-      "model": "rfilm:block/rtv_small_x2_y0",
-      "y": 90
-    },
-    "facing=east,portrait=false,px=2,py=1": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 90
-    },
-    "facing=east,portrait=false,px=2,py=2": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 90
-    },
-    "facing=east,portrait=false,px=2,py=3": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 90
-    },
-    "facing=east,portrait=false,px=2,py=4": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 90
-    },
-    "facing=east,portrait=false,px=2,py=5": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 90
-    },
-    "facing=east,portrait=false,px=3,py=0": {
-      "model": "rfilm:block/rtv_small_x2_y0",
-      "y": 90
-    },
-    "facing=east,portrait=false,px=3,py=1": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 90
-    },
-    "facing=east,portrait=false,px=3,py=2": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 90
-    },
-    "facing=east,portrait=false,px=3,py=3": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 90
-    },
-    "facing=east,portrait=false,px=3,py=4": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 90
-    },
-    "facing=east,portrait=false,px=3,py=5": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 90
-    },
-    "facing=east,portrait=false,px=4,py=0": {
-      "model": "rfilm:block/rtv_small_x2_y0",
-      "y": 90
-    },
-    "facing=east,portrait=false,px=4,py=1": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 90
-    },
-    "facing=east,portrait=false,px=4,py=2": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 90
-    },
-    "facing=east,portrait=false,px=4,py=3": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 90
-    },
-    "facing=east,portrait=false,px=4,py=4": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 90
-    },
-    "facing=east,portrait=false,px=4,py=5": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 90
-    },
-    "facing=east,portrait=false,px=5,py=0": {
-      "model": "rfilm:block/rtv_small_x2_y0",
-      "y": 90
-    },
-    "facing=east,portrait=false,px=5,py=1": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 90
-    },
-    "facing=east,portrait=false,px=5,py=2": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 90
-    },
-    "facing=east,portrait=false,px=5,py=3": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 90
-    },
-    "facing=east,portrait=false,px=5,py=4": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 90
-    },
-    "facing=east,portrait=false,px=5,py=5": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 90
-    },
-    "facing=east,portrait=true,px=0,py=0": {
+    "facing=east,offset_long=0,offset_short=0,orientation=portrait": {
       "model": "rfilm:block/rtv_small_portrait_x0_y0",
       "y": 90
     },
-    "facing=east,portrait=true,px=0,py=1": {
+    "facing=east,offset_long=0,offset_short=1,orientation=landscape": {
+      "model": "rfilm:block/rtv_small_x0_y1",
+      "y": 90
+    },
+    "facing=east,offset_long=0,offset_short=1,orientation=portrait": {
+      "model": "rfilm:block/rtv_small_portrait_x1_y0",
+      "y": 90
+    },
+    "facing=east,offset_long=1,offset_short=0,orientation=landscape": {
+      "model": "rfilm:block/rtv_small_x1_y0",
+      "y": 90
+    },
+    "facing=east,offset_long=1,offset_short=0,orientation=portrait": {
       "model": "rfilm:block/rtv_small_portrait_x0_y1",
       "y": 90
     },
-    "facing=east,portrait=true,px=0,py=2": {
+    "facing=east,offset_long=1,offset_short=1,orientation=landscape": {
+      "model": "rfilm:block/rtv_small_x1_y1",
+      "y": 90
+    },
+    "facing=east,offset_long=1,offset_short=1,orientation=portrait": {
+      "model": "rfilm:block/rtv_small_portrait_x1_y1",
+      "y": 90
+    },
+    "facing=east,offset_long=2,offset_short=0,orientation=landscape": {
+      "model": "rfilm:block/rtv_small_x2_y0",
+      "y": 90
+    },
+    "facing=east,offset_long=2,offset_short=0,orientation=portrait": {
       "model": "rfilm:block/rtv_small_portrait_x0_y2",
       "y": 90
     },
-    "facing=east,portrait=true,px=0,py=3": {
-      "model": "rfilm:block/rtv_small_portrait_x0_y2",
+    "facing=east,offset_long=2,offset_short=1,orientation=landscape": {
+      "model": "rfilm:block/rtv_small_x2_y1",
       "y": 90
     },
-    "facing=east,portrait=true,px=0,py=4": {
-      "model": "rfilm:block/rtv_small_portrait_x0_y2",
-      "y": 90
-    },
-    "facing=east,portrait=true,px=0,py=5": {
-      "model": "rfilm:block/rtv_small_portrait_x0_y2",
-      "y": 90
-    },
-    "facing=east,portrait=true,px=1,py=0": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y0",
-      "y": 90
-    },
-    "facing=east,portrait=true,px=1,py=1": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y1",
-      "y": 90
-    },
-    "facing=east,portrait=true,px=1,py=2": {
+    "facing=east,offset_long=2,offset_short=1,orientation=portrait": {
       "model": "rfilm:block/rtv_small_portrait_x1_y2",
       "y": 90
     },
-    "facing=east,portrait=true,px=1,py=3": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2",
-      "y": 90
-    },
-    "facing=east,portrait=true,px=1,py=4": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2",
-      "y": 90
-    },
-    "facing=east,portrait=true,px=1,py=5": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2",
-      "y": 90
-    },
-    "facing=east,portrait=true,px=2,py=0": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y0",
-      "y": 90
-    },
-    "facing=east,portrait=true,px=2,py=1": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y1",
-      "y": 90
-    },
-    "facing=east,portrait=true,px=2,py=2": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2",
-      "y": 90
-    },
-    "facing=east,portrait=true,px=2,py=3": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2",
-      "y": 90
-    },
-    "facing=east,portrait=true,px=2,py=4": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2",
-      "y": 90
-    },
-    "facing=east,portrait=true,px=2,py=5": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2",
-      "y": 90
-    },
-    "facing=east,portrait=true,px=3,py=0": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y0",
-      "y": 90
-    },
-    "facing=east,portrait=true,px=3,py=1": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y1",
-      "y": 90
-    },
-    "facing=east,portrait=true,px=3,py=2": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2",
-      "y": 90
-    },
-    "facing=east,portrait=true,px=3,py=3": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2",
-      "y": 90
-    },
-    "facing=east,portrait=true,px=3,py=4": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2",
-      "y": 90
-    },
-    "facing=east,portrait=true,px=3,py=5": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2",
-      "y": 90
-    },
-    "facing=east,portrait=true,px=4,py=0": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y0",
-      "y": 90
-    },
-    "facing=east,portrait=true,px=4,py=1": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y1",
-      "y": 90
-    },
-    "facing=east,portrait=true,px=4,py=2": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2",
-      "y": 90
-    },
-    "facing=east,portrait=true,px=4,py=3": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2",
-      "y": 90
-    },
-    "facing=east,portrait=true,px=4,py=4": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2",
-      "y": 90
-    },
-    "facing=east,portrait=true,px=4,py=5": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2",
-      "y": 90
-    },
-    "facing=east,portrait=true,px=5,py=0": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y0",
-      "y": 90
-    },
-    "facing=east,portrait=true,px=5,py=1": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y1",
-      "y": 90
-    },
-    "facing=east,portrait=true,px=5,py=2": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2",
-      "y": 90
-    },
-    "facing=east,portrait=true,px=5,py=3": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2",
-      "y": 90
-    },
-    "facing=east,portrait=true,px=5,py=4": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2",
-      "y": 90
-    },
-    "facing=east,portrait=true,px=5,py=5": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2",
-      "y": 90
-    },
-    "facing=north,portrait=false,px=0,py=0": {
+    "facing=north,offset_long=0,offset_short=0,orientation=landscape": {
       "model": "rfilm:block/rtv_small_x0_y0"
     },
-    "facing=north,portrait=false,px=0,py=1": {
-      "model": "rfilm:block/rtv_small_x0_y1"
-    },
-    "facing=north,portrait=false,px=0,py=2": {
-      "model": "rfilm:block/rtv_small_x0_y1"
-    },
-    "facing=north,portrait=false,px=0,py=3": {
-      "model": "rfilm:block/rtv_small_x0_y1"
-    },
-    "facing=north,portrait=false,px=0,py=4": {
-      "model": "rfilm:block/rtv_small_x0_y1"
-    },
-    "facing=north,portrait=false,px=0,py=5": {
-      "model": "rfilm:block/rtv_small_x0_y1"
-    },
-    "facing=north,portrait=false,px=1,py=0": {
-      "model": "rfilm:block/rtv_small_x1_y0"
-    },
-    "facing=north,portrait=false,px=1,py=1": {
-      "model": "rfilm:block/rtv_small_x1_y1"
-    },
-    "facing=north,portrait=false,px=1,py=2": {
-      "model": "rfilm:block/rtv_small_x1_y1"
-    },
-    "facing=north,portrait=false,px=1,py=3": {
-      "model": "rfilm:block/rtv_small_x1_y1"
-    },
-    "facing=north,portrait=false,px=1,py=4": {
-      "model": "rfilm:block/rtv_small_x1_y1"
-    },
-    "facing=north,portrait=false,px=1,py=5": {
-      "model": "rfilm:block/rtv_small_x1_y1"
-    },
-    "facing=north,portrait=false,px=2,py=0": {
-      "model": "rfilm:block/rtv_small_x2_y0"
-    },
-    "facing=north,portrait=false,px=2,py=1": {
-      "model": "rfilm:block/rtv_small_x2_y1"
-    },
-    "facing=north,portrait=false,px=2,py=2": {
-      "model": "rfilm:block/rtv_small_x2_y1"
-    },
-    "facing=north,portrait=false,px=2,py=3": {
-      "model": "rfilm:block/rtv_small_x2_y1"
-    },
-    "facing=north,portrait=false,px=2,py=4": {
-      "model": "rfilm:block/rtv_small_x2_y1"
-    },
-    "facing=north,portrait=false,px=2,py=5": {
-      "model": "rfilm:block/rtv_small_x2_y1"
-    },
-    "facing=north,portrait=false,px=3,py=0": {
-      "model": "rfilm:block/rtv_small_x2_y0"
-    },
-    "facing=north,portrait=false,px=3,py=1": {
-      "model": "rfilm:block/rtv_small_x2_y1"
-    },
-    "facing=north,portrait=false,px=3,py=2": {
-      "model": "rfilm:block/rtv_small_x2_y1"
-    },
-    "facing=north,portrait=false,px=3,py=3": {
-      "model": "rfilm:block/rtv_small_x2_y1"
-    },
-    "facing=north,portrait=false,px=3,py=4": {
-      "model": "rfilm:block/rtv_small_x2_y1"
-    },
-    "facing=north,portrait=false,px=3,py=5": {
-      "model": "rfilm:block/rtv_small_x2_y1"
-    },
-    "facing=north,portrait=false,px=4,py=0": {
-      "model": "rfilm:block/rtv_small_x2_y0"
-    },
-    "facing=north,portrait=false,px=4,py=1": {
-      "model": "rfilm:block/rtv_small_x2_y1"
-    },
-    "facing=north,portrait=false,px=4,py=2": {
-      "model": "rfilm:block/rtv_small_x2_y1"
-    },
-    "facing=north,portrait=false,px=4,py=3": {
-      "model": "rfilm:block/rtv_small_x2_y1"
-    },
-    "facing=north,portrait=false,px=4,py=4": {
-      "model": "rfilm:block/rtv_small_x2_y1"
-    },
-    "facing=north,portrait=false,px=4,py=5": {
-      "model": "rfilm:block/rtv_small_x2_y1"
-    },
-    "facing=north,portrait=false,px=5,py=0": {
-      "model": "rfilm:block/rtv_small_x2_y0"
-    },
-    "facing=north,portrait=false,px=5,py=1": {
-      "model": "rfilm:block/rtv_small_x2_y1"
-    },
-    "facing=north,portrait=false,px=5,py=2": {
-      "model": "rfilm:block/rtv_small_x2_y1"
-    },
-    "facing=north,portrait=false,px=5,py=3": {
-      "model": "rfilm:block/rtv_small_x2_y1"
-    },
-    "facing=north,portrait=false,px=5,py=4": {
-      "model": "rfilm:block/rtv_small_x2_y1"
-    },
-    "facing=north,portrait=false,px=5,py=5": {
-      "model": "rfilm:block/rtv_small_x2_y1"
-    },
-    "facing=north,portrait=true,px=0,py=0": {
+    "facing=north,offset_long=0,offset_short=0,orientation=portrait": {
       "model": "rfilm:block/rtv_small_portrait_x0_y0"
     },
-    "facing=north,portrait=true,px=0,py=1": {
+    "facing=north,offset_long=0,offset_short=1,orientation=landscape": {
+      "model": "rfilm:block/rtv_small_x0_y1"
+    },
+    "facing=north,offset_long=0,offset_short=1,orientation=portrait": {
+      "model": "rfilm:block/rtv_small_portrait_x1_y0"
+    },
+    "facing=north,offset_long=1,offset_short=0,orientation=landscape": {
+      "model": "rfilm:block/rtv_small_x1_y0"
+    },
+    "facing=north,offset_long=1,offset_short=0,orientation=portrait": {
       "model": "rfilm:block/rtv_small_portrait_x0_y1"
     },
-    "facing=north,portrait=true,px=0,py=2": {
+    "facing=north,offset_long=1,offset_short=1,orientation=landscape": {
+      "model": "rfilm:block/rtv_small_x1_y1"
+    },
+    "facing=north,offset_long=1,offset_short=1,orientation=portrait": {
+      "model": "rfilm:block/rtv_small_portrait_x1_y1"
+    },
+    "facing=north,offset_long=2,offset_short=0,orientation=landscape": {
+      "model": "rfilm:block/rtv_small_x2_y0"
+    },
+    "facing=north,offset_long=2,offset_short=0,orientation=portrait": {
       "model": "rfilm:block/rtv_small_portrait_x0_y2"
     },
-    "facing=north,portrait=true,px=0,py=3": {
-      "model": "rfilm:block/rtv_small_portrait_x0_y2"
+    "facing=north,offset_long=2,offset_short=1,orientation=landscape": {
+      "model": "rfilm:block/rtv_small_x2_y1"
     },
-    "facing=north,portrait=true,px=0,py=4": {
-      "model": "rfilm:block/rtv_small_portrait_x0_y2"
-    },
-    "facing=north,portrait=true,px=0,py=5": {
-      "model": "rfilm:block/rtv_small_portrait_x0_y2"
-    },
-    "facing=north,portrait=true,px=1,py=0": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y0"
-    },
-    "facing=north,portrait=true,px=1,py=1": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y1"
-    },
-    "facing=north,portrait=true,px=1,py=2": {
+    "facing=north,offset_long=2,offset_short=1,orientation=portrait": {
       "model": "rfilm:block/rtv_small_portrait_x1_y2"
     },
-    "facing=north,portrait=true,px=1,py=3": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2"
-    },
-    "facing=north,portrait=true,px=1,py=4": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2"
-    },
-    "facing=north,portrait=true,px=1,py=5": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2"
-    },
-    "facing=north,portrait=true,px=2,py=0": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y0"
-    },
-    "facing=north,portrait=true,px=2,py=1": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y1"
-    },
-    "facing=north,portrait=true,px=2,py=2": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2"
-    },
-    "facing=north,portrait=true,px=2,py=3": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2"
-    },
-    "facing=north,portrait=true,px=2,py=4": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2"
-    },
-    "facing=north,portrait=true,px=2,py=5": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2"
-    },
-    "facing=north,portrait=true,px=3,py=0": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y0"
-    },
-    "facing=north,portrait=true,px=3,py=1": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y1"
-    },
-    "facing=north,portrait=true,px=3,py=2": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2"
-    },
-    "facing=north,portrait=true,px=3,py=3": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2"
-    },
-    "facing=north,portrait=true,px=3,py=4": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2"
-    },
-    "facing=north,portrait=true,px=3,py=5": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2"
-    },
-    "facing=north,portrait=true,px=4,py=0": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y0"
-    },
-    "facing=north,portrait=true,px=4,py=1": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y1"
-    },
-    "facing=north,portrait=true,px=4,py=2": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2"
-    },
-    "facing=north,portrait=true,px=4,py=3": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2"
-    },
-    "facing=north,portrait=true,px=4,py=4": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2"
-    },
-    "facing=north,portrait=true,px=4,py=5": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2"
-    },
-    "facing=north,portrait=true,px=5,py=0": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y0"
-    },
-    "facing=north,portrait=true,px=5,py=1": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y1"
-    },
-    "facing=north,portrait=true,px=5,py=2": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2"
-    },
-    "facing=north,portrait=true,px=5,py=3": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2"
-    },
-    "facing=north,portrait=true,px=5,py=4": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2"
-    },
-    "facing=north,portrait=true,px=5,py=5": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2"
-    },
-    "facing=south,portrait=false,px=0,py=0": {
+    "facing=south,offset_long=0,offset_short=0,orientation=landscape": {
       "model": "rfilm:block/rtv_small_x0_y0",
       "y": 180
     },
-    "facing=south,portrait=false,px=0,py=1": {
-      "model": "rfilm:block/rtv_small_x0_y1",
-      "y": 180
-    },
-    "facing=south,portrait=false,px=0,py=2": {
-      "model": "rfilm:block/rtv_small_x0_y1",
-      "y": 180
-    },
-    "facing=south,portrait=false,px=0,py=3": {
-      "model": "rfilm:block/rtv_small_x0_y1",
-      "y": 180
-    },
-    "facing=south,portrait=false,px=0,py=4": {
-      "model": "rfilm:block/rtv_small_x0_y1",
-      "y": 180
-    },
-    "facing=south,portrait=false,px=0,py=5": {
-      "model": "rfilm:block/rtv_small_x0_y1",
-      "y": 180
-    },
-    "facing=south,portrait=false,px=1,py=0": {
-      "model": "rfilm:block/rtv_small_x1_y0",
-      "y": 180
-    },
-    "facing=south,portrait=false,px=1,py=1": {
-      "model": "rfilm:block/rtv_small_x1_y1",
-      "y": 180
-    },
-    "facing=south,portrait=false,px=1,py=2": {
-      "model": "rfilm:block/rtv_small_x1_y1",
-      "y": 180
-    },
-    "facing=south,portrait=false,px=1,py=3": {
-      "model": "rfilm:block/rtv_small_x1_y1",
-      "y": 180
-    },
-    "facing=south,portrait=false,px=1,py=4": {
-      "model": "rfilm:block/rtv_small_x1_y1",
-      "y": 180
-    },
-    "facing=south,portrait=false,px=1,py=5": {
-      "model": "rfilm:block/rtv_small_x1_y1",
-      "y": 180
-    },
-    "facing=south,portrait=false,px=2,py=0": {
-      "model": "rfilm:block/rtv_small_x2_y0",
-      "y": 180
-    },
-    "facing=south,portrait=false,px=2,py=1": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 180
-    },
-    "facing=south,portrait=false,px=2,py=2": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 180
-    },
-    "facing=south,portrait=false,px=2,py=3": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 180
-    },
-    "facing=south,portrait=false,px=2,py=4": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 180
-    },
-    "facing=south,portrait=false,px=2,py=5": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 180
-    },
-    "facing=south,portrait=false,px=3,py=0": {
-      "model": "rfilm:block/rtv_small_x2_y0",
-      "y": 180
-    },
-    "facing=south,portrait=false,px=3,py=1": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 180
-    },
-    "facing=south,portrait=false,px=3,py=2": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 180
-    },
-    "facing=south,portrait=false,px=3,py=3": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 180
-    },
-    "facing=south,portrait=false,px=3,py=4": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 180
-    },
-    "facing=south,portrait=false,px=3,py=5": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 180
-    },
-    "facing=south,portrait=false,px=4,py=0": {
-      "model": "rfilm:block/rtv_small_x2_y0",
-      "y": 180
-    },
-    "facing=south,portrait=false,px=4,py=1": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 180
-    },
-    "facing=south,portrait=false,px=4,py=2": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 180
-    },
-    "facing=south,portrait=false,px=4,py=3": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 180
-    },
-    "facing=south,portrait=false,px=4,py=4": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 180
-    },
-    "facing=south,portrait=false,px=4,py=5": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 180
-    },
-    "facing=south,portrait=false,px=5,py=0": {
-      "model": "rfilm:block/rtv_small_x2_y0",
-      "y": 180
-    },
-    "facing=south,portrait=false,px=5,py=1": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 180
-    },
-    "facing=south,portrait=false,px=5,py=2": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 180
-    },
-    "facing=south,portrait=false,px=5,py=3": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 180
-    },
-    "facing=south,portrait=false,px=5,py=4": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 180
-    },
-    "facing=south,portrait=false,px=5,py=5": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 180
-    },
-    "facing=south,portrait=true,px=0,py=0": {
+    "facing=south,offset_long=0,offset_short=0,orientation=portrait": {
       "model": "rfilm:block/rtv_small_portrait_x0_y0",
       "y": 180
     },
-    "facing=south,portrait=true,px=0,py=1": {
+    "facing=south,offset_long=0,offset_short=1,orientation=landscape": {
+      "model": "rfilm:block/rtv_small_x0_y1",
+      "y": 180
+    },
+    "facing=south,offset_long=0,offset_short=1,orientation=portrait": {
+      "model": "rfilm:block/rtv_small_portrait_x1_y0",
+      "y": 180
+    },
+    "facing=south,offset_long=1,offset_short=0,orientation=landscape": {
+      "model": "rfilm:block/rtv_small_x1_y0",
+      "y": 180
+    },
+    "facing=south,offset_long=1,offset_short=0,orientation=portrait": {
       "model": "rfilm:block/rtv_small_portrait_x0_y1",
       "y": 180
     },
-    "facing=south,portrait=true,px=0,py=2": {
+    "facing=south,offset_long=1,offset_short=1,orientation=landscape": {
+      "model": "rfilm:block/rtv_small_x1_y1",
+      "y": 180
+    },
+    "facing=south,offset_long=1,offset_short=1,orientation=portrait": {
+      "model": "rfilm:block/rtv_small_portrait_x1_y1",
+      "y": 180
+    },
+    "facing=south,offset_long=2,offset_short=0,orientation=landscape": {
+      "model": "rfilm:block/rtv_small_x2_y0",
+      "y": 180
+    },
+    "facing=south,offset_long=2,offset_short=0,orientation=portrait": {
       "model": "rfilm:block/rtv_small_portrait_x0_y2",
       "y": 180
     },
-    "facing=south,portrait=true,px=0,py=3": {
-      "model": "rfilm:block/rtv_small_portrait_x0_y2",
+    "facing=south,offset_long=2,offset_short=1,orientation=landscape": {
+      "model": "rfilm:block/rtv_small_x2_y1",
       "y": 180
     },
-    "facing=south,portrait=true,px=0,py=4": {
-      "model": "rfilm:block/rtv_small_portrait_x0_y2",
-      "y": 180
-    },
-    "facing=south,portrait=true,px=0,py=5": {
-      "model": "rfilm:block/rtv_small_portrait_x0_y2",
-      "y": 180
-    },
-    "facing=south,portrait=true,px=1,py=0": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y0",
-      "y": 180
-    },
-    "facing=south,portrait=true,px=1,py=1": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y1",
-      "y": 180
-    },
-    "facing=south,portrait=true,px=1,py=2": {
+    "facing=south,offset_long=2,offset_short=1,orientation=portrait": {
       "model": "rfilm:block/rtv_small_portrait_x1_y2",
       "y": 180
     },
-    "facing=south,portrait=true,px=1,py=3": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2",
-      "y": 180
-    },
-    "facing=south,portrait=true,px=1,py=4": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2",
-      "y": 180
-    },
-    "facing=south,portrait=true,px=1,py=5": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2",
-      "y": 180
-    },
-    "facing=south,portrait=true,px=2,py=0": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y0",
-      "y": 180
-    },
-    "facing=south,portrait=true,px=2,py=1": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y1",
-      "y": 180
-    },
-    "facing=south,portrait=true,px=2,py=2": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2",
-      "y": 180
-    },
-    "facing=south,portrait=true,px=2,py=3": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2",
-      "y": 180
-    },
-    "facing=south,portrait=true,px=2,py=4": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2",
-      "y": 180
-    },
-    "facing=south,portrait=true,px=2,py=5": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2",
-      "y": 180
-    },
-    "facing=south,portrait=true,px=3,py=0": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y0",
-      "y": 180
-    },
-    "facing=south,portrait=true,px=3,py=1": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y1",
-      "y": 180
-    },
-    "facing=south,portrait=true,px=3,py=2": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2",
-      "y": 180
-    },
-    "facing=south,portrait=true,px=3,py=3": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2",
-      "y": 180
-    },
-    "facing=south,portrait=true,px=3,py=4": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2",
-      "y": 180
-    },
-    "facing=south,portrait=true,px=3,py=5": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2",
-      "y": 180
-    },
-    "facing=south,portrait=true,px=4,py=0": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y0",
-      "y": 180
-    },
-    "facing=south,portrait=true,px=4,py=1": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y1",
-      "y": 180
-    },
-    "facing=south,portrait=true,px=4,py=2": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2",
-      "y": 180
-    },
-    "facing=south,portrait=true,px=4,py=3": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2",
-      "y": 180
-    },
-    "facing=south,portrait=true,px=4,py=4": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2",
-      "y": 180
-    },
-    "facing=south,portrait=true,px=4,py=5": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2",
-      "y": 180
-    },
-    "facing=south,portrait=true,px=5,py=0": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y0",
-      "y": 180
-    },
-    "facing=south,portrait=true,px=5,py=1": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y1",
-      "y": 180
-    },
-    "facing=south,portrait=true,px=5,py=2": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2",
-      "y": 180
-    },
-    "facing=south,portrait=true,px=5,py=3": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2",
-      "y": 180
-    },
-    "facing=south,portrait=true,px=5,py=4": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2",
-      "y": 180
-    },
-    "facing=south,portrait=true,px=5,py=5": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2",
-      "y": 180
-    },
-    "facing=west,portrait=false,px=0,py=0": {
+    "facing=west,offset_long=0,offset_short=0,orientation=landscape": {
       "model": "rfilm:block/rtv_small_x0_y0",
       "y": 270
     },
-    "facing=west,portrait=false,px=0,py=1": {
-      "model": "rfilm:block/rtv_small_x0_y1",
-      "y": 270
-    },
-    "facing=west,portrait=false,px=0,py=2": {
-      "model": "rfilm:block/rtv_small_x0_y1",
-      "y": 270
-    },
-    "facing=west,portrait=false,px=0,py=3": {
-      "model": "rfilm:block/rtv_small_x0_y1",
-      "y": 270
-    },
-    "facing=west,portrait=false,px=0,py=4": {
-      "model": "rfilm:block/rtv_small_x0_y1",
-      "y": 270
-    },
-    "facing=west,portrait=false,px=0,py=5": {
-      "model": "rfilm:block/rtv_small_x0_y1",
-      "y": 270
-    },
-    "facing=west,portrait=false,px=1,py=0": {
-      "model": "rfilm:block/rtv_small_x1_y0",
-      "y": 270
-    },
-    "facing=west,portrait=false,px=1,py=1": {
-      "model": "rfilm:block/rtv_small_x1_y1",
-      "y": 270
-    },
-    "facing=west,portrait=false,px=1,py=2": {
-      "model": "rfilm:block/rtv_small_x1_y1",
-      "y": 270
-    },
-    "facing=west,portrait=false,px=1,py=3": {
-      "model": "rfilm:block/rtv_small_x1_y1",
-      "y": 270
-    },
-    "facing=west,portrait=false,px=1,py=4": {
-      "model": "rfilm:block/rtv_small_x1_y1",
-      "y": 270
-    },
-    "facing=west,portrait=false,px=1,py=5": {
-      "model": "rfilm:block/rtv_small_x1_y1",
-      "y": 270
-    },
-    "facing=west,portrait=false,px=2,py=0": {
-      "model": "rfilm:block/rtv_small_x2_y0",
-      "y": 270
-    },
-    "facing=west,portrait=false,px=2,py=1": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 270
-    },
-    "facing=west,portrait=false,px=2,py=2": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 270
-    },
-    "facing=west,portrait=false,px=2,py=3": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 270
-    },
-    "facing=west,portrait=false,px=2,py=4": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 270
-    },
-    "facing=west,portrait=false,px=2,py=5": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 270
-    },
-    "facing=west,portrait=false,px=3,py=0": {
-      "model": "rfilm:block/rtv_small_x2_y0",
-      "y": 270
-    },
-    "facing=west,portrait=false,px=3,py=1": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 270
-    },
-    "facing=west,portrait=false,px=3,py=2": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 270
-    },
-    "facing=west,portrait=false,px=3,py=3": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 270
-    },
-    "facing=west,portrait=false,px=3,py=4": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 270
-    },
-    "facing=west,portrait=false,px=3,py=5": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 270
-    },
-    "facing=west,portrait=false,px=4,py=0": {
-      "model": "rfilm:block/rtv_small_x2_y0",
-      "y": 270
-    },
-    "facing=west,portrait=false,px=4,py=1": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 270
-    },
-    "facing=west,portrait=false,px=4,py=2": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 270
-    },
-    "facing=west,portrait=false,px=4,py=3": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 270
-    },
-    "facing=west,portrait=false,px=4,py=4": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 270
-    },
-    "facing=west,portrait=false,px=4,py=5": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 270
-    },
-    "facing=west,portrait=false,px=5,py=0": {
-      "model": "rfilm:block/rtv_small_x2_y0",
-      "y": 270
-    },
-    "facing=west,portrait=false,px=5,py=1": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 270
-    },
-    "facing=west,portrait=false,px=5,py=2": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 270
-    },
-    "facing=west,portrait=false,px=5,py=3": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 270
-    },
-    "facing=west,portrait=false,px=5,py=4": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 270
-    },
-    "facing=west,portrait=false,px=5,py=5": {
-      "model": "rfilm:block/rtv_small_x2_y1",
-      "y": 270
-    },
-    "facing=west,portrait=true,px=0,py=0": {
+    "facing=west,offset_long=0,offset_short=0,orientation=portrait": {
       "model": "rfilm:block/rtv_small_portrait_x0_y0",
       "y": 270
     },
-    "facing=west,portrait=true,px=0,py=1": {
+    "facing=west,offset_long=0,offset_short=1,orientation=landscape": {
+      "model": "rfilm:block/rtv_small_x0_y1",
+      "y": 270
+    },
+    "facing=west,offset_long=0,offset_short=1,orientation=portrait": {
+      "model": "rfilm:block/rtv_small_portrait_x1_y0",
+      "y": 270
+    },
+    "facing=west,offset_long=1,offset_short=0,orientation=landscape": {
+      "model": "rfilm:block/rtv_small_x1_y0",
+      "y": 270
+    },
+    "facing=west,offset_long=1,offset_short=0,orientation=portrait": {
       "model": "rfilm:block/rtv_small_portrait_x0_y1",
       "y": 270
     },
-    "facing=west,portrait=true,px=0,py=2": {
+    "facing=west,offset_long=1,offset_short=1,orientation=landscape": {
+      "model": "rfilm:block/rtv_small_x1_y1",
+      "y": 270
+    },
+    "facing=west,offset_long=1,offset_short=1,orientation=portrait": {
+      "model": "rfilm:block/rtv_small_portrait_x1_y1",
+      "y": 270
+    },
+    "facing=west,offset_long=2,offset_short=0,orientation=landscape": {
+      "model": "rfilm:block/rtv_small_x2_y0",
+      "y": 270
+    },
+    "facing=west,offset_long=2,offset_short=0,orientation=portrait": {
       "model": "rfilm:block/rtv_small_portrait_x0_y2",
       "y": 270
     },
-    "facing=west,portrait=true,px=0,py=3": {
-      "model": "rfilm:block/rtv_small_portrait_x0_y2",
+    "facing=west,offset_long=2,offset_short=1,orientation=landscape": {
+      "model": "rfilm:block/rtv_small_x2_y1",
       "y": 270
     },
-    "facing=west,portrait=true,px=0,py=4": {
-      "model": "rfilm:block/rtv_small_portrait_x0_y2",
-      "y": 270
-    },
-    "facing=west,portrait=true,px=0,py=5": {
-      "model": "rfilm:block/rtv_small_portrait_x0_y2",
-      "y": 270
-    },
-    "facing=west,portrait=true,px=1,py=0": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y0",
-      "y": 270
-    },
-    "facing=west,portrait=true,px=1,py=1": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y1",
-      "y": 270
-    },
-    "facing=west,portrait=true,px=1,py=2": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2",
-      "y": 270
-    },
-    "facing=west,portrait=true,px=1,py=3": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2",
-      "y": 270
-    },
-    "facing=west,portrait=true,px=1,py=4": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2",
-      "y": 270
-    },
-    "facing=west,portrait=true,px=1,py=5": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2",
-      "y": 270
-    },
-    "facing=west,portrait=true,px=2,py=0": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y0",
-      "y": 270
-    },
-    "facing=west,portrait=true,px=2,py=1": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y1",
-      "y": 270
-    },
-    "facing=west,portrait=true,px=2,py=2": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2",
-      "y": 270
-    },
-    "facing=west,portrait=true,px=2,py=3": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2",
-      "y": 270
-    },
-    "facing=west,portrait=true,px=2,py=4": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2",
-      "y": 270
-    },
-    "facing=west,portrait=true,px=2,py=5": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2",
-      "y": 270
-    },
-    "facing=west,portrait=true,px=3,py=0": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y0",
-      "y": 270
-    },
-    "facing=west,portrait=true,px=3,py=1": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y1",
-      "y": 270
-    },
-    "facing=west,portrait=true,px=3,py=2": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2",
-      "y": 270
-    },
-    "facing=west,portrait=true,px=3,py=3": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2",
-      "y": 270
-    },
-    "facing=west,portrait=true,px=3,py=4": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2",
-      "y": 270
-    },
-    "facing=west,portrait=true,px=3,py=5": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2",
-      "y": 270
-    },
-    "facing=west,portrait=true,px=4,py=0": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y0",
-      "y": 270
-    },
-    "facing=west,portrait=true,px=4,py=1": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y1",
-      "y": 270
-    },
-    "facing=west,portrait=true,px=4,py=2": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2",
-      "y": 270
-    },
-    "facing=west,portrait=true,px=4,py=3": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2",
-      "y": 270
-    },
-    "facing=west,portrait=true,px=4,py=4": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2",
-      "y": 270
-    },
-    "facing=west,portrait=true,px=4,py=5": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2",
-      "y": 270
-    },
-    "facing=west,portrait=true,px=5,py=0": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y0",
-      "y": 270
-    },
-    "facing=west,portrait=true,px=5,py=1": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y1",
-      "y": 270
-    },
-    "facing=west,portrait=true,px=5,py=2": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2",
-      "y": 270
-    },
-    "facing=west,portrait=true,px=5,py=3": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2",
-      "y": 270
-    },
-    "facing=west,portrait=true,px=5,py=4": {
-      "model": "rfilm:block/rtv_small_portrait_x1_y2",
-      "y": 270
-    },
-    "facing=west,portrait=true,px=5,py=5": {
+    "facing=west,offset_long=2,offset_short=1,orientation=portrait": {
       "model": "rfilm:block/rtv_small_portrait_x1_y2",
       "y": 270
     }

@@ -24,6 +24,6 @@ public class RtvBlockEntity extends ScreenBlockEntity {
 
     public boolean isPortrait() {
         BlockState state = getBlockState();
-        return state.hasProperty(RtvBlock.PORTRAIT) && state.getValue(RtvBlock.PORTRAIT);
+        return state.hasProperty(RtvBlock.ORIENTATION) && RtvBlock.isPortrait(state);
     }
 }

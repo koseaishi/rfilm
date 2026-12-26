@@ -1,7 +1,7 @@
 // 26.4	-999999999-01-01T00:00:00	rfilm/rfilm models
 25245847c4db8e13c040c94c893402ebf685a63d assets/rfilm/blockstates/projector.json
-982fa4514b605dfa508589e8f9520963541a8694 assets/rfilm/blockstates/rtv_large.json
-dd8fed8d914b802ded7610555e1e677ae86d60f5 assets/rfilm/blockstates/rtv_small.json
+80f7e78b6e90a1ac65e4739bc2f1f216162643d5 assets/rfilm/blockstates/rtv_large.json
+9ca09f9ca400b4e8a452d0bcf9beca62c319bbe7 assets/rfilm/blockstates/rtv_small.json
 9e55b51628ab14b03bcc42c64c8cfb8f40e6a424 assets/rfilm/blockstates/screen_panel.json
 fd5114276b6d7a8d4fc359219c13f6dc6d225521 assets/rfilm/blockstates/speaker_large.json
 f5cf13920686228a71c37972155f6bc24e21d0fe assets/rfilm/blockstates/speaker_medium.json

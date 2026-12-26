@@ -21,8 +21,8 @@ import net.minecraft.world.level.material.PushReaction;
 import java.util.function.Function;
 
 public final class ModBlocks {
-    public static final Block RTV_SMALL = register("rtv_small", p -> new RtvBlock(RtvBlock.Size.SMALL, p), screenProperties());
-    public static final Block RTV_LARGE = register("rtv_large", p -> new RtvBlock(RtvBlock.Size.LARGE, p), screenProperties());
+    public static final Block RTV_SMALL = register("rtv_small", RtvBlock.Small::new, screenProperties());
+    public static final Block RTV_LARGE = register("rtv_large", RtvBlock.Large::new, screenProperties());
     public static final Block SCREEN_PANEL = register("screen_panel", PanelBlock::new, screenProperties());
     public static final Block PROJECTOR = register("projector", ProjectorBlock::new, screenProperties().noOcclusion());
     public static final Block SPEAKER_SMALL = register("speaker_small", p -> new SpeakerBlock(SpeakerBlock.Size.SMALL, p), speakerProperties());

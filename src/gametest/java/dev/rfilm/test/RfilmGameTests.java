@@ -228,7 +228,7 @@ public class RfilmGameTests {
         RtvBlock rtv = (RtvBlock) ModBlocks.RTV_SMALL;
         BlockPos anchor = wallRtv(h, player, new BlockPos(6, 2, 6), Direction.NORTH);
         h.assertTrue(rtv.toggleOrientation(h.getLevel(), h.absolutePos(anchor)), "toggle failed with room");
-        h.assertTrue(h.getBlockState(anchor).getValue(RtvBlock.PORTRAIT), "not portrait");
+        h.assertTrue(RtvBlock.isPortrait(h.getBlockState(anchor)), "not portrait");
         assertCells(h, ModBlocks.RTV_SMALL, anchor, Direction.NORTH, 2, 3);
         h.assertTrue(rtv.toggleOrientation(h.getLevel(), h.absolutePos(anchor)), "toggle back failed");
         assertCells(h, ModBlocks.RTV_SMALL, anchor, Direction.NORTH, 3, 2);
@@ -405,19 +405,22 @@ public class RfilmGameTests {
     public void rtvCellsShowTheirOwnPartOfTheModel(GameTestHelper h) {
         Player player = h.makeMockPlayer(GameType.CREATIVE);
         BlockPos anchor = wallRtv(h, player, new BlockPos(10, 2, 6), Direction.NORTH);
-        assertRtvParts(h, anchor, 3, 2);
+        assertRtvParts(h, anchor, false);
         RtvBlock rtv = (RtvBlock) ModBlocks.RTV_SMALL;
         h.assertTrue(rtv.toggleOrientation(h.getLevel(), h.absolutePos(anchor)), "could not turn the RTV");
-        assertRtvParts(h, anchor, 2, 3);
+        assertRtvParts(h, anchor, true);
         h.succeed();
     }
 
-    private static void assertRtvParts(GameTestHelper h, BlockPos anchor, int width, int height) {
+    private static void assertRtvParts(GameTestHelper h, BlockPos anchor, boolean portrait) {
+        RtvBlock.Size size = RtvBlock.Size.SMALL;
+        int width = portrait ? size.shortSide : size.longSide;
+        int height = portrait ? size.longSide : size.shortSide;
         for (int x = 0; x < width; x++) {
             for (int y = 0; y < height; y++) {
                 BlockState state = h.getBlockState(ScreenFrame.of(Direction.NORTH).cell(anchor, x, y));
-                h.assertValueEqual(state.getValue(RtvBlock.PX), x, "model column of cell " + x + "," + y);
-                h.assertValueEqual(state.getValue(RtvBlock.PY), y, "model row of cell " + x + "," + y);
+                h.assertValueEqual(state.getValue(size.offsetLong), portrait ? y : x, "long side offset of cell " + x + "," + y);
+                h.assertValueEqual(state.getValue(size.offsetShort), portrait ? x : y, "short side offset of cell " + x + "," + y);
             }
         }
     }
