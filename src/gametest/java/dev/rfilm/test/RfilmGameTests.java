@@ -124,7 +124,9 @@ public class RfilmGameTests {
         h.succeed();
     }
 
-    @GameTest(structure = ARENA)
+    // Light propagates on the light engine's worker thread, which can fall well behind the server thread on a slow CI
+    // runner.
+    @GameTest(structure = ARENA, maxTicks = 200)
     public void screensGlowForwardWhileShowingAPicture(GameTestHelper h) {
         Player player = h.makeMockPlayer(GameType.CREATIVE);
         player.setYRot(Direction.NORTH.toYRot());
