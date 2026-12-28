@@ -37,7 +37,7 @@ public final class YtDlpResolver {
     }
 
     public record Resolved(String title, long durationMs, String videoUrl, @Nullable String audioUrl, String headers,
-        int width, int height, double fps, Map<String, String> subtitles, long resolvedAtMs) {
+        int width, int height, double fps, Map<String, String> subtitles, long availableAtMs, long resolvedAtMs) {
         public boolean isFresh() {
             return System.currentTimeMillis() - resolvedAtMs < CACHE_MS;
         }
@@ -118,10 +118,11 @@ public final class YtDlpResolver {
         String path = URI.create(url).getPath();
         String title = path == null || path.isEmpty() ? url : path.substring(path.lastIndexOf('/') + 1);
         return new Resolved(title.isEmpty() ? url : title, probe.durationMs(), url, null, "", probe.width(), probe.height(), probe.fps(),
-            Map.of(), System.currentTimeMillis());
+            Map.of(), 0L, System.currentTimeMillis());
     }
 
     private static final int URL_ATTEMPTS = 3;
+    private static final long MAX_AVAILABILITY_WAIT_MS = TimeUnit.SECONDS.toMillis(30);
     private static final Pattern CONTENT_LENGTH = Pattern.compile("[?&]clen=(\\d+)");
     private static final HttpClient HTTP = HttpClient.newBuilder()
         .connectTimeout(Duration.ofSeconds(10)).followRedirects(HttpClient.Redirect.NORMAL).build();
@@ -131,11 +132,23 @@ public final class YtDlpResolver {
     /// Resolving again gives a working URL.
     private static Resolved runYtDlp(String url) throws IOException, InterruptedException, ResolveException {
         Resolved resolved = runYtDlpOnce(url);
+        waitUntilAvailable(resolved);
         for (int attempt = 1; attempt < URL_ATTEMPTS && !servesWholeStreams(resolved); attempt++) {
             Rfilm.LOGGER.debug("Stream URLs for {} refuse requests past the start (attempt {}), resolving again", url, attempt);
             resolved = runYtDlpOnce(url);
+            waitUntilAvailable(resolved);
         }
         return resolved;
+    }
+
+    /// YouTube refuses (403) its stream URLs until a few seconds after handing them out. Whoever resolves last, e.g.
+    /// the player who didn't set the media and so starts playback the moment they're ready, would otherwise always
+    /// use them too early.
+    private static void waitUntilAvailable(Resolved resolved) throws InterruptedException {
+        long waitMs = Math.min(resolved.availableAtMs() - System.currentTimeMillis(), MAX_AVAILABILITY_WAIT_MS);
+        if (waitMs > 0) {
+            Thread.sleep(waitMs);
+        }
     }
 
     private static boolean servesWholeStreams(Resolved resolved) throws IOException, InterruptedException {
@@ -208,12 +221,14 @@ public final class YtDlpResolver {
         String audioUrl = null;
         JsonObject videoFormat;
         JsonObject headerSource;
+        double availableAtSeconds = doubleOr(info, "available_at", 0.0);
         if (info.has("requested_formats") && info.get("requested_formats").isJsonArray()) {
             JsonArray formats = info.getAsJsonArray("requested_formats");
             JsonObject video = null;
             JsonObject audio = null;
             for (JsonElement e : formats) {
                 JsonObject f = e.getAsJsonObject();
+                availableAtSeconds = Math.max(availableAtSeconds, doubleOr(f, "available_at", 0.0));
                 boolean hasVideo = !"none".equals(str(f, "vcodec", "none"));
                 if (hasVideo && video == null) {
                     video = f;
@@ -248,12 +263,13 @@ public final class YtDlpResolver {
 
         int width = intOr(videoFormat, "width", 0);
         int height = intOr(videoFormat, "height", 0);
-        double fps = videoFormat.has("fps") && !videoFormat.get("fps").isJsonNull() ? videoFormat.get("fps").getAsDouble() : 0.0;
+        double fps = doubleOr(videoFormat, "fps", 0.0);
 
         Map<String, String> subtitles = new LinkedHashMap<>();
         collectSubtitles(info, "subtitles", preferredLanguage, subtitles);
         collectSubtitles(info, "automatic_captions", preferredLanguage, subtitles);
-        return new Resolved(title, durationMs, videoUrl, audioUrl, headers.toString(), width, height, fps, subtitles, System.currentTimeMillis());
+        return new Resolved(title, durationMs, videoUrl, audioUrl, headers.toString(), width, height, fps, subtitles,
+            (long) (availableAtSeconds * 1000.0), System.currentTimeMillis());
     }
 
     private static void collectSubtitles(JsonObject info, String key, String preferred, Map<String, String> out) {
@@ -295,6 +311,10 @@ public final class YtDlpResolver {
 
     private static @Nullable String str(JsonObject o, String key, @Nullable String fallback) {
         return o.has(key) && !o.get(key).isJsonNull() ? o.get(key).getAsString() : fallback;
+    }
+
+    private static double doubleOr(JsonObject o, String key, double fallback) {
+        return o.has(key) && !o.get(key).isJsonNull() ? o.get(key).getAsDouble() : fallback;
     }
 
     private static int intOr(JsonObject o, String key, int fallback) {

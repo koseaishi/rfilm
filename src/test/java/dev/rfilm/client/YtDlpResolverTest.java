@@ -12,9 +12,9 @@ class YtDlpResolverTest {
         var info = JsonParser.parseString("""
             {"title": "A video", "duration": 125.5,
              "requested_formats": [
-               {"url": "https://v/video", "vcodec": "vp9", "width": 1280, "height": 720, "fps": 30,
+               {"url": "https://v/video", "vcodec": "vp9", "width": 1280, "height": 720, "fps": 30, "available_at": 1700000000,
                 "http_headers": {"User-Agent": "UA", "Referer": "https://r"}},
-               {"url": "https://v/audio", "vcodec": "none", "acodec": "opus"}],
+               {"url": "https://v/audio", "vcodec": "none", "acodec": "opus", "available_at": 1700000006}],
              "subtitles": {"de": [{"ext": "vtt", "url": "https://s/de"}], "en-GB": [{"ext": "json3", "url": "x"}, {"ext": "vtt", "url": "https://s/en"}]},
              "automatic_captions": {"en": [{"ext": "vtt", "url": "https://s/auto-en"}]}}
             """).getAsJsonObject();
@@ -26,6 +26,8 @@ class YtDlpResolverTest {
         assertEquals(1280, r.width());
         assertEquals(720, r.height());
         assertTrue(r.headers().contains("User-Agent: UA\r\n"));
+        // Both streams are needed, so the later of the two is when playback can start.
+        assertEquals(1_700_000_006_000L, r.availableAtMs());
         // Manual English subtitles win over automatic captions.
         assertEquals("https://s/en", YtDlpResolver.pickSubtitle(r.subtitles(), "en"));
         assertEquals("https://s/de", YtDlpResolver.pickSubtitle(r.subtitles(), "de"));
@@ -41,6 +43,7 @@ class YtDlpResolverTest {
         assertEquals("https://v/both", r.videoUrl());
         assertNull(r.audioUrl());
         assertEquals(0, r.durationMs());
+        assertEquals(0, r.availableAtMs());
     }
 
     @Test
