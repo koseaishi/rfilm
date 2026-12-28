@@ -55,6 +55,24 @@ public final class RfilmPayloads {
         }
     }
 
+    /// Tells the server that the sender is ready for a waiting screen to start, or that it won't play it at all.
+    ///
+    /// @param waitStartMs the waiting state's anchor wall time, so a report for an earlier wait is not mistaken for one
+    ///                    for the current wait
+    public record ReadyToPlay(BlockPos pos, long waitStartMs) implements CustomPacketPayload {
+        public static final Type<ReadyToPlay> TYPE = new Type<>(Rfilm.id("ready_to_play"));
+        public static final StreamCodec<ByteBuf, ReadyToPlay> STREAM_CODEC = StreamCodec.composite(
+            BlockPos.STREAM_CODEC, ReadyToPlay::pos,
+            ByteBufCodecs.VAR_LONG, ReadyToPlay::waitStartMs,
+            ReadyToPlay::new
+        );
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
     /// @param color RGB, without alpha
     public record SetTorchColor(BlockPos pos, int color) implements CustomPacketPayload {
         public static final Type<SetTorchColor> TYPE = new Type<>(Rfilm.id("set_torch_color"));

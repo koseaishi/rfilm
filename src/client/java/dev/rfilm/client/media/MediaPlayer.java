@@ -247,6 +247,12 @@ public final class MediaPlayer implements AutoCloseable {
                     start(state, target, false);
                 }
             }
+            // Started as if playing, so that the decoders buffer: their clock stands still until the wait is over.
+            case WAITING -> {
+                if (anchorChanged || demandChanged || (wantVideo && video == null)) {
+                    start(state, target, false);
+                }
+            }
             case PAUSED, ENDED -> {
                 if (audio != null) {
                     audio.close();
@@ -260,9 +266,24 @@ public final class MediaPlayer implements AutoCloseable {
         }
         // Keep following the newest anchor even when it was close enough not to restart the decoders.
         activeState = state;
-        if (state.status() == PlaybackState.Status.PLAYING) {
+        if (state.isPlayingOrWaiting()) {
             watchStreams(state, target);
         }
+    }
+
+    /// Whether this player is ready for a waiting screen to start, or will never be. It only becomes ready while
+    /// [#update] is given a waiting state.
+    public boolean isReadyToStart() {
+        if (status != Status.READY) {
+            return status != Status.RESOLVING;
+        }
+        if (prepared == null || prepared.probe().isStill()) {
+            return prepared != null;
+        }
+        boolean videoReady = !wantVideo || !prepared.probe().hasVideo() || (video != null && video.hasDecoded());
+        // Audio that can't be started now is retried later, with or without waiting for it.
+        boolean audioReady = audio == null ? !wantAudio || !prepared.probe().hasAudio() || !OpenAlGuard.available() : audio.isPrerolled();
+        return videoReady && audioReady;
     }
 
     /// Recovers from streams that stopped: a lost OpenAL context (audio device change) only needs a new audio stream;
@@ -326,13 +347,15 @@ public final class MediaPlayer implements AutoCloseable {
     /// Whether switching from `a` to `b` can keep the running decoders: same status and looping, and the
     /// position they describe differs by less than [#SAME_TIMELINE_TOLERANCE_MS]. The clock-driven frame
     /// selection and audio drift correction absorb such small differences without restarting (which is audible).
+    /// The end of a wait keeps them too, as long as playback starts where the wait was: that's what they buffered.
     static boolean sameTimeline(PlaybackState a, PlaybackState b) {
-        if (a.status() != b.status() || a.loop() != b.loop() || !Objects.equals(a.source(), b.source())) {
+        boolean waitEnded = a.status() == PlaybackState.Status.WAITING && b.status() == PlaybackState.Status.PLAYING;
+        if ((a.status() != b.status() && !waitEnded) || a.loop() != b.loop() || !Objects.equals(a.source(), b.source())) {
             return false;
         }
         long difference = switch (a.status()) {
             case PLAYING -> (a.anchorOffsetMs() - a.anchorWallMs()) - (b.anchorOffsetMs() - b.anchorWallMs());
-            case PAUSED, ENDED -> a.anchorOffsetMs() - b.anchorOffsetMs();
+            case WAITING, PAUSED, ENDED -> a.anchorOffsetMs() - b.anchorOffsetMs();
             case STOPPED -> 0L;
         };
         return Math.abs(difference) < SAME_TIMELINE_TOLERANCE_MS;

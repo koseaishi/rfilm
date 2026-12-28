@@ -259,7 +259,18 @@ public class RfilmClientGameTest implements FabricClientGameTest {
         HttpServer server = slowServer(clip);
         try {
             String url = "http://127.0.0.1:" + server.getAddress().getPort() + "/clip.mp4";
+            long requested = System.nanoTime();
             scene.setMedia(CONTROLLER, MediaSource.online(url, "clip", video.durationMs()));
+            assertEquals(PlaybackState.Status.WAITING, clientState(scene, CONTROLLER).status(), "status while the stream loads");
+            // The server waits for this client to buffer the stream, so its beginning isn't missed.
+            context.waitFor(_ -> clientState(scene, CONTROLLER).status() == PlaybackState.Status.PLAYING, 400);
+            long waitedMs = (System.nanoTime() - requested) / 1_000_000L;
+            if (waitedMs < SLOW_SERVER_DELAY_MS) {
+                throw new AssertionError("Started playing after " + waitedMs + " ms, before the stream could have loaded");
+            }
+            if (!context.computeOnClient(_ -> Objects.requireNonNull(PlayerManager.playerAt(CONTROLLER)).isReadyToStart())) {
+                throw new AssertionError("Started playing before the client was ready");
+            }
             sendControl(scene, RfilmPayloads.Action.LOOP, 1);
             sendControl(scene, RfilmPayloads.Action.PLAY, 0);
             context.waitFor(_ -> {

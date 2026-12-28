@@ -96,12 +96,12 @@ public class MediaControlScreen extends Screen {
     }
 
     private void togglePlay() {
-        boolean playing = target.state().status() == PlaybackState.Status.PLAYING;
+        boolean playing = target.state().isPlayingOrWaiting();
         target.control(playing ? RfilmPayloads.Action.PAUSE : RfilmPayloads.Action.PLAY, 0);
     }
 
     private Component playLabel() {
-        return Component.translatable(target.state().status() == PlaybackState.Status.PLAYING ? "gui.rfilm.control.pause" : "gui.rfilm.control.play");
+        return Component.translatable(target.state().isPlayingOrWaiting() ? "gui.rfilm.control.pause" : "gui.rfilm.control.play");
     }
 
     private Component loopLabel() {

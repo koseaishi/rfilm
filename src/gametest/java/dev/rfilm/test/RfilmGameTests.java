@@ -28,6 +28,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ChunkTrackingView;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -36,6 +37,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Block;
@@ -519,7 +521,7 @@ public class RfilmGameTests {
 
             MediaSource source = MediaSource.online("https://example.com/video", "Test", 60_000);
             h.assertValueEqual(ScreenControl.setMedia(player, abs, source), ScreenControl.Result.OK, "set media");
-            h.assertValueEqual(screen.playback().status(), PlaybackState.Status.PLAYING, "status after set media");
+            h.assertValueEqual(screen.playback().status(), PlaybackState.Status.WAITING, "status after set media");
 
             h.assertValueEqual(ScreenControl.apply(player, abs, RfilmPayloads.Action.PAUSE, 0), ScreenControl.Result.OK, "pause");
             h.assertValueEqual(screen.playback().status(), PlaybackState.Status.PAUSED, "status after pause");
@@ -529,7 +531,7 @@ public class RfilmGameTests {
             h.assertValueEqual(screen.playback().status(), PlaybackState.Status.PAUSED, "seek keeps paused");
 
             h.assertValueEqual(ScreenControl.apply(player, abs, RfilmPayloads.Action.PLAY, 0), ScreenControl.Result.OK, "play");
-            h.assertValueEqual(screen.playback().status(), PlaybackState.Status.PLAYING, "status after play");
+            h.assertValueEqual(screen.playback().status(), PlaybackState.Status.WAITING, "status after play");
             h.assertValueEqual(screen.playback().anchorOffsetMs(), 30_000L, "play resumes from seek point");
 
             h.assertValueEqual(ScreenControl.setMedia(player, abs, MediaSource.online("ftp://bad", "x", 0)), ScreenControl.Result.INVALID, "invalid media");
@@ -542,6 +544,47 @@ public class RfilmGameTests {
             h.getLevel().getServer().getPlayerList().remove(player);
         }
         h.succeed();
+    }
+
+    @GameTest(structure = ARENA)
+    @SuppressWarnings("removal")
+    public void onlineMediaWaitsForNearbyPlayers(GameTestHelper h) {
+        Player placer = h.makeMockPlayer(GameType.CREATIVE);
+        BlockPos anchor = wallRtv(h, placer, new BlockPos(6, 2, 6), Direction.NORTH);
+        BlockPos abs = h.absolutePos(anchor);
+        ScreenBlockEntity screen = h.getBlockEntity(anchor, ScreenBlockEntity.class);
+        ServerPlayer near = h.makeMockServerPlayerInLevel();
+        ServerPlayer far = h.makeMockServerPlayerInLevel();
+        Vec3 stand = Vec3.atCenterOf(abs.north(3));
+        near.setPos(stand.x, stand.y, stand.z);
+        Vec3 away = Vec3.atCenterOf(abs.north(100));
+        far.setPos(away.x, away.y, away.z);
+        // Mock players are sent no chunks.
+        ChunkTrackingView view = ChunkTrackingView.of(ChunkPos.containing(abs), 1);
+        near.setChunkTrackingView(view);
+        far.setChunkTrackingView(view);
+
+        screen.setMedia(MediaSource.online("https://example.com/video", "Video", 60_000L));
+        long waitStart = screen.playback().anchorWallMs();
+        h.startSequence()
+            .thenExecuteAfter(5, () -> {
+                h.assertValueEqual(screen.playback().status(), PlaybackState.Status.WAITING, "status while the near player loads");
+                ScreenControl.readyToPlay(near, abs, waitStart - 1);
+                ScreenControl.readyToPlay(far, abs, waitStart);
+            })
+            .thenExecuteAfter(2, () -> {
+                h.assertValueEqual(screen.playback().status(), PlaybackState.Status.WAITING, "status after a stale report");
+                ScreenControl.readyToPlay(near, abs, waitStart);
+            })
+            .thenExecuteAfter(1, () -> {
+                h.assertValueEqual(screen.playback().status(), PlaybackState.Status.PLAYING, "status once the near player is ready");
+                h.assertValueEqual(screen.playback().anchorOffsetMs(), 0L, "plays from the start");
+            })
+            .thenExecute(() -> {
+                h.getLevel().getServer().getPlayerList().remove(near);
+                h.getLevel().getServer().getPlayerList().remove(far);
+            })
+            .thenSucceed();
     }
 
     // ---------------------------------------------------------------- technicolor torch

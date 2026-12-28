@@ -5,7 +5,8 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class PlaybackStateTest {
-    private static final MediaSource CLIP = MediaSource.online("https://example.com/v", "clip", 60_000);
+    private static final MediaSource CLIP = MediaSource.local("a".repeat(64), "clip.mp4", 1_000, 60_000);
+    private static final MediaSource STREAM = MediaSource.online("https://example.com/v", "stream", 60_000);
 
     @Test
     void playingAdvancesWithWallClock() {
@@ -62,8 +63,46 @@ class PlaybackStateTest {
     }
 
     @Test
+    void onlineMediaWaitsBeforePlaying() {
+        PlaybackState waiting = PlaybackState.EMPTY.withSource(STREAM, 1_000);
+        assertEquals(PlaybackState.Status.WAITING, waiting.status());
+        assertEquals(0, waiting.positionAt(9_000), "the position stands still while waiting");
+        assertSame(waiting, waiting.play(2_000), "pressing play again keeps waiting");
+        assertFalse(waiting.waitExpiredAt(1_000 + PlaybackState.WAIT_TIMEOUT_MS - 1));
+        assertTrue(waiting.waitExpiredAt(1_000 + PlaybackState.WAIT_TIMEOUT_MS));
+
+        PlaybackState playing = waiting.finishWaiting(5_000);
+        assertEquals(PlaybackState.Status.PLAYING, playing.status());
+        assertEquals(0, playing.positionAt(5_000), "starts from where it waited");
+        long started = playing.anchorWallMs();
+        assertEquals(2_000, playing.positionAt(started + 2_000));
+        assertFalse(playing.waitExpiredAt(started + PlaybackState.WAIT_TIMEOUT_MS));
+    }
+
+    @Test
+    void controlsDuringAWait() {
+        PlaybackState waiting = PlaybackState.EMPTY.withSource(STREAM, 1_000);
+        PlaybackState paused = waiting.pause(4_000);
+        assertEquals(PlaybackState.Status.PAUSED, paused.status());
+        assertEquals(0, paused.anchorOffsetMs());
+
+        PlaybackState seeked = waiting.seek(20_000, 4_000);
+        assertEquals(PlaybackState.Status.WAITING, seeked.status());
+        assertEquals(20_000, seeked.positionAt(9_000));
+        assertNotEquals(waiting.anchorWallMs(), seeked.anchorWallMs(), "a seek starts a new wait");
+
+        PlaybackState looping = waiting.withLoop(true, 4_000);
+        assertEquals(waiting.anchorWallMs(), looping.anchorWallMs(), "looping keeps the wait");
+
+        PlaybackState resumed = waiting.finishWaiting(2_000).pause(10_000).play(20_000);
+        assertEquals(PlaybackState.Status.WAITING, resumed.status(), "resuming waits again");
+        assertEquals(PlaybackState.Status.PLAYING, paused.withSource(CLIP, 0).status(), "local media plays at once");
+    }
+
+    @Test
     void sourceValidation() {
         assertTrue(CLIP.isValid());
+        assertTrue(STREAM.isValid());
         assertFalse(MediaSource.online("file:///etc/passwd", "x", 0).isValid());
         assertTrue(MediaSource.local("a".repeat(64), "f.mp4", 10, 0).isValid());
         assertTrue(MediaSource.local("A".repeat(64), "f.mp4", 10, 0).isValid(), "factory normalizes case");

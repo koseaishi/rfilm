@@ -118,6 +118,13 @@ public final class ScreenControl {
         };
     }
 
+    /// Anyone near the screen may report, not only those allowed to control it: it is their own playback being waited for.
+    public static void readyToPlay(ServerPlayer player, BlockPos pos, long waitStartMs) {
+        if (player.level().isLoaded(pos) && player.level().getBlockEntity(pos) instanceof ScreenBlockEntity screen) {
+            screen.markReady(player, waitStartMs);
+        }
+    }
+
     public static Result setMedia(ServerPlayer player, BlockPos pos, MediaSource source) {
         ScreenBlockEntity screen = resolve(player, pos);
         if (screen == null) {

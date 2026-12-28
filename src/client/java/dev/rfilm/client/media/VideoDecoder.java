@@ -41,6 +41,7 @@ public final class VideoDecoder implements AutoCloseable {
     private final Thread reader;
     private volatile boolean closed;
     private volatile boolean ended;
+    private volatile boolean decodedAny;
 
     private final StderrTail stderr;
 
@@ -120,6 +121,7 @@ public final class VideoDecoder implements AutoCloseable {
                 frame.ptsMs = startMs + Math.round(index * 1000.0 / fps);
                 index++;
                 ready.put(frame);
+                decodedAny = true;
             }
         } catch (InterruptedException _) {
             Thread.currentThread().interrupt();
@@ -142,6 +144,11 @@ public final class VideoDecoder implements AutoCloseable {
 
     public long startMs() {
         return startMs;
+    }
+
+    /// Also true once the stream ended without a frame: there is nothing more to wait for.
+    public boolean hasDecoded() {
+        return decodedAny || ended;
     }
 
     public boolean isFinished() {

@@ -12,6 +12,7 @@ import dev.rfilm.client.interact.ScreenInteraction;
 import dev.rfilm.client.media.ClientClock;
 import dev.rfilm.client.media.MediaPlayer;
 import dev.rfilm.client.media.PlayerManager;
+import dev.rfilm.client.media.ScreenClientState;
 import dev.rfilm.client.projection.ProjectionRenderer;
 import dev.rfilm.media.PlaybackState;
 import dev.rfilm.multiblock.ScreenRect;
@@ -97,6 +98,10 @@ public class ScreenRenderer implements BlockEntityRenderer<ScreenBlockEntity, Sc
                 state.texture = texture.id();
             }
             state.message = StatusMessages.forPlayer(player);
+            ScreenClientState clientState = ScreenClientState.get(be);
+            if (state.message == null && clientState != null && clientState.isWaitingForOthers(playback)) {
+                state.message = Component.translatable("screen.rfilm.status.waiting_for_players");
+            }
             long pos = playback.positionAt(ClientClock.serverNowMs());
             // A projector's subtitles are projected with its picture.
             if (ClientConfig.get().subtitles && !state.projector) {
@@ -115,7 +120,7 @@ public class ScreenRenderer implements BlockEntityRenderer<ScreenBlockEntity, Sc
                 position = Math.round(drag.getAsDouble() * duration);
             }
             state.progress = duration > 0 ? Math.clamp(position / (double) duration, 0.0, 1.0) : 0.0;
-            state.playing = playback.status() == PlaybackState.Status.PLAYING;
+            state.playing = playback.isPlayingOrWaiting();
             state.timeText = TimeFormat.format(position) + " / " + TimeFormat.format(duration);
         }
     }

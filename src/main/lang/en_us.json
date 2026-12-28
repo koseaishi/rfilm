@@ -62,5 +62,6 @@
   "screen.rfilm.status.loading": "Loading...",
   "screen.rfilm.status.missing_binary": "%s not found",
   "screen.rfilm.status.needs_local_file": "Local file needed: %s\nOpen the settings and select your copy of it",
-  "screen.rfilm.status.no_media": "No media"
+  "screen.rfilm.status.no_media": "No media",
+  "screen.rfilm.status.waiting_for_players": "Waiting for other players..."
 }

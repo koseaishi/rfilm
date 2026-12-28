@@ -56,6 +56,7 @@ public final class AudioStream implements AutoCloseable {
     private volatile boolean closed;
     private volatile boolean dead;
     private volatile boolean exhausted;
+    private volatile boolean prerolled;
 
     // Feeder thread state.
     private int source;
@@ -105,6 +106,11 @@ public final class AudioStream implements AutoCloseable {
 
     public boolean isDead() {
         return dead;
+    }
+
+    /// Whether the first samples are queued, ready to play as soon as the target position reaches them.
+    public boolean isPrerolled() {
+        return prerolled || dead;
     }
 
     public boolean isExhausted() {
@@ -281,6 +287,7 @@ public final class AudioStream implements AutoCloseable {
                 readFrames += skipped;
                 if (readFrames < startFrame) {
                     eof = true;
+                    prerolled = true;
                     return;
                 }
             }
@@ -288,6 +295,7 @@ public final class AudioStream implements AutoCloseable {
             while (!free.isEmpty() && !eof && !closed) {
                 queueChunk(in, chunk, pcm);
             }
+            prerolled = true;
             if (queued.isEmpty()) {
                 return;
             }

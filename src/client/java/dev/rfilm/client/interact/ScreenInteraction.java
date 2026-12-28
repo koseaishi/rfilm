@@ -92,7 +92,7 @@ public final class ScreenInteraction {
         if (state.source() == null) {
             return;
         }
-        target.control(state.status() == PlaybackState.Status.PLAYING ? RfilmPayloads.Action.PAUSE : RfilmPayloads.Action.PLAY, 0);
+        target.control(state.isPlayingOrWaiting() ? RfilmPayloads.Action.PAUSE : RfilmPayloads.Action.PLAY, 0);
     }
 
     public static void tick(Minecraft mc) {

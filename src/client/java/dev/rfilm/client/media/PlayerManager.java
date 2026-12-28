@@ -8,6 +8,8 @@ import dev.rfilm.client.render.ScreenEffects;
 import dev.rfilm.media.MediaSource;
 import dev.rfilm.media.PlaybackState;
 import dev.rfilm.multiblock.ScreenRect;
+import dev.rfilm.network.RfilmPayloads;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
@@ -115,6 +117,8 @@ public final class PlayerManager {
             boolean audible = gain > 0.0F;
             if (!rendered && !audible) {
                 state.stopPlayer();
+                // Nobody should wait for a screen this client neither shows nor plays.
+                reportReady(be, state, playback);
                 continue;
             }
             MediaPlayer player = state.player();
@@ -128,9 +132,22 @@ public final class PlayerManager {
                 }
             }
             player.update(playback, rendered, audible, gain);
+            if (player.isReadyToStart()) {
+                reportReady(be, state, playback);
+            }
         }
         updateShake(level, listener, active, volume);
         PhoneSession.tick(volume);
+    }
+
+    private static void reportReady(ScreenBlockEntity be, ScreenClientState state, PlaybackState playback) {
+        if (playback.status() != PlaybackState.Status.WAITING || state.readyReportedFor == playback.anchorWallMs()
+            || !ClientPlayNetworking.canSend(RfilmPayloads.ReadyToPlay.TYPE)) {
+            return;
+        }
+        state.readyReportedFor = playback.anchorWallMs();
+        state.readyReportedAtNanos = System.nanoTime();
+        ClientPlayNetworking.send(new RfilmPayloads.ReadyToPlay(be.getBlockPos(), playback.anchorWallMs()));
     }
 
     /// Large speakers make the view shake while the player stands on the ground near them and they play loud sound: the

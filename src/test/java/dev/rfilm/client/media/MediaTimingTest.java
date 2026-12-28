@@ -7,7 +7,8 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class MediaTimingTest {
-    private static final MediaSource SOURCE = MediaSource.online("https://example.com/v", "v", 60_000L);
+    private static final MediaSource SOURCE = MediaSource.local("a".repeat(64), "v.mp4", 1_000L, 60_000L);
+    private static final MediaSource STREAM = MediaSource.online("https://example.com/v", "v", 60_000L);
 
     @Test
     void predictionAndConfirmationAreTheSameTimeline() {
@@ -27,6 +28,15 @@ class MediaTimingTest {
         assertFalse(MediaPlayer.sameTimeline(playing, playing.seek(30_000L, 2_000L)));
         assertFalse(MediaPlayer.sameTimeline(playing, playing.withLoop(true, 2_000L)));
         assertTrue(MediaPlayer.sameTimeline(playing, playing.withVolume(0.5F)));
+    }
+
+    @Test
+    void decodersBufferedWhileWaitingKeepPlaying() {
+        PlaybackState waiting = PlaybackState.EMPTY.withSource(STREAM, 1_000L).seek(10_000L, 2_000L);
+        assertTrue(MediaPlayer.sameTimeline(waiting, waiting.finishWaiting(9_000L)));
+        // The client predicts the wait at its own estimate of the server time.
+        assertTrue(MediaPlayer.sameTimeline(waiting, PlaybackState.EMPTY.withSource(STREAM, 1_000L).seek(10_000L, 2_040L)));
+        assertFalse(MediaPlayer.sameTimeline(waiting, waiting.seek(30_000L, 3_000L).finishWaiting(9_000L)));
     }
 
     @Test

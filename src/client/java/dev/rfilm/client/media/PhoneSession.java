@@ -54,6 +54,10 @@ public final class PhoneSession {
             player = new MediaPlayer(source, PhoneSession::clock, () -> false);
         }
         player.update(state, open, open, open ? masterVolume * state.volume() : 0.0F);
+        // Only this client watches the phone, so its own player is all there is to wait for.
+        if (player.isReadyToStart() || state.waitExpiredAt(clock())) {
+            state = state.finishWaiting(clock());
+        }
     }
 
     public static void render() {
