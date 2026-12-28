@@ -1,6 +1,0 @@
-{
-  "parent": "rfilm:block/template_panel_edge_left",
-  "textures": {
-    "side": "rfilm:block/screen_bezel"
-  }
-}

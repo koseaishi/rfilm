@@ -1,0 +1,7 @@
+{
+  "parent": "rfilm:block/template_panel_base_r180",
+  "textures": {
+    "front": "rfilm:block/screen_front",
+    "side": "rfilm:block/screen_bezel_1"
+  }
+}

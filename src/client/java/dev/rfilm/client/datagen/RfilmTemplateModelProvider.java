@@ -16,8 +16,10 @@ import java.util.concurrent.CompletableFuture;
 /// All templates face north: the front face is the north face and slabs sit against the south side of the cell.
 public class RfilmTemplateModelProvider implements DataProvider {
     public static final String RTV_LARGE_ITEM = "template_rtv_large_item";
-    public static final String SLAB_PANEL = "template_slab_2";
+    public static final String PANEL_ITEM = "template_panel_item";
     public static final String SPEAKER_SMALL = "template_speaker_small";
+    public static final String PANEL_BASE = "template_panel_base";
+    public static final String PANEL_BACK = "template_panel_back";
     public static final String PANEL_EDGE_UP = "template_panel_edge_up";
     public static final String PANEL_EDGE_DOWN = "template_panel_edge_down";
     public static final String PANEL_EDGE_LEFT = "template_panel_edge_left";
@@ -33,6 +35,9 @@ public class RfilmTemplateModelProvider implements DataProvider {
     /// The halo pixels of the flame texture, at the same place as on a vanilla redstone torch.
     private static final double[][] HALO_UVS = {{8, 5, 9, 6}, {7, 5, 8, 6}, {9, 6, 10, 7}, {6, 7, 7, 8}, {6, 6, 7, 7}, {9, 7, 10, 8}};
 
+    /// Clockwise quarter turns, in degrees.
+    public static final List<Integer> TURNS = List.of(0, 90, 180, 270);
+
     private final PackOutput.PathProvider models;
 
     public RfilmTemplateModelProvider(FabricPackOutput output) {
@@ -42,7 +47,7 @@ public class RfilmTemplateModelProvider implements DataProvider {
     @Override
     public CompletableFuture<?> run(CachedOutput cache) {
         List<CompletableFuture<?>> futures = new ArrayList<>();
-        futures.add(save(cache, SLAB_PANEL, slab(2)));
+        futures.add(save(cache, PANEL_ITEM, panelItem()));
         futures.add(save(cache, RTV_LARGE_ITEM, LargeTvTemplates.item()));
         for (LargeTvTemplates.Edges edges : LargeTvTemplates.Edges.used()) {
             for (int strip = 1; strip <= (edges.equals(LargeTvTemplates.Edges.NONE) ? 1 : LargeTvTemplates.VARIANTS); strip++) {
@@ -54,10 +59,14 @@ public class RfilmTemplateModelProvider implements DataProvider {
             futures.add(save(cache, cell.templateName(), speakerCell(cell)));
         }
         // Seen from the front (north) the viewer's right is -X (west).
-        futures.add(save(cache, PANEL_EDGE_UP, panelEdge(0, 15, 16, 16)));
-        futures.add(save(cache, PANEL_EDGE_DOWN, panelEdge(0, 0, 16, 1)));
-        futures.add(save(cache, PANEL_EDGE_LEFT, panelEdge(15, 0, 16, 16)));
-        futures.add(save(cache, PANEL_EDGE_RIGHT, panelEdge(0, 0, 1, 16)));
+        for (int turn : TURNS) {
+            futures.add(save(cache, turnedName(PANEL_BASE, turn), panelBase(turn)));
+            futures.add(save(cache, turnedName(PANEL_BACK, turn), panelBack(turn)));
+            futures.add(save(cache, turnedName(PANEL_EDGE_UP, turn), panelEdge(0, 15, 16, 16, turn)));
+            futures.add(save(cache, turnedName(PANEL_EDGE_DOWN, turn), panelEdge(0, 0, 16, 1, turn)));
+            futures.add(save(cache, turnedName(PANEL_EDGE_LEFT, turn), panelEdge(15, 0, 16, 16, turn)));
+            futures.add(save(cache, turnedName(PANEL_EDGE_RIGHT, turn), panelEdge(0, 0, 1, 16, turn)));
+        }
         futures.add(save(cache, TECHNICOLOR_TORCH, standingTorch(true)));
         futures.add(save(cache, TECHNICOLOR_TORCH_UNLIT, standingTorch(false)));
         futures.add(save(cache, TECHNICOLOR_WALL_TORCH, wallTorch(true)));
@@ -67,25 +76,6 @@ public class RfilmTemplateModelProvider implements DataProvider {
 
     private CompletableFuture<?> save(CachedOutput cache, String name, JsonObject model) {
         return DataProvider.saveStable(cache, model, models.json(Rfilm.id("block/" + name)));
-    }
-
-    private static JsonObject slab(int depth) {
-        JsonObject model = new JsonObject();
-        model.addProperty("parent", "minecraft:block/block");
-        JsonObject textures = new JsonObject();
-        textures.addProperty("particle", "#side");
-        model.add("textures", textures);
-        JsonArray elements = new JsonArray();
-        JsonObject faces = new JsonObject();
-        faces.add("north", face("#front", 0, 0, 16, 16, null));
-        faces.add("south", face("#back", 0, 0, 16, 16, "south"));
-        faces.add("east", face("#side", 16 - depth, 0, 16, 16, "east"));
-        faces.add("west", face("#side", 0, 0, depth, 16, "west"));
-        faces.add("up", face("#side", 0, 16 - depth, 16, 16, "up"));
-        faces.add("down", face("#side", 0, 0, 16, depth, "down"));
-        elements.add(element(0, 0, 16 - depth, 16, 16, 16, faces));
-        model.add("elements", elements);
-        return model;
     }
 
     /// Which outer faces a speaker cell shows: faces against another cell of the same speaker are left out, since
@@ -156,7 +146,53 @@ public class RfilmTemplateModelProvider implements DataProvider {
         return face;
     }
 
-    private static JsonObject panelEdge(double x0, double y0, double x1, double y1) {
+    /// The name of the template that shows its art turned clockwise by `turn` degrees. Blockstates can only turn whole
+    /// models, which would turn the shape too.
+    public static String turnedName(String template, int turn) {
+        return template + "_r" + turn;
+    }
+
+    private static JsonObject panelBase(int turn) {
+        JsonObject faces = new JsonObject();
+        faces.add("north", face("#front", 0, 0, 16, 16, null));
+        faces.add("east", turnedFace("#side", 14, 0, 16, 16, turn, "east"));
+        faces.add("west", turnedFace("#side", 0, 0, 2, 16, turn, "west"));
+        faces.add("up", turnedFace("#side", 0, 14, 16, 16, turn, "up"));
+        faces.add("down", turnedFace("#side", 0, 0, 16, 2, turn, "down"));
+        return panelPart("#side", faces);
+    }
+
+    private static JsonObject panelBack(int turn) {
+        JsonObject faces = new JsonObject();
+        faces.add("south", turnedFace("#back", 0, 0, 16, 16, turn, "south"));
+        return panelPart("#back", faces);
+    }
+
+    /// A single panel with its whole frame, which is a multipart when placed.
+    private static JsonObject panelItem() {
+        JsonObject model = panelBase(0);
+        JsonArray elements = model.getAsJsonArray("elements");
+        for (JsonObject part : List.of(panelBack(0), panelEdge(0, 15, 16, 16, 0), panelEdge(0, 0, 16, 1, 0),
+            panelEdge(15, 0, 16, 16, 0), panelEdge(0, 0, 1, 16, 0))) {
+            elements.addAll(part.getAsJsonArray("elements"));
+        }
+        return model;
+    }
+
+    private static JsonObject panelPart(String particle, JsonObject faces) {
+        JsonObject model = new JsonObject();
+        model.addProperty("parent", "minecraft:block/block");
+        JsonObject textures = new JsonObject();
+        textures.addProperty("particle", particle);
+        model.add("textures", textures);
+        JsonArray elements = new JsonArray();
+        elements.add(element(0, 0, 14, 16, 16, 16, faces));
+        model.add("elements", elements);
+        return model;
+    }
+
+    /// Edges that meet in a corner overlap there, which only goes unnoticed while they use the same texture and turn.
+    private static JsonObject panelEdge(double x0, double y0, double x1, double y1, int turn) {
         JsonObject model = new JsonObject();
         JsonObject textures = new JsonObject();
         textures.addProperty("particle", "#side");
@@ -164,7 +200,7 @@ public class RfilmTemplateModelProvider implements DataProvider {
         JsonArray elements = new JsonArray();
         JsonObject faces = new JsonObject();
         // Front face UVs are mirrored horizontally (u = 16 - x) as on any north face.
-        faces.add("north", face("#side", 16 - x1, 16 - y1, 16 - x0, 16 - y0, null));
+        faces.add("north", turnedFace("#side", 16 - x1, 16 - y1, 16 - x0, 16 - y0, turn, null));
         double front = 16 - 2;
         elements.add(element(x0, y0, front - 0.02, x1, y1, front, faces));
         model.add("elements", elements);
@@ -280,6 +316,21 @@ public class RfilmTemplateModelProvider implements DataProvider {
         a.add(y);
         a.add(z);
         return a;
+    }
+
+    /// Shows the part of the texture that ends up at the given place when the whole texture is turned clockwise.
+    static JsonObject turnedFace(String texture, double x0, double y0, double x1, double y1, int turn, @Nullable String cullface) {
+        JsonObject face = switch (turn) {
+            case 0 -> face(texture, x0, y0, x1, y1, cullface);
+            case 90 -> face(texture, y0, 16 - x1, y1, 16 - x0, cullface);
+            case 180 -> face(texture, 16 - x1, 16 - y1, 16 - x0, 16 - y0, cullface);
+            case 270 -> face(texture, 16 - y1, x0, 16 - y0, x1, cullface);
+            default -> throw new IllegalArgumentException("Not a quarter turn: " + turn);
+        };
+        if (turn != 0) {
+            face.addProperty("rotation", turn);
+        }
+        return face;
     }
 
     static JsonObject face(String texture, double u0, double v0, double u1, double v1, @Nullable String cullface) {

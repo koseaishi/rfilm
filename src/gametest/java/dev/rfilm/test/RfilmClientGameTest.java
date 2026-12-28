@@ -428,6 +428,10 @@ public class RfilmClientGameTest implements FabricClientGameTest {
         scene.setMedia(wallOrigin, image);
         scene.waitForPicture(wallOrigin);
         assertScreenshot(scene.context, "panels_wall_image");
+        scene.singleplayer.getServer().runCommand("summon item_display 64.5 -59.0 9.0 {item:{id:\"rfilm:screen_panel\"}}");
+        scene.view(60.5, -59.9, 13.5, 180.0F, 3.0F);
+        scene.context.waitTicks(5);
+        assertScreenshot(scene.context, "panels_wall_back");
 
         // 4x3 panels lying on the floor, facing up; seen from above with north at the top of the view.
         ScreenFrame up = ScreenFrame.of(Direction.UP);

@@ -53,13 +53,11 @@ public class RfilmModelProvider extends FabricModelProvider {
     private static final TextureSlot FLAME = TextureSlot.create("flame");
 
     private static final ModelTemplate RTV_LARGE_ITEM = template(RfilmTemplateModelProvider.RTV_LARGE_ITEM, TextureSlot.FRONT, TextureSlot.BACK, TextureSlot.SIDE);
-    private static final ModelTemplate SLAB_PANEL = template(RfilmTemplateModelProvider.SLAB_PANEL, TextureSlot.FRONT, TextureSlot.BACK, TextureSlot.SIDE);
+    private static final int PANEL_BACKS = 3;
+    private static final int PANEL_BEZELS = 2;
+    private static final ModelTemplate PANEL_ITEM = template(RfilmTemplateModelProvider.PANEL_ITEM, TextureSlot.FRONT, TextureSlot.BACK, TextureSlot.SIDE);
     private static final ModelTemplate SPEAKER_SMALL = template(RfilmTemplateModelProvider.SPEAKER_SMALL,
         TextureSlot.FRONT, TextureSlot.BACK, TextureSlot.SIDE, TextureSlot.TOP, TextureSlot.BOTTOM);
-    private static final ModelTemplate PANEL_EDGE_UP = template(RfilmTemplateModelProvider.PANEL_EDGE_UP, TextureSlot.SIDE);
-    private static final ModelTemplate PANEL_EDGE_DOWN = template(RfilmTemplateModelProvider.PANEL_EDGE_DOWN, TextureSlot.SIDE);
-    private static final ModelTemplate PANEL_EDGE_LEFT = template(RfilmTemplateModelProvider.PANEL_EDGE_LEFT, TextureSlot.SIDE);
-    private static final ModelTemplate PANEL_EDGE_RIGHT = template(RfilmTemplateModelProvider.PANEL_EDGE_RIGHT, TextureSlot.SIDE);
     private static final ModelTemplate TORCH = template(RfilmTemplateModelProvider.TECHNICOLOR_TORCH, STICK, FLAME);
     private static final ModelTemplate TORCH_UNLIT = template(RfilmTemplateModelProvider.TECHNICOLOR_TORCH_UNLIT, STICK, FLAME);
     private static final ModelTemplate WALL_TORCH = template(RfilmTemplateModelProvider.TECHNICOLOR_WALL_TORCH, STICK, FLAME);
@@ -203,19 +201,16 @@ public class RfilmModelProvider extends FabricModelProvider {
     /// right match [dev.rfilm.multiblock.ScreenFrame] for every facing, including floor and ceiling panels.
     private static void panel(BlockModelGenerators gen) {
         Block block = ModBlocks.SCREEN_PANEL;
-        TextureMapping bezel = new TextureMapping().put(TextureSlot.SIDE, tex("screen_bezel"));
-        Identifier item = model(block, "", () -> SLAB_PANEL.create(block, new TextureMapping()
-            .put(TextureSlot.FRONT, tex("panel_off"))
-            .put(TextureSlot.BACK, tex("screen_back"))
-            .put(TextureSlot.SIDE, tex("screen_bezel")), gen.modelOutput));
-        Identifier base = model(block, "_base", () -> SLAB_PANEL.createWithSuffix(block, "_base", new TextureMapping()
-            .put(TextureSlot.FRONT, tex("panel_screen"))
-            .put(TextureSlot.BACK, tex("screen_back"))
-            .put(TextureSlot.SIDE, tex("screen_bezel")), gen.modelOutput));
-        Identifier up = model(block, "_edge_up", () -> PANEL_EDGE_UP.createWithSuffix(block, "_edge_up", bezel, gen.modelOutput));
-        Identifier down = model(block, "_edge_down", () -> PANEL_EDGE_DOWN.createWithSuffix(block, "_edge_down", bezel, gen.modelOutput));
-        Identifier left = model(block, "_edge_left", () -> PANEL_EDGE_LEFT.createWithSuffix(block, "_edge_left", bezel, gen.modelOutput));
-        Identifier right = model(block, "_edge_right", () -> PANEL_EDGE_RIGHT.createWithSuffix(block, "_edge_right", bezel, gen.modelOutput));
+        Identifier item = model(block, "", () -> PANEL_ITEM.create(block, new TextureMapping()
+            .put(TextureSlot.FRONT, tex("screen_front"))
+            .put(TextureSlot.BACK, tex("screen_back_1"))
+            .put(TextureSlot.SIDE, tex("screen_bezel_1")), gen.modelOutput));
+        MultiVariant base = panelPart(gen, "_base", RfilmTemplateModelProvider.PANEL_BASE, TextureSlot.SIDE, "screen_bezel_", PANEL_BEZELS);
+        MultiVariant back = panelPart(gen, "_back", RfilmTemplateModelProvider.PANEL_BACK, TextureSlot.BACK, "screen_back_", PANEL_BACKS);
+        MultiVariant up = panelPart(gen, "_edge_up", RfilmTemplateModelProvider.PANEL_EDGE_UP, TextureSlot.SIDE, "screen_bezel_", PANEL_BEZELS);
+        MultiVariant down = panelPart(gen, "_edge_down", RfilmTemplateModelProvider.PANEL_EDGE_DOWN, TextureSlot.SIDE, "screen_bezel_", PANEL_BEZELS);
+        MultiVariant left = panelPart(gen, "_edge_left", RfilmTemplateModelProvider.PANEL_EDGE_LEFT, TextureSlot.SIDE, "screen_bezel_", PANEL_BEZELS);
+        MultiVariant right = panelPart(gen, "_edge_right", RfilmTemplateModelProvider.PANEL_EDGE_RIGHT, TextureSlot.SIDE, "screen_bezel_", PANEL_BEZELS);
 
         MultiPartGenerator parts = MultiPartGenerator.multiPart(block);
         for (Direction facing : Direction.values()) {
@@ -227,7 +222,8 @@ public class RfilmModelProvider extends FabricModelProvider {
                 case UP -> BlockModelGenerators.X_ROT_270.then(BlockModelGenerators.Y_ROT_180);
                 case DOWN -> BlockModelGenerators.X_ROT_90.then(BlockModelGenerators.Y_ROT_180);
             };
-            parts.with(BlockModelGenerators.condition().term(PanelBlock.FACING, facing), BlockModelGenerators.plainVariant(base).with(rotation));
+            parts.with(BlockModelGenerators.condition().term(PanelBlock.FACING, facing), base.with(rotation));
+            parts.with(BlockModelGenerators.condition().term(PanelBlock.FACING, facing), back.with(rotation));
             edge(parts, facing, PanelBlock.JOINED_UP, up, rotation);
             edge(parts, facing, PanelBlock.JOINED_DOWN, down, rotation);
             edge(parts, facing, PanelBlock.JOINED_LEFT, left, rotation);
@@ -321,9 +317,30 @@ public class RfilmModelProvider extends FabricModelProvider {
         return template(cell.templateName(), slots.toArray(TextureSlot[]::new));
     }
 
-    private static void edge(MultiPartGenerator parts, Direction facing, BooleanProperty joined, Identifier model, VariantMutator rotation) {
+    /// Every texture in every turn, for the game to pick from by position. All parts of a panel are picked with the same
+    /// seed, so parts with equally many choices match, which the overlapping corners of the edges rely on.
+    private static MultiVariant panelPart(BlockModelGenerators gen, String part, String templateName, TextureSlot slot, String texture, int textures) {
+        Block block = ModBlocks.SCREEN_PANEL;
+        boolean front = templateName.equals(RfilmTemplateModelProvider.PANEL_BASE);
+        List<Variant> variants = new ArrayList<>();
+        for (int i = 1; i <= textures; i++) {
+            TextureMapping mapping = new TextureMapping().put(slot, tex(texture + i));
+            if (front) {
+                mapping.put(TextureSlot.FRONT, tex("screen_front"));
+            }
+            for (int turn : RfilmTemplateModelProvider.TURNS) {
+                String suffix = RfilmTemplateModelProvider.turnedName(part + "_v" + i, turn);
+                String name = RfilmTemplateModelProvider.turnedName(templateName, turn);
+                ModelTemplate template = front ? template(name, slot, TextureSlot.FRONT) : template(name, slot);
+                variants.add(BlockModelGenerators.plainModel(model(block, suffix, () -> template.createWithSuffix(block, suffix, mapping, gen.modelOutput))));
+            }
+        }
+        return BlockModelGenerators.variants(variants.toArray(Variant[]::new));
+    }
+
+    private static void edge(MultiPartGenerator parts, Direction facing, BooleanProperty joined, MultiVariant models, VariantMutator rotation) {
         parts.with(BlockModelGenerators.condition().term(PanelBlock.FACING, facing).term(joined, false),
-            BlockModelGenerators.plainVariant(model).with(rotation));
+            models.with(rotation));
     }
 
     private static void horizontal(BlockModelGenerators gen, Block block, Identifier model) {

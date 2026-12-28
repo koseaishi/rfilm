@@ -131,9 +131,7 @@ public final class LargeTvTemplates {
     /// counterclockwise, which puts its right edge on top.
     private static JsonObject backPiece(String texture, int x0, int y0, int x1, int y1, int rotation) {
         JsonObject faces = new JsonObject();
-        faces.add("south", rotation == 0
-            ? RfilmTemplateModelProvider.face(texture, x0, y0, x1, y1, "south")
-            : turned(RfilmTemplateModelProvider.face(texture, 16 - y1, x0, 16 - y0, x1, "south"), rotation));
+        faces.add("south", RfilmTemplateModelProvider.turnedFace(texture, x0, y0, x1, y1, rotation, "south"));
         return RfilmTemplateModelProvider.element(x0, 16 - y1, 16 - DEPTH, x1, 16 - y0, 16, faces);
     }
 

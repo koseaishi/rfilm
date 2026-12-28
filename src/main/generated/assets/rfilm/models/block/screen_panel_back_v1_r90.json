@@ -1,0 +1,6 @@
+{
+  "parent": "rfilm:block/template_panel_back_r90",
+  "textures": {
+    "back": "rfilm:block/screen_back_1"
+  }
+}
