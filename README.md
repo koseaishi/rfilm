@@ -8,6 +8,8 @@ The technology in this mod works with redstone rather than electricity. Rather t
 
 For online videos, the URL is shared for all clients, and they each fetch the video from the internet themselves using `yt-dlp`. For local video files, each player needs to individually open the block's GUI and point it to a video file on their computer. If the video file is the same across all clients, it will play synchronously. The mod will remember previously opened video files and play them automatically if another player selects the same video again. Playing, pausing, seeking, and so on, is synchronized between all players as well. Static images work too if you insist on being dull.
 
+The video player supports subtitles. For local files, any standard subtitle format (`.srt`, `.vtt`, etc.) is supported. If subtitles are enabled, the video player searches for subtitle files next to the video file.
+
 ## Gallery
 
 ![A billboard, a large TV, a small TV, and a projector, all playing the same video](gallery/screens.png)

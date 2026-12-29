@@ -14,7 +14,7 @@ public final class ClientConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static @Nullable ClientConfig instance;
 
-    public boolean subtitles = true;
+    public boolean subtitles = false;
     public String subtitleLanguage = "en";
     public int maxVideoHeight = 1080;
     public boolean hardwareDecoding = true;
