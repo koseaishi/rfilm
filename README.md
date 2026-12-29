@@ -1,78 +1,29 @@
+![rfilm icon](src/main/resources/assets/rfilm/icon.png)
+
 # Redstone Film (rfilm)
 
-A Fabric mod for Minecraft 26.4 that adds TVs, billboard screens, a projector, a phone, a remote and speakers that play
-online videos (YouTube and anything else yt-dlp supports) and local video files. Playback is synchronized for every
-player on the server.
+A mod which adds working TVs, billboards, a projector, and a phone, on which you can watch real videos from the internet and local video files.
 
-## Content
+The technology in this mod works with redstone rather than electricity. Rather than light emitting diodes, Minecraft already has a light emitting NOT gate (the redstone torch). All that's left is to color these in different colors than red. Craft a technicolor torch with red, green, and blue stained glass on top of a redstone torch. Craft the technicolor torch with a blaze rod to make a zillion technicolor torches. Then craft a zillion technicolor torches in various ways to make the different blocks in this mod.
 
-| Item | What it does |
-|------|--------------|
-| **RTV (3x2, 6x4)** | A TV that is mounted on a wall or stands on the ground, facing north, east, south or west. You can switch it between landscape and portrait in its settings. |
-| **Screen Panel** | 1x1 panels you place on any face. Right click one with an empty hand to join the largest filled rectangle around it into a single screen (up to 32x32), framed by one seamless bezel. Panels outside that rectangle are left out. Add more panels and right click the screen with an empty hand to grow it; it keeps playing. |
-| **Projector** | Projects the picture onto the blocks in front of it, up to 15 blocks away, as a see-through layer: the darker it is there, the more it stands out (from 10 % opaque in full light to 90 % in the dark). The picture is 0.6 blocks wide per block of distance. Its lens faces you when you place it. Right click the projector to open its settings. |
-| **Rhone** | A phone. Right click to open a personal player that only you see and hear. |
-| **RRemote** | Right click a screen to pair with it, then right click in the air to control that screen from up to 64 blocks away. |
-| **Speakers (small, medium, large)** | Extend a screen's audio range to 32, 64 or 128 blocks. To link one, right click the speaker with a remote, then right click a screen. The speaker must be within 16 blocks of the screen. Up close, the large speaker plays louder than normal, and while you stand on the ground near it, loud sound shakes your view (scaled by the "Distortion Effects" accessibility setting; off at 0 %). |
+For online videos, the URL is shared for all clients, and they each fetch the video from the internet themselves using `yt-dlp`. For local video files, each player needs to individually open the block's GUI and point it to a video file on their computer. If the video file is the same across all clients, it will play synchronously. The mod will remember previously opened video files and play them automatically if another player selects the same video again. Playing, pausing, seeking, and so on, is synchronized between all players as well. Static images work too if you insist on being dull.
 
-### Using a screen
+## Gallery
 
-- **Right click** the picture to pause or resume it. This also shows the controls for a few seconds: the timeline,
-  play/pause and a settings button.
-  - While they are shown, right click the play button or the settings button to use it.
-  - Hold right click on the timeline and look along it to scrub, then release to seek.
-- **Sneak + right click** opens the full control screen:
-  - timeline, ±10 s, stop and volume
-  - loop and subtitles
-  - media selection, landscape/portrait and speaker unlinking
+![A billboard, a large TV, a small TV, and a projector, all playing the same video](gallery/screens.png)
 
-Audio is stereo and fades with distance, and is silent 16 blocks from the screen. Linked speakers have their own range.
-Beyond the block entity render distance, screens show a plain black picture, but their audio keeps playing while you
-are within range of the screen or one of its speakers.
+Clockwise from top left: a billboard, a large TV, a projector, and a small TV, all playing the same video from YouTube. The projector is casting the picture onto the rough wall of a cave.
 
-Media can be a video, an audio file or an **image** (PNG, JPEG, WebP, GIF...), either a local file or a URL. URLs go
-through yt-dlp; direct links to media files are opened by ffmpeg, so they also work without yt-dlp.
+![A cyan technicolor torch and the technicolor torch GUI](gallery/technicolor_torch.png)
 
-Pausing a singleplayer game pauses every screen too, and the control overlay waits with it.
-
-A screen showing a picture (a video, paused or not, or an image) glows with light level 15. The light leaves through
-its front and sides, not its back.
-
-**Projections** are a video setting (Options > Video Settings > Projections):
-
-- **Fancy** (default): the picture falls on every block face the beam reaches, with shadows. It is recomputed when the
-  blocks in front of the projector change (at most every 3 seconds) by a compute shader: on the Vulkan renderer it
-  runs on a small Vulkan device of its own, on the OpenGL renderer it uses OpenGL 4.3 compute shaders. Without either,
-  the same computation runs on the CPU.
-- **Fast**: only faces turned straight toward the projector, on the first block along each line of the beam.
-
-**Subtitles** are a per-player setting. For online videos they come from the video itself. For local files, put a
-`.srt`, `.vtt` or `.ass` file next to the video with the same name, for example `movie.en.srt` next to `movie.mkv`.
-
-**Local files** are identified by their SHA-256 hash, not by their path. Every player who wants to watch must pick
-their own copy of the same file. When someone sets a local file, other players see "Local file needed" until they
-select a matching file.
+A technicolor torch set to cyan, next to the GUI used to pick its color.
 
 ## Requirements
 
-- Fabric Loader 0.20.1 or later and Fabric API.
-- [ffmpeg](https://ffmpeg.org) to decode video, and [yt-dlp](https://github.com/yt-dlp/yt-dlp) for online videos.
-  - If they are on your `PATH`, the mod uses them.
-  - On Windows, the mod ships slim builds of both and falls back to them.
-  - On other systems, install them with your package manager. The mod tells you in chat the first time it needs a
-    tool it cannot find.
-- Only clients need ffmpeg and yt-dlp. Servers just keep track of what is playing.
-
-## Configuration
-
-The client options are in `config/rfilm-client.json`:
-
-- `subtitles`
-- `subtitleLanguage`
-- `maxVideoHeight` (1080 by default)
-- `hardwareDecoding`
-- `screenViewDistance`
-- `projection` (`FANCY` or `FAST`, also in the video settings)
+- Fabric Loader and Fabric API.
+- On Linux and MacOS, [ffmpeg](https://ffmpeg.org) and [yt-dlp](https://github.com/yt-dlp/yt-dlp) are required to be installed on the system for videos to work.
+  - Slim builds of both are bundled with the mod for Windows, although if either is found on `PATH`, the version on `PATH` is used instead of the bundled version. This allows you to use a more up-to-date version than the bundled version if necessary.
+  - They are only required on the client, not the server. Servers just keep track of what is playing, they don't need access to the video files themselves.
 
 ## Building and testing
 
@@ -83,12 +34,6 @@ The client options are in `config/rfilm-client.json`:
 ./gradlew runClientGameTest -PgraphicsBackend=opengl  # the same on the OpenGL renderer (also works for runClient)
 ./gradlew runDatagen         # regenerates models, blockstates, loot tables, recipes and tags into src/main/generated
 ```
-
-Java 25 is required. The language file (`assets/rfilm/lang/en_us.json`) is written by hand. All other resources and
-data are generated.
-
-The client gametest compares its screenshots against the templates in `src/gametest/resources/templates/`. A missing
-template is written there on the next run; delete one to re-record it, and look at it before committing.
 
 The Windows binaries in `bundled/windows/` are stored with Git LFS.
 
