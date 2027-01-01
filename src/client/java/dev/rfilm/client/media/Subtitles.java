@@ -1,8 +1,13 @@
 package dev.rfilm.client.media;
 
+import com.ibm.icu.text.CharsetDetector;
+import com.ibm.icu.text.CharsetMatch;
 import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -21,6 +26,12 @@ public final class Subtitles {
     private static final Pattern TIMING = Pattern.compile(
         "(?:(\\d+):)?(\\d{1,2}):(\\d{2})[.,](\\d{1,3})\\s*-->\\s*(?:(\\d+):)?(\\d{1,2}):(\\d{2})[.,](\\d{1,3})");
     private static final Pattern TAGS = Pattern.compile("<[^>]*>|\\{\\\\[^}]*}");
+    /// Control, format and variation selector characters. Captions may contain them as layout hints, and the game's
+    /// font draws such characters as labeled boxes, except for the zero-width non-joiner.
+    private static final Pattern INVISIBLE = Pattern.compile("[\\p{Cc}\\p{Cf}\\x{FE00}-\\x{FE0F}\\x{E0100}-\\x{E01EF}&&[^\\n\\x{200C}]]");
+
+    /// From most to least preferred.
+    private static final List<String> EXTENSIONS = List.of("srt", "vtt", "ass", "ssa");
 
     public static final Subtitles EMPTY = new Subtitles(List.of());
 
@@ -69,7 +80,23 @@ public final class Subtitles {
     public static Subtitles load(Path file) throws IOException {
         String name = file.getFileName().toString();
         String ext = name.contains(".") ? name.substring(name.lastIndexOf('.') + 1) : "srt";
-        return parse(Files.readString(file, StandardCharsets.UTF_8), ext);
+        return parse(decode(Files.readAllBytes(file)), ext);
+    }
+
+    /// Subtitle files do not declare their encoding, and many are in a legacy one such as Shift_JIS. Detection is a
+    /// guess, so it is left to files that cannot be UTF-8.
+    private static String decode(byte[] bytes) throws CharacterCodingException {
+        try {
+            return StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString();
+        } catch (CharacterCodingException e) {
+            for (CharsetMatch match : new CharsetDetector().setText(bytes).detectAll()) {
+                // ICU knows some charsets that Java does not.
+                if (Charset.isSupported(match.getName())) {
+                    return new String(bytes, Charset.forName(match.getName()));
+                }
+            }
+            throw e;
+        }
     }
 
     static Subtitles parseSrtOrVtt(String content) {
@@ -181,45 +208,44 @@ public final class Subtitles {
     }
 
     private static String clean(String s) {
-        return TAGS.matcher(s).replaceAll("").replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&nbsp;", " ");
+        String text = TAGS.matcher(s).replaceAll("").replace("&lrm;", "").replace("&rlm;", "").replace("&amp;", "&").replace("&lt;", "<")
+            .replace("&gt;", ">").replace("&nbsp;", " ").replace('\t', ' ');
+        return INVISIBLE.matcher(text).replaceAll("");
     }
 
-    public static @Nullable Path findSidecar(Path video, String preferredLanguage) {
+    /// The subtitle files next to a video, sorted by name.
+    public static List<Path> findSidecars(Path video) {
         Path dir = video.toAbsolutePath().getParent();
         if (dir == null) {
-            return null;
+            return List.of();
         }
-        String file = video.getFileName().toString();
-        String base = file.contains(".") ? file.substring(0, file.lastIndexOf('.')) : file;
-        String[] exts = {"srt", "vtt", "ass", "ssa"};
-        for (String ext : exts) {
-            Path p = dir.resolve(base + "." + preferredLanguage + "." + ext);
-            if (Files.isRegularFile(p)) {
-                return p;
-            }
-        }
-        for (String ext : exts) {
-            Path p = dir.resolve(base + "." + ext);
-            if (Files.isRegularFile(p)) {
-                return p;
-            }
-        }
+        String prefix = baseName(video) + ".";
         try (var stream = Files.list(dir)) {
             return stream.filter(p -> {
-                String n = p.getFileName().toString();
-                if (!n.startsWith(base + ".")) {
-                    return false;
-                }
-                String lower = n.toLowerCase(Locale.ROOT);
-                for (String ext : exts) {
-                    if (lower.endsWith("." + ext)) {
-                        return true;
+                String name = p.getFileName().toString();
+                return name.startsWith(prefix) && EXTENSIONS.contains(name.substring(name.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT));
+            }).sorted().toList();
+        } catch (IOException _) {
+            return List.of();
+        }
+    }
+
+    public static @Nullable Path pickSidecar(Path video, List<Path> sidecars, String preferredLanguage) {
+        String base = baseName(video);
+        for (String stem : List.of(base + "." + preferredLanguage, base)) {
+            for (String extension : EXTENSIONS) {
+                for (Path sidecar : sidecars) {
+                    if (sidecar.getFileName().toString().equalsIgnoreCase(stem + "." + extension)) {
+                        return sidecar;
                     }
                 }
-                return false;
-            }).sorted().findFirst().orElse(null);
-        } catch (IOException _) {
-            return null;
+            }
         }
+        return sidecars.isEmpty() ? null : sidecars.getFirst();
+    }
+
+    private static String baseName(Path file) {
+        String name = file.getFileName().toString();
+        return name.contains(".") ? name.substring(0, name.lastIndexOf('.')) : name;
     }
 }

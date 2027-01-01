@@ -14,8 +14,12 @@ public final class ClientConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static @Nullable ClientConfig instance;
 
+    public static final int MIN_SUBTITLE_SIZE = 40;
+    public static final int MAX_SUBTITLE_SIZE = 400;
+
     public boolean subtitles = false;
     public String subtitleLanguage = "en";
+    public int subtitleSizePercent = 100;
     public int maxVideoHeight = 1080;
     public boolean hardwareDecoding = true;
     public int screenViewDistance = 96;
@@ -48,7 +52,12 @@ public final class ClientConfig {
         return config;
     }
 
+    public float subtitleScale() {
+        return subtitleSizePercent / 100.0F;
+    }
+
     private ClientConfig sanitize() {
+        subtitleSizePercent = Math.clamp(subtitleSizePercent, MIN_SUBTITLE_SIZE, MAX_SUBTITLE_SIZE);
         maxVideoHeight = Math.clamp(maxVideoHeight, 144, 2160);
         screenViewDistance = Math.clamp(screenViewDistance, 16, 512);
         if (subtitleLanguage == null || subtitleLanguage.isBlank()) {

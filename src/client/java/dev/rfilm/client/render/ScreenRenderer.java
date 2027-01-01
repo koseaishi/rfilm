@@ -104,8 +104,8 @@ public class ScreenRenderer implements BlockEntityRenderer<ScreenBlockEntity, Sc
             }
             long pos = playback.positionAt(ClientClock.serverNowMs());
             // A projector's subtitles are projected with its picture.
-            if (ClientConfig.get().subtitles && !state.projector) {
-                state.subtitle = player.subtitles().textAt(pos);
+            if (!state.projector) {
+                state.subtitle = player.subtitleAt(pos);
             }
         } else if (playback.source() != null) {
             state.message = Component.translatable("screen.rfilm.status.loading");
@@ -133,7 +133,7 @@ public class ScreenRenderer implements BlockEntityRenderer<ScreenBlockEntity, Sc
         MediaPlayer player = PlayerManager.onRendered(be);
         VideoTexture texture = player == null ? null : player.texture();
         if (player != null && texture != null) {
-            String subtitle = ClientConfig.get().subtitles ? player.subtitles().textAt(playback.positionAt(ClientClock.serverNowMs())) : null;
+            String subtitle = player.subtitleAt(playback.positionAt(ClientClock.serverNowMs()));
             ProjectionRenderer.request(be.getBlockPos(), player.aspect(), texture, subtitle);
         }
     }
@@ -213,7 +213,7 @@ public class ScreenRenderer implements BlockEntityRenderer<ScreenBlockEntity, Sc
             drawCentered(poseStack, collector, font, state.message, unitsWide / 2, UNITS_HIGH / 2 - 8, unitsWide * 0.9F, 1.5F, CommonColors.TEXT_GRAY);
         }
         if (state.subtitle != null) {
-            float subScale = SubtitleTexture.TEXT_SCALE;
+            float subScale = SubtitleTexture.textScale();
             List<FormattedCharSequence> lines = font.split(Component.literal(state.subtitle), (int) (unitsWide * SubtitleTexture.WIDTH_FRACTION / subScale));
             float lineHeight = font.lineHeight * subScale;
             float bottom = state.overlay ? UNITS_HIGH * (float) (1 - OverlayLayout.STRIP_TOP) - 4 : UNITS_HIGH - SubtitleTexture.BOTTOM_MARGIN;

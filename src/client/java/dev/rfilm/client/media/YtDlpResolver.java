@@ -16,7 +16,8 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.time.Duration;
-import java.util.LinkedHashMap;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -37,7 +38,7 @@ public final class YtDlpResolver {
     }
 
     public record Resolved(String title, long durationMs, String videoUrl, @Nullable String audioUrl, String headers,
-        int width, int height, double fps, Map<String, String> subtitles, long availableAtMs, long resolvedAtMs) {
+        int width, int height, double fps, List<SubtitleTrack> subtitles, long availableAtMs, long resolvedAtMs) {
         public boolean isFresh() {
             return System.currentTimeMillis() - resolvedAtMs < CACHE_MS;
         }
@@ -118,7 +119,7 @@ public final class YtDlpResolver {
         String path = URI.create(url).getPath();
         String title = path == null || path.isEmpty() ? url : path.substring(path.lastIndexOf('/') + 1);
         return new Resolved(title.isEmpty() ? url : title, probe.durationMs(), url, null, "", probe.width(), probe.height(), probe.fps(),
-            Map.of(), 0L, System.currentTimeMillis());
+            List.of(), 0L, System.currentTimeMillis());
     }
 
     private static final int URL_ATTEMPTS = 3;
@@ -265,29 +266,33 @@ public final class YtDlpResolver {
         int height = intOr(videoFormat, "height", 0);
         double fps = doubleOr(videoFormat, "fps", 0.0);
 
-        Map<String, String> subtitles = new LinkedHashMap<>();
+        List<SubtitleTrack> subtitles = new ArrayList<>();
         collectSubtitles(info, "subtitles", preferredLanguage, subtitles);
         collectSubtitles(info, "automatic_captions", preferredLanguage, subtitles);
         return new Resolved(title, durationMs, videoUrl, audioUrl, headers.toString(), width, height, fps, subtitles,
             (long) (availableAtSeconds * 1000.0), System.currentTimeMillis());
     }
 
-    private static void collectSubtitles(JsonObject info, String key, String preferred, Map<String, String> out) {
+    private static void collectSubtitles(JsonObject info, String key, String preferred, List<SubtitleTrack> out) {
         if (!info.has(key) || !info.get(key).isJsonObject()) {
             return;
         }
+        boolean automatic = key.equals("automatic_captions");
         JsonObject tracks = info.getAsJsonObject(key);
+        // YouTube offers automatic captions translated to every language; the untranslated ones are marked as original.
         List<String> langs = tracks.keySet().stream()
-            .sorted((a, b) -> Boolean.compare(!matches(a, preferred), !matches(b, preferred)))
+            .sorted(Comparator.comparing((String lang) -> !matches(lang, preferred)).thenComparing(lang -> !lang.endsWith("-orig")))
             .toList();
         for (String lang : langs) {
-            if (out.containsKey(lang) || !tracks.get(lang).isJsonArray()) {
+            if (out.stream().anyMatch(track -> track.id().equals(lang)) || !tracks.get(lang).isJsonArray()) {
                 continue;
             }
             for (JsonElement e : tracks.getAsJsonArray(lang)) {
                 JsonObject t = e.getAsJsonObject();
-                if ("vtt".equals(str(t, "ext", "")) && t.has("url")) {
-                    out.put(lang, t.get("url").getAsString());
+                String url = str(t, "url", null);
+                // An HLS entry's URL is a playlist of subtitle files rather than one that can be parsed.
+                if ("vtt".equals(str(t, "ext", "")) && url != null && !Objects.requireNonNullElse(str(t, "protocol", ""), "").startsWith("m3u8")) {
+                    out.add(new SubtitleTrack(lang, Objects.requireNonNullElse(str(t, "name", lang), lang), automatic, url));
                     break;
                 }
             }
@@ -300,13 +305,8 @@ public final class YtDlpResolver {
         return l.equals(p) || l.startsWith(p + "-") || l.startsWith(p + "_");
     }
 
-    public static @Nullable String pickSubtitle(Map<String, String> subtitles, String preferred) {
-        for (Map.Entry<String, String> e : subtitles.entrySet()) {
-            if (matches(e.getKey(), preferred)) {
-                return e.getValue();
-            }
-        }
-        return null;
+    public static @Nullable SubtitleTrack pickSubtitle(List<SubtitleTrack> subtitles, String preferred) {
+        return subtitles.stream().filter(track -> matches(track.id(), preferred)).findFirst().orElse(null);
     }
 
     private static @Nullable String str(JsonObject o, String key, @Nullable String fallback) {

@@ -29,6 +29,14 @@ public interface MediaTarget {
 
     boolean isValid();
 
+    /// Whether a screen about this target is open.
+    default void setWatched(boolean watched) {
+    }
+
+    /// Prepares the newest video frame for drawing, for targets that nothing in the world does this for.
+    default void uploadFrame() {
+    }
+
     default boolean isBlock() {
         return false;
     }
@@ -128,6 +136,16 @@ public interface MediaTarget {
         @Override
         public void setMedia(MediaSource source) {
             PhoneSession.setState(PhoneSession.state().withSource(source, now()));
+        }
+
+        @Override
+        public void setWatched(boolean watched) {
+            PhoneSession.setOpen(watched);
+        }
+
+        @Override
+        public void uploadFrame() {
+            PhoneSession.render();
         }
 
         @Override

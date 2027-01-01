@@ -10,6 +10,7 @@ import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
+import dev.rfilm.client.ClientConfig;
 import dev.rfilm.client.RfilmColors;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -40,15 +41,15 @@ import java.util.Optional;
 /// Render thread only. Draw it while no feature frame is waiting to execute (the dispatcher shares one vertex buffer
 /// between frames), such as while render states are extracted.
 public final class SubtitleTexture implements AutoCloseable {
-    /// The layout, in units of a picture [#UNITS_HIGH] high: the text is [#TEXT_SCALE] times its GUI size, at most
+    /// The layout, in units of a picture [#UNITS_HIGH] high: the text is [#textScale] times its GUI size, at most
     /// [#WIDTH_FRACTION] of the picture wide, with its last line [#BOTTOM_MARGIN] above the picture's bottom.
     public static final float UNITS_HIGH = 120.0F;
-    public static final float TEXT_SCALE = 1.25F;
     public static final float WIDTH_FRACTION = 0.9F;
     public static final float BOTTOM_MARGIN = 6.0F;
-    /// Four pixels per unit, so the font's pixels land on whole texture pixels (five each).
-    private static final int HEIGHT = 480;
-    private static final int MAX_WIDTH = 2048;
+    private static final float DEFAULT_TEXT_SCALE = 0.625F;
+    /// Eight pixels per unit, so at the default size the font's pixels land on whole texture pixels (five each).
+    private static final int HEIGHT = 960;
+    private static final int MAX_WIDTH = 4096;
     private static final Vector4fc TRANSPARENT = new Vector4f(0.0F);
     private static final SubmitNodeStorage SUBMITS = new SubmitNodeStorage();
 
@@ -59,6 +60,7 @@ public final class SubtitleTexture implements AutoCloseable {
     private final ProjectionMatrixBuffer projectionBuffer = new ProjectionMatrixBuffer("rfilm subtitles");
     private boolean drawn;
     private @Nullable String text;
+    private float drawnTextScale;
 
     public SubtitleTexture(double aspect) {
         width = widthFor(aspect);
@@ -66,6 +68,10 @@ public final class SubtitleTexture implements AutoCloseable {
         texture = device.createTexture(() -> "rfilm subtitles", GpuTexture.USAGE_RENDER_ATTACHMENT | GpuTexture.USAGE_TEXTURE_BINDING
             | GpuTexture.USAGE_COPY_DST, GpuFormat.RGBA8_UNORM, width, HEIGHT, 1, 1);
         view = device.createTextureView(texture);
+    }
+
+    public static float textScale() {
+        return DEFAULT_TEXT_SCALE * ClientConfig.get().subtitleScale();
     }
 
     private static int widthFor(double aspect) {
@@ -85,13 +91,15 @@ public final class SubtitleTexture implements AutoCloseable {
         return RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
     }
 
-    /// Shows `subtitle` (or nothing), drawing the layer again only if it changed.
+    /// Shows `subtitle` (or nothing), drawing the layer again only if it or its size changed.
     public void show(@Nullable String subtitle) {
-        if (drawn && Objects.equals(subtitle, text)) {
+        float textScale = textScale();
+        if (drawn && Objects.equals(subtitle, text) && textScale == drawnTextScale) {
             return;
         }
         drawn = true;
         text = subtitle;
+        drawnTextScale = textScale;
         if (subtitle == null) {
             RenderSystem.getDevice().createCommandEncoder().clearColorTexture(texture, TRANSPARENT);
             return;
@@ -99,8 +107,8 @@ public final class SubtitleTexture implements AutoCloseable {
         Font font = Minecraft.getInstance().font;
         float pixelsPerUnit = HEIGHT / UNITS_HIGH;
         float unitsWide = width / pixelsPerUnit;
-        List<FormattedCharSequence> lines = font.split(Component.literal(subtitle), (int) (unitsWide * WIDTH_FRACTION / TEXT_SCALE));
-        float lineHeight = font.lineHeight * TEXT_SCALE;
+        List<FormattedCharSequence> lines = font.split(Component.literal(subtitle), (int) (unitsWide * WIDTH_FRACTION / textScale));
+        float lineHeight = font.lineHeight * textScale;
         float top = UNITS_HIGH - BOTTOM_MARGIN - lines.size() * lineHeight;
         PoseStack pose = new PoseStack();
         pose.scale(pixelsPerUnit, pixelsPerUnit, 1.0F);
@@ -108,7 +116,7 @@ public final class SubtitleTexture implements AutoCloseable {
             FormattedCharSequence line = lines.get(i);
             pose.pushPose();
             pose.translate(unitsWide / 2, top + i * lineHeight, 0.0F);
-            pose.scale(TEXT_SCALE, TEXT_SCALE, 1.0F);
+            pose.scale(textScale, textScale, 1.0F);
             // See-through text needs no depth buffer and ignores fog and the lightmap, none of which mean anything here.
             SUBMITS.submitText(pose, -font.width(line) / 2.0F, 0.0F, line, false, Font.DisplayMode.SEE_THROUGH, LightCoordsUtil.FULL_BRIGHT,
                 CommonColors.WHITE, RfilmColors.SUBTITLE_BACKGROUND, 0);

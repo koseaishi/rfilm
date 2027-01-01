@@ -10,12 +10,8 @@ import org.joml.Vector2i;
 import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.nio.file.Path;
-import java.time.Duration;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
@@ -34,16 +30,21 @@ public final class MediaPlayer implements AutoCloseable {
         ERROR
     }
 
-    private record Prepared(MediaInput input, MediaProbe probe, Subtitles subtitles) {
+    public enum SubtitleStatus {
+        LOADING,
+        READY,
+        FAILED
     }
 
-    private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10))
-        .followRedirects(HttpClient.Redirect.NORMAL).build();
+    private record Prepared(MediaInput input, MediaProbe probe, List<SubtitleTrack> tracks, @Nullable SubtitleTrack defaultTrack) {
+    }
 
     private final MediaSource source;
     private final LongSupplier clock;
     private final BooleanSupplier frozen;
     private CompletableFuture<Prepared> preparing;
+    private CompletableFuture<Subtitles> subtitles = CompletableFuture.completedFuture(Subtitles.EMPTY);
+    private @Nullable String loadedTrackId;
     private @Nullable Prepared prepared;
     private Status status = Status.RESOLVING;
     private @Nullable Component error;
@@ -58,7 +59,7 @@ public final class MediaPlayer implements AutoCloseable {
     private boolean stillShown;
     private float gain;
     private int restarts;
-    private @Nullable CompletableFuture<MediaInput> refreshing;
+    private @Nullable CompletableFuture<YtDlpResolver.Resolved> refreshing;
     private long lastRefreshNanos = Long.MIN_VALUE / 2;
     private long audioRetryAtNanos;
     private boolean forceRestart;
@@ -91,8 +92,64 @@ public final class MediaPlayer implements AutoCloseable {
         return texture != null && texture.hasFrame() ? texture : null;
     }
 
-    public Subtitles subtitles() {
-        return prepared == null ? Subtitles.EMPTY : prepared.subtitles();
+    /// The subtitle to show at a playback position, following the player's subtitle settings.
+    public @Nullable String subtitleAt(long positionMs) {
+        if (!ClientConfig.get().subtitles || subtitleStatus() != SubtitleStatus.READY) {
+            return null;
+        }
+        return subtitles.resultNow().textAt(positionMs - SubtitleChoices.offsetMs(source));
+    }
+
+    public SubtitleStatus subtitleStatus() {
+        return switch (subtitles.state()) {
+            case RUNNING -> SubtitleStatus.LOADING;
+            case SUCCESS -> SubtitleStatus.READY;
+            case FAILED, CANCELLED -> SubtitleStatus.FAILED;
+        };
+    }
+
+    public List<SubtitleTrack> subtitleTracks() {
+        return prepared == null ? List.of() : prepared.tracks();
+    }
+
+    public @Nullable SubtitleTrack subtitleTrack() {
+        if (prepared == null) {
+            return null;
+        }
+        String chosen = SubtitleChoices.trackId(source);
+        for (SubtitleTrack track : prepared.tracks()) {
+            if (track.id().equals(chosen)) {
+                return track;
+            }
+        }
+        return prepared.defaultTrack();
+    }
+
+    /// Choosing the current track again retries loading it if that failed.
+    public void chooseSubtitleTrack(SubtitleTrack track) {
+        SubtitleTrack current = subtitleTrack();
+        if (current == null || !current.id().equals(track.id())) {
+            SubtitleChoices.chooseTrack(source, track.id());
+        } else if (subtitleStatus() == SubtitleStatus.FAILED) {
+            loadedTrackId = null;
+        }
+    }
+
+    /// Follows the chosen track, which another player of the same media may have changed.
+    private void updateSubtitles() {
+        SubtitleTrack track = subtitleTrack();
+        if (track == null || !ClientConfig.get().subtitles || track.id().equals(loadedTrackId)) {
+            return;
+        }
+        loadedTrackId = track.id();
+        subtitles = CompletableFuture.supplyAsync(() -> {
+            try {
+                return track.load();
+            } catch (Exception e) {
+                Rfilm.LOGGER.warn("Could not load subtitles {} of {}", track.id(), source.location(), e);
+                throw new CompletionException(e);
+            }
+        }, MediaExecutors.IO);
     }
 
     public double aspect() {
@@ -106,6 +163,8 @@ public final class MediaPlayer implements AutoCloseable {
     public void retry() {
         closeDecoders();
         prepared = null;
+        loadedTrackId = null;
+        subtitles = CompletableFuture.completedFuture(Subtitles.EMPTY);
         status = Status.RESOLVING;
         error = null;
         preparing = prepare();
@@ -143,16 +202,10 @@ public final class MediaPlayer implements AutoCloseable {
                 throw new StatusException(Status.NEEDS_LOCAL_FILE);
             }
             MediaProbe probe = MediaProbe.probe(ffmpeg, file.get().toString(), "");
-            Subtitles subs = Subtitles.EMPTY;
-            Path sidecar = Subtitles.findSidecar(file.get(), language);
-            if (sidecar != null) {
-                try {
-                    subs = Subtitles.load(sidecar);
-                } catch (IOException e) {
-                    Rfilm.LOGGER.warn("Could not read subtitles {}", sidecar, e);
-                }
-            }
-            return new Prepared(new MediaInput(file.get().toString(), null, ""), probe, subs);
+            List<Path> sidecars = Subtitles.findSidecars(file.get());
+            Path sidecar = Subtitles.pickSidecar(file.get(), sidecars, language);
+            return new Prepared(new MediaInput(file.get().toString(), null, ""), probe, sidecars.stream().map(SubtitleTrack::ofFile).toList(),
+                sidecar == null ? null : SubtitleTrack.ofFile(sidecar));
         }
         YtDlpResolver.Resolved r;
         try {
@@ -168,20 +221,7 @@ public final class MediaPlayer implements AutoCloseable {
         MediaProbe probe = r.width() > 0 && r.height() > 0 && r.durationMs() > 0
             ? new MediaProbe(r.durationMs(), r.width(), r.height(), r.fps() > 0 ? r.fps() : 30.0, true, true)
             : MediaProbe.probe(ffmpeg, r.videoUrl(), r.headers());
-        Subtitles subs = Subtitles.EMPTY;
-        String subUrl = YtDlpResolver.pickSubtitle(r.subtitles(), language);
-        if (subUrl != null) {
-            try {
-                HttpResponse<String> resp = HTTP.send(HttpRequest.newBuilder(URI.create(subUrl)).timeout(Duration.ofSeconds(20)).build(),
-                    HttpResponse.BodyHandlers.ofString());
-                if (resp.statusCode() == 200) {
-                    subs = Subtitles.parse(resp.body(), "vtt");
-                }
-            } catch (Exception e) {
-                Rfilm.LOGGER.debug("Could not download subtitles for {}", source.location(), e);
-            }
-        }
-        return new Prepared(input, probe, subs);
+        return new Prepared(input, probe, r.subtitles(), YtDlpResolver.pickSubtitle(r.subtitles(), language));
     }
 
     private void pollPreparation() {
@@ -215,6 +255,7 @@ public final class MediaPlayer implements AutoCloseable {
         if (prepared == null) {
             return;
         }
+        updateSubtitles();
 
         boolean demandChanged = wantVideo != this.wantVideo || wantAudio != this.wantAudio;
         this.wantVideo = wantVideo;
@@ -323,7 +364,7 @@ public final class MediaPlayer implements AutoCloseable {
         String log = (audio != null ? audio.errorOutput() : "") + (video != null ? video.errorOutput() : "");
         Rfilm.LOGGER.info("Stream of {} stopped, resolving it again{}", source.location(), log.isBlank() ? "" : ": " + log.strip());
         YtDlpResolver.invalidate(source.location());
-        refreshing = YtDlpResolver.resolve(source.location()).thenApply(r -> new MediaInput(r.videoUrl(), r.audioUrl(), r.headers()));
+        refreshing = YtDlpResolver.resolve(source.location());
     }
 
     private void pollRefresh() {
@@ -331,9 +372,10 @@ public final class MediaPlayer implements AutoCloseable {
             return;
         }
         try {
-            MediaInput input = refreshing.join();
+            YtDlpResolver.Resolved r = refreshing.join();
             if (prepared != null) {
-                prepared = new Prepared(input, prepared.probe(), prepared.subtitles());
+                prepared = new Prepared(new MediaInput(r.videoUrl(), r.audioUrl(), r.headers()), prepared.probe(), r.subtitles(),
+                    YtDlpResolver.pickSubtitle(r.subtitles(), ClientConfig.get().subtitleLanguage));
                 forceRestart = true;
             }
         } catch (Exception e) {

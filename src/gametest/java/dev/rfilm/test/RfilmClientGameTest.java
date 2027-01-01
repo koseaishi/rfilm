@@ -13,6 +13,8 @@ import dev.rfilm.client.gui.LocalFileScreen;
 import dev.rfilm.client.gui.MediaControlScreen;
 import dev.rfilm.client.gui.MediaTarget;
 import dev.rfilm.client.gui.PhoneScreen;
+import dev.rfilm.client.gui.SubtitleScreen;
+import dev.rfilm.client.gui.SubtitleTrackScreen;
 import dev.rfilm.client.gui.TechnicolorTorchScreen;
 import dev.rfilm.client.interact.ScreenInteraction;
 import dev.rfilm.client.media.BinaryLocator;
@@ -39,9 +41,11 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.CloudStatus;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ParticleStatus;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -83,7 +87,7 @@ public class RfilmClientGameTest implements FabricClientGameTest {
 
     @Override
     public void runTest(ClientGameTestContext context) {
-        Path dir = extract("clip.mp4", "clip.en.srt", "picture.png");
+        Path dir = extract("clip.mp4", "clip.en.srt", "clip.ja.srt", "picture.png");
         Path clip = dir.resolve("clip.mp4");
         Path picture = dir.resolve("picture.png");
         context.runOnClient(mc -> {
@@ -567,7 +571,14 @@ public class RfilmClientGameTest implements FabricClientGameTest {
         context.waitFor(_ -> PhoneSession.player() != null && PhoneSession.player().texture() != null, 600);
         context.waitTicks(5);
         assertScreenshot(context, "phone_image");
+        // The phone pauses when put away, but not while its subtitles are being set up.
+        context.clickScreenButton("gui.rfilm.control.subtitles");
+        context.waitForScreen(SubtitleScreen.class);
+        context.waitTicks(3);
+        assertEquals(PlaybackState.Status.PLAYING, context.computeOnClient(_ -> PhoneSession.state().status()), "phone status in the subtitle screen");
         context.setScreen(() -> null);
+        context.waitTicks(3);
+        assertEquals(PlaybackState.Status.PAUSED, context.computeOnClient(_ -> PhoneSession.state().status()), "status of a phone put away");
     }
 
     private static void typedPathChoosesLocalFile(ClientGameTestContext context, Path clip) {
@@ -599,7 +610,64 @@ public class RfilmClientGameTest implements FabricClientGameTest {
         context.setScreen(() -> new MediaControlScreen(new MediaTarget.Block(CONTROLLER)));
         context.waitTicks(5);
         assertScreenshot(context, "control_screen");
+        context.clickScreenButton("gui.rfilm.control.subtitles");
+        context.waitForScreen(SubtitleScreen.class);
+        context.waitTicks(5);
+        assertScreenshot(context, "subtitle_screen");
+        subtitleTiming(scene);
+        subtitleTrack(scene);
+        subtitleSize(context);
         context.setScreen(() -> null);
+    }
+
+    /// The clip's only subtitle lasts from 0 to 3 seconds, and playback is paused at 1.5 seconds.
+    private static void subtitleTiming(Scene scene) {
+        ClientGameTestContext context = scene.context;
+        assertEquals("rfilm test subtitle", subtitleAt(scene, 1_500), "subtitle before shifting");
+        for (int i = 0; i < 16; i++) {
+            context.clickScreenButton("+");
+        }
+        assertEquals(null, subtitleAt(scene, 1_500), "subtitle shifted 1.6 seconds later");
+        assertEquals("rfilm test subtitle", subtitleAt(scene, 1_600), "start of the shifted subtitle");
+        context.clickScreenButton("-");
+        assertEquals("rfilm test subtitle", subtitleAt(scene, 1_500), "subtitle shifted 1.5 seconds later");
+    }
+
+    private static void subtitleTrack(Scene scene) {
+        ClientGameTestContext context = scene.context;
+        context.clickScreenButton("Track: clip.en.srt");
+        context.waitForScreen(SubtitleTrackScreen.class);
+        context.waitTicks(2);
+        assertScreenshot(context, "subtitle_track_screen");
+        // The current track is selected, and the Japanese one is right below it.
+        context.getInput().pressKey(InputConstants.KEY_DOWN);
+        context.getInput().pressKey(InputConstants.KEY_RETURN);
+        context.waitForScreen(SubtitleScreen.class);
+        context.waitFor(_ -> "日本語の字幕".equals(Objects.requireNonNull(PlayerManager.playerAt(CONTROLLER)).subtitleAt(1_500)), 100);
+    }
+
+    private static void subtitleSize(ClientGameTestContext context) {
+        double[] rightEnd = context.computeOnClient(mc -> {
+            String name = Component.translatable("gui.rfilm.subtitles.size").getString();
+            AbstractSliderButton slider = Objects.requireNonNull(mc.gui.screen()).children().stream()
+                .filter(AbstractSliderButton.class::isInstance).map(AbstractSliderButton.class::cast)
+                .filter(s -> s.getMessage().getString().startsWith(name)).findFirst().orElseThrow();
+            double scale = mc.getWindow().getGuiScale();
+            return new double[]{(slider.getRight() - 1) * scale, (slider.getY() + slider.getHeight() / 2.0) * scale};
+        });
+        context.getInput().setCursorPos(rightEnd[0], rightEnd[1]);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitTick();
+        assertEquals(ClientConfig.MAX_SUBTITLE_SIZE, context.computeOnClient(_ -> ClientConfig.get().subtitleSizePercent), "subtitle size");
+        context.runOnClient(_ -> {
+            ClientConfig.get().subtitleSizePercent = 100;
+            ClientConfig.get().save();
+        });
+    }
+
+    private static @Nullable String subtitleAt(Scene scene, long positionMs) {
+        return scene.context.computeOnClient(_ -> Objects.requireNonNull(
+            PlayerManager.playerOf(screen(scene.connection.getClientLevel().getBlockEntity(CONTROLLER)))).subtitleAt(positionMs));
     }
 
     /// The decoders and the texture belong to the client block entity and must go with it.
