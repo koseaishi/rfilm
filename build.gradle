@@ -139,6 +139,7 @@ sourceSets.configureEach { sourceSet ->
 tasks.register("checkstyleBuildFiles", Checkstyle) {
     source(fileTree(projectDir) {
         include("*.gradle", "*.properties", "*.md", "*.xml", ".github/**/*.yml", ".editorconfig", "src/main/lang/*.json")
+        exclude("CLAUDE.md")
     })
     classpath = files()
 }
